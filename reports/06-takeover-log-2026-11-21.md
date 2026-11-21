@@ -77,7 +77,30 @@ Also: the tree is now under version control (`git init`, two commits). It had no
    fall back to the old one. Refresh with:
    `bash tools/mac/make-mac-app.sh` (it only rewrites the wrapper — the binary inside the
    bundle has to be copied and re-signed by hand, outside this workspace).
-4. Toolkit v0.18.0 merge, D3D8-HLE spike, and the other items in report 05 remain future work.
+4. D3D8-HLE spike and the other items in report 05 remain future work.
+5. **Not merged from v0.18.0** (deliberately): 64 KB VM alignment, heap split, APU pacing,
+   widescreen/480p EEPROM flags. Larger blast radius, and `xbox_memory_layout.c` carries local
+   modifications so the patches would not apply cleanly.
+
+## 4a. v0.18.0 merge — what landed and how it was checked
+
+Our `nv2a_pb_exec.c` differs from upstream v0.17.0 by 2,226 lines, so the three NV2A hunks were
+applied by hand rather than patched:
+
+| Fix | Change |
+|---|---|
+| #343 pre-transformed quads | `(pos[3] == 0.0f || isinf(pos[3])) && !signbit` → `w = 1`, so 2D quads and movie frames with 0 RHW are drawn |
+| #343 fog at infinity | `isinf(d)` returns the xemu factor per fog mode instead of falling through |
+| #332 clear counts as drawn | `note_drawn()` after the colour clear unless swizzled |
+| #317 macOS path folding | whole `kernel_path.c` replaced (ours was pristine v0.17.0) |
+
+Checks after the merge, same harness:
+
+* gameplay: 0 declines, 59.2–59.9 fps, 31 analysed frames, 0 bands;
+* main menu vs the pre-merge capture: 8,756 pixels changed (the fog fix on the 3D panel);
+* main menu vs the Linux reference: pixels >24 away fell **0.75% → 0.56%**, mean |diff| 2.31 → 2.30.
+
+So the merge is not a regression and is marginally closer to the known-good render.
 
 ## 5a. One soak run ended early — not a crash
 

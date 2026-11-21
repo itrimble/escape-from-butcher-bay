@@ -94,14 +94,24 @@ Verified after the merge: 0 declines, 59.2 to 59.9 frames a second, no band regr
 main menu moved closer to the Linux reference (pixels more than 24 away fell from 0.75% to
 0.56%). The menu changed by 8,756 pixels, which is the fog fix landing on the 3D panel.
 
+**Headline changed** from `The Mac Played the Logo, Then Aborted` to `The Mac Draws the Cell Block at Sixty`, at Ian's instruction; the abort stays in the body as the 20 November result.
+
 **Picture added**: `assets/mac-gameplay-cellblock.png`, 640x480, read from the game's own
 framebuffer during the run at 14:39 on 21 November 2026. Looked at before adding. It is the
 framebuffer dump, not a photo of a window: no desktop, no title bar.
 
-**Not fixed / not done.** The binary inside `~/Applications/Escape from Butcher Bay.app` is
-still the 11:00 one; the launcher tries `/tmp/efbb-mac-build` first, so it runs the new build,
-but a `/tmp` wipe would fall back. The sandbox refused the write; it needs
-`tools/mac/make-mac-app.sh` plus a manual copy and sign. The GL and CPU rasterisers still
+**Packaging fixed.** The app bundle now embeds the binary instead of pointing at a build tree,
+so a packaged app runs the build it was packaged with: `tools/mac/launch` checks
+`Contents/MacOS/EscapeFromButcherBay` first, and `tools/mac/make-mac-app.sh` copies the built
+binary in, ad-hoc signs the bundle, and installs to `/Applications` (falling back to
+`~/Applications`). Installed and launched at 15:05; the running process is
+`/Applications/Escape from Butcher Bay.app/Contents/MacOS/EscapeFromButcherBay`, the renderer
+line names the Apple M4 Max, CoreAudio opened, and presented frames ran 50.8 to 59.2 while the
+arrival level (`Pa1_Arrival`, `Pa1_Infirmary`, `Pa1_Aquila`) streamed. The embedded binary's
+SHA-256 matches the working build exactly. The older bundle in `~/Applications` is now
+redundant; not removed.
+
+**Not fixed / not done.** The GL and CPU rasterisers still
 differ by about 26,000 pixels in the menu panel region with no user-visible symptom tied to it.
 One `unloadable texture` line on unit 1 in a three-minute run. No full playthrough; the
 opening block and a `Pa3_*` stream are all that has been run.

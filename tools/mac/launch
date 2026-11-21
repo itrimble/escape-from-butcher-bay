@@ -14,8 +14,14 @@ fail() {
     exit 1
 }
 
+# The copy inside the bundle comes first, so a packaged app runs the build it
+# was packaged with. The development paths are the fallback for a bundle made
+# before the binary was embedded.
+HERE="$(cd "$(dirname "$0")" && pwd)"
+
 BIN=""
 for c in \
+    "$HERE/EscapeFromButcherBay" \
     "/tmp/efbb-mac-build/EscapeFromButcherBay" \
     "/Users/ian/projects/escape-from-butcher-bay/build/EscapeFromButcherBay.macos" \
     "/Volumes/nas/projects/escape-from-butcher-bay/build/EscapeFromButcherBay.macos" \

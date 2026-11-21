@@ -1,6 +1,6 @@
 ---
 project: Butcher Bay
-title: The Mac Played the Logo, Then Aborted
+title: The Mac Draws the Cell Block at Sixty
 summary: This Mac played the Universal logo at about 59 frames a second, then the window code aborted. A day later it drew the cell block at 59 to 60, with sound. The black band along the bottom was in the game's own art.
 format: longform
 category: games

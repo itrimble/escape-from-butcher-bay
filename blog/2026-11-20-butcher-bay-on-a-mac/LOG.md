@@ -231,3 +231,30 @@ and the final combiner) at 759k-1,057k writes each, plus `0x0394`/`0x0398` (clip
 `0x032C`. Those stage writes are what the register-combiner path is supposed to consume; the
 counts are cumulative, not per-frame. Not yet established which of them the renderer actually
 honours — that is the next thing to instrument, because the hue error lives in that path.
+
+## 2026-11-21 night — the darkness was a display transform, measured
+
+Ian could not produce a matched pair, so I used the two frames he had already sent: his reference
+grab of the Johns dialogue (738x414) and my own window screenshot of the same moment. Cropping the
+letterbox and window chrome from mine and resampling to the reference size gives a genuine pair.
+
+Per-channel quantiles, ours -> reference:
+
+| channel | 25th | 50th | 75th |
+|---|---|---|---|
+| R | 9 -> 27 | 22 -> 47 | 44 -> 86 |
+| G | 9 -> 26 | 23 -> 46 | 35 -> 68 |
+| B | 6 -> 23 | 18 -> 39 | 21 -> 43 |
+
+Fitting `ours^(1/g)` against those, **g = 1.5** lands almost exactly on the reference means:
+ours (51.3, 47.6, 37.4) against reference (53.5, 46.0, 34.9). 1.4 is too dark, 1.6 too bright.
+A 2.0 gamma, the first thing I tried blind, washes the picture and posterises the faces — which
+is why it was rejected before there was a pair to fit against.
+
+**So the picture is a display transform, exactly what the console's RAMDAC does.** It is applied
+in the presenter (`fb_present_sdl.c`) through a 256-entry LUT, after the frame leaves guest
+memory, so anything the title reads back is untouched. `RECOMP_DISPLAY_GAMMA` overrides; 1.5 is
+the default.
+
+Still wrong after this: the horizontal streaking across the ground plane, visible in the same
+pair, and the darkness of unlit surfaces. Those are geometry/texture-path problems, not display.

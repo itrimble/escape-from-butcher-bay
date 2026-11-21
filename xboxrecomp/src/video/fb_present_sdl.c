@@ -52,6 +52,12 @@
 #include "keyboard_sdl.h"     /* src/input: keys into the pad stand-in */
 #include "xinput_xbox.h"
 
+/* Display gamma, applied when the frame is handed to SDL. */
+static uint8_t  gamma_lut[256];
+static int      gamma_on = -1;
+static uint8_t *gamma_buf;
+static size_t   gamma_cap;
+
 extern ptrdiff_t xbox_GetMemoryOffset(void);
 
 #define FB_W 640u
@@ -481,6 +487,41 @@ int xbox_HostWindowMain(int (*guest_main)(void))
                                         SDL_TEXTUREACCESS_STREAMING,
                                         (int)FB_W, (int)FB_H);
                 tex_bpp = bpp;
+            }
+            /* Display transform, as the console's RAMDAC does it: the title's
+             * framebuffer is written for a CRT and comes out about 1.5 gamma
+             * dark when shown straight. Lifting it here leaves guest memory
+             * alone, so anything the title reads back is untouched. */
+            if (bpp == 4) {
+                size_t need = (size_t)FB_W * FB_H * 4u;
+                if (gamma_on < 0) {
+                    const char *e = getenv("RECOMP_DISPLAY_GAMMA");
+                    double g = e ? atof(e) : 1.5;
+                    if (g < 0.1)
+                        g = 1.0;
+                    gamma_on = (g > 1.001 || g < 0.999);
+                    for (int i = 0; i < 256; i++) {
+                        double v = pow(i / 255.0, 1.0 / g) * 255.0 + 0.5;
+                        gamma_lut[i] = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v);
+                    }
+                }
+                if (gamma_on) {
+                    if (gamma_cap < need) {
+                        uint8_t *nb = realloc(gamma_buf, need);
+                        if (nb) { gamma_buf = nb; gamma_cap = need; }
+                    }
+                    if (gamma_buf && gamma_cap >= need) {
+                        const uint8_t *src = px;
+                        uint8_t *dst = gamma_buf;
+                        for (size_t i = 0; i < need; i += 4) {
+                            dst[i + 0] = gamma_lut[src[i + 0]];
+                            dst[i + 1] = gamma_lut[src[i + 1]];
+                            dst[i + 2] = gamma_lut[src[i + 2]];
+                            dst[i + 3] = src[i + 3];
+                        }
+                        px = gamma_buf;
+                    }
+                }
             }
             if (tex && SDL_UpdateTexture(tex, NULL, px, (int)pitch) == 0)
                 new_frame_uploaded = seq != 0;

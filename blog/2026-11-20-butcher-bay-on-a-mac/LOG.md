@@ -347,3 +347,21 @@ C combiner disagree with each other, and both consume the same state.
 Next: the difference has to be in the inputs those two evaluators receive -- texture decoding
 (alpha in particular: a texture uploaded with a=0 fed into a combiner that multiplies by tex.a
 gives exactly a black character) or the interpolated varyings. That is where to look next.
+
+## 2026-11-21 late — texture alpha counted, and xemu's real blocker
+
+**Alpha, measured.** `RECOMP_NV2A_TEX_ALPHA_DIAG=1` counts texels with a == 0 on both upload
+paths. At the character scene: 169 uploads, 146 clean, **23 entirely zero-alpha** — every one of
+them palette-indexed (`color=0x0B`), e.g. `256x256 zero-alpha 65536/65536`. A palettised surface
+whose palette carries a=0 makes every sample transparent-black, and a combiner that multiplies by
+`tex.a` turns that into a black character. This is a live lead, not yet a fix: it needs the
+combiner's use of `tex.a` traced for the character materials, and a decision about whether a
+palette without alpha should read as opaque (`a = 1`) the way the hardware does.
+
+**xemu.** Installed (0.8.139, official macOS build) at /Applications. Firmware from Ian's own
+NAS archive (`/Volumes/nas/bios/xbox/`): `mcpx_1.0.bin`, a 1 MB retail BIOS as
+`Complex_4627.bin`, and an 8 GB `xbox_hdd.qcow2`. `tools/mac/xemu-boot.sh` launches it with the
+disc. The HDD image is never written to, which is what a retail BIOS does with no dashboard: it
+stops at the service screen and xemu will not boot a disc by itself. Getting the game up in the
+emulator therefore needs a formatted HDD carrying a dash — from Ian's console backup, not
+downloadable. Recorded as a prerequisite rather than retried.

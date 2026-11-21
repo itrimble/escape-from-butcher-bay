@@ -2313,6 +2313,14 @@ static void evict_textures(void)
     }
 }
 
+static int tex_alpha_diag(void)
+{
+    static int on = -1;
+    if (on < 0)
+        on = getenv("RECOMP_NV2A_TEX_ALPHA_DIAG") != NULL;
+    return on;
+}
+
 static int upload_source_texture(const Nv2aAccelTexture *input, unsigned stage,
                                  const Nv2aSurface *draw_surface, int draw_writes_color)
 {
@@ -2474,6 +2482,14 @@ static int upload_source_texture(const Nv2aAccelTexture *input, unsigned stage,
                                size, source);
     } else if (faces == 1 && (texture->color == 0x12 || texture->color == 0x1E) &&
                texture->pitch % 4 == 0) {
+        if (tex_alpha_diag()) {
+            size_t zero = 0, total = (size_t)texture->width * texture->height;
+            for (size_t i = 0; i < total; i++)
+                if (source[i * 4 + 3] == 0)
+                    zero++;
+            fprintf(stderr, "[TEXALPHA] raw color=0x%02X %ux%u zero-alpha %zu/%zu\n",
+                    texture->color, texture->width, texture->height, zero, total);
+        }
         set_texture_swizzle(target, 0, texture->color == 0x1E);
         glPixelStorei(GL_UNPACK_ROW_LENGTH, texture->pitch / 4);
         glTexImage2D(target, 0, GL_RGBA8, texture->width, texture->height, 0,
@@ -2491,6 +2507,14 @@ static int upload_source_texture(const Nv2aAccelTexture *input, unsigned stage,
                 ok = nv2a_backend_decode_texture(&one, out + (size_t)face * pixels);
         }
         if (ok) {
+            if (tex_alpha_diag()) {
+                size_t zero = 0, total = (size_t)texture->width * texture->height;
+                for (size_t i = 0; i < total; i++)
+                    if ((out[i] >> 24) == 0)
+                        zero++;
+                fprintf(stderr, "[TEXALPHA] decoded color=0x%02X %ux%u zero-alpha %zu/%zu\n",
+                        texture->color, texture->width, texture->height, zero, total);
+            }
             set_texture_swizzle(target, 0, 0);
             if (faces == 6)
                 glTexImage3D(target, 0, GL_RGBA8, texture->width, texture->height, faces, 0,

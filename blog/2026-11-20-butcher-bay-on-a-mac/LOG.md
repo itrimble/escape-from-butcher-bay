@@ -260,3 +260,22 @@ underruns.
 
 Still wrong after this: the horizontal streaking across the ground plane, visible in the same
 pair, and the darkness of unlit surfaces. Those are geometry/texture-path problems, not display.
+
+## 2026-11-21 night, shadow volumes — measured, not fixed
+
+Ian's frame after the display transform is bright but keeps the black triangular wedges across
+the bridge and the guard's feet. Gemini's read (extruded shadow volumes) is the right family, so
+I tested the cheapest part of it:
+
+- **Culling is not the cause.** Same scripted spot, `RECOMP_NV2A_NO_CULL=1` against the default:
+  near-black share of the floor region 44.9-46.9% with culling off against 47.8-50.7% with it on.
+  Real, but about four points — not the wedges.
+- **The stencil pass is not being skipped.** A capture reports `stencil_tested=1119197`,
+  `stencil_written=498622`, `declined=0`. The volumes are going through the stencil path.
+
+So the residue is inside the stencil semantics, not its presence: separate front/back ops, the
+depth-clamp interaction with the near plane, or the shadow pass's colour mask. Those are the next
+three things to instrument, in that order.
+
+What is verified fixed this round: display transform (gamma 1.5, matched against Ian's own
+reference pair) and the dark tile patches (my staging-texture regression).

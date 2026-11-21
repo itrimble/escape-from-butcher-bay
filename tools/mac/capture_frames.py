@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""Deterministic frame capture for the Butcher Bay macOS recomp.
+
+Boots the title from a fixed save, drives it with the pad script until the
+frame rate settles, then dumps a consecutive run of presented frames and
+reports the bottom-band pattern of each one.
+
+The point is repeatability: the same save, the same pad presses, the same
+number of frames, so two builds can be compared frame for frame.
+
+Usage:
+    tools/mac/capture_frames.py TAG [--frames N] [--samples M] [-- KEY=VAL ...]
+"""
+import argparse
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+BIN = Path(os.environ.get("EFBB_BIN", "/tmp/efbb-mac-build/EscapeFromButcherBay"))
+SAVES = ROOT / "pipeline/fps60-saves/data"
+SAVE_CACHE = Path("/tmp/efbb-saves-cache")
+
+
+def press(pad: Path, token: str) -> None:
+    with pad.open("a") as f:
+        f.write(token + "\n")
+
+
+def fps_series(log: Path):
+    if not log.exists():
+        return []
+    out = []
+    for line in log.read_text(errors="ignore").splitlines():
+        m = re.search(r"\[PB\] present ([\d.]+) fps", line)
+        if m:
+            out.append(float(m.group(1)))
+    return out
+
+
+def wait_for(log: Path, proc, pattern: str, timeout: float) -> bool:
+    t0 = time.monotonic()
+    rx = re.compile(pattern)
+    while time.monotonic() - t0 < timeout:
+        if proc.poll() is not None:
+            return False
+        if log.exists() and rx.search(log.read_text(errors="ignore")):
+            return True
+        time.sleep(0.4)
+    return False
+
+
+def drive_to_gameplay(log: Path, proc, pad: Path) -> bool:
+    """Replay the pad timeline that is known to reach pa1_thedream.
+
+    The title needs about 95 s to reach its first interactive screen, so
+    pressing earlier does nothing and pressing repeatedly just floods the
+    menus. The offsets below were taken from a run that reached the level.
+    """
+    steps = [(95, "start:800"), (102, "a:800"), (106, "a:1000"), (118, "a:1000"),
+             (123, "start:4000"), (149, "start:4000"), (174, "start:4000")]
+    t0 = time.monotonic()
+    for at, token in steps:
+        while time.monotonic() - t0 < at:
+            if proc.poll() is not None:
+                return False
+            time.sleep(0.5)
+        press(pad, token)
+    return wait_for(log, proc, r"pa1_thedream", 120)
+
+
+def frame_mean(path: Path) -> float:
+    import numpy as np
+    from PIL import Image
+    return float(np.array(Image.open(path).convert("RGB")).mean())
+
+
+def bottom_band(path: Path, thresh: int = 4) -> int:
+    """Rows at the bottom of the frame whose mean luminance is below thresh."""
+    import numpy as np
+    from PIL import Image
+    a = np.array(Image.open(path).convert("RGB")).astype(np.int32)
+    rows = a.sum(axis=2).mean(axis=1)
+    nz = np.where(rows > thresh)[0]
+    if not len(nz):
+        return a.shape[0]
+    return int(a.shape[0] - nz[-1] - 1)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("tag")
+    ap.add_argument("--frames", type=int, default=30)
+    ap.add_argument("--settle", type=float, default=6.0)
+    ap.add_argument("--timeout", type=float, default=240.0)
+    ap.add_argument("--walk", type=float, default=3.0,
+                    help="seconds to hold the left stick forward before capture")
+    ap.add_argument("--boot-wait", type=float, default=95.0,
+                    help="seconds before the first button press")
+    ap.add_argument("--menu-a", action="store_true",
+                    help="also press A after Start, to reach the main menu")
+    ap.add_argument("--menu", action="store_true",
+                    help="stop at the main menu instead of driving into gameplay")
+    ap.add_argument("--no-menu-fix", action="store_true",
+                    help="skip the B/A presses that leave the pause menu")
+    ap.add_argument("overrides", nargs="*", help="KEY=VAL environment overrides")
+    args = ap.parse_args()
+
+    ts = time.strftime("%Y%m%d-%H%M%S")
+    run = Path(f"/tmp/efbb-cap-{args.tag}-{ts}")
+    run.mkdir(parents=True, exist_ok=True)
+    data = run / "data"
+    if not SAVE_CACHE.exists():
+        subprocess.run(["cp", "-R", str(SAVES), str(SAVE_CACHE)], check=True)
+    shutil.copytree(SAVE_CACHE, data, symlinks=True, dirs_exist_ok=True)
+
+    pad = run / "pad"
+    pad.write_text("")
+    log = run / "run.log"
+    trigger = run / "dump.trigger"
+
+    env = os.environ.copy()
+    env.update({
+        "XDG_DATA_HOME": str(data),
+        "SDL_VIDEODRIVER": "offscreen",
+        "SDL_RENDER_DRIVER": "software",
+        "SDL_AUDIODRIVER": "dummy",
+        "RECOMP_PAD_LIVE": str(pad),
+        "RECOMP_PRESENT_FPS_LOG": "1",
+        "RECOMP_PB_TIMING": "1",
+        "RECOMP_PB_REPORT_MS": "2000",
+        "RECOMP_PRESENT_VSYNC": "0",
+        "RECOMP_FB_DUMP": str(run / "shot_"),
+        "RECOMP_FB_DUMP_FLIPS": str(trigger),
+        "RECOMP_NV2A_SCANOUT_TRACE": "1",
+        "RECOMP_NV2A_DIAG": "1",
+    })
+    for extra in args.overrides:
+        if "=" in extra:
+            k, v = extra.split("=", 1)
+            env[k] = v
+
+    print(f"[cap] {BIN} -> {run}", flush=True)
+    with log.open("wb") as out:
+        proc = subprocess.Popen([str(BIN)], cwd=str(ROOT), env=env,
+                                stdout=out, stderr=subprocess.STDOUT)
+    try:
+        if args.menu:
+            # The first interactive screen is about 95 s in.
+            t0 = time.monotonic()
+            while time.monotonic() - t0 < args.boot_wait:
+                if proc.poll() is not None:
+                    break
+                time.sleep(0.5)
+            press(pad, "start:400")
+            time.sleep(10)
+            if args.menu_a:
+                press(pad, "a:400")
+                time.sleep(10)
+        elif not drive_to_gameplay(log, proc, pad):
+            print("[cap] FAILED to reach a settled frame rate", flush=True)
+            return 2
+        print("[cap] settled; letting the scene run", flush=True)
+        if not args.menu and not args.no_menu_fix:
+            # The drive-in leaves the pause menu open (a B press that found no
+            # popup opens it). Close it, then walk so the scene is animating.
+            press(pad, "b:400")
+            time.sleep(1.2)
+            press(pad, "a:400")
+            time.sleep(1.5)
+        if not args.menu and args.walk > 0:
+            press(pad, f"lup:{int(args.walk * 1000)}")
+            time.sleep(args.walk + 0.5)
+        time.sleep(args.settle)
+
+        before = len(list(run.glob("shot_scan_*.bmp")))
+        trigger.write_text("1\n")
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < args.timeout:
+            n = len(list(run.glob("shot_scan_*.bmp"))) - before
+            if n >= args.frames:
+                break
+            if proc.poll() is not None:
+                break
+            time.sleep(0.05)
+        trigger.unlink(missing_ok=True)
+        shots = sorted(run.glob("shot_scan_*.bmp"))
+        print(f"[cap] captured {len(shots)} frames", flush=True)
+    finally:
+        if proc.poll() is None:
+            proc.send_signal(signal.SIGINT)
+            try:
+                proc.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+    dest = ROOT / f"pipeline/m4max-cap-{args.tag}-{ts}.log"
+    shutil.copy2(log, dest)
+
+    # Report the bottom band and pair it with the scanout line that produced it.
+    scans = []
+    for line in log.read_text(errors="ignore").splitlines():
+        m = re.search(r"\[PB\] scanout ([0-9A-F]+) pitch (\d+) draws (\d+) flipp?$", line)
+        if m:
+            scans.append(m.group(1))
+    print("\n idx band  mean   va(last scanout seen)   file")
+    bands = []
+    means = []
+    for i, f in enumerate(shots):
+        b = bottom_band(f)
+        bands.append(b)
+        m = frame_mean(f)
+        means.append(m)
+        va = scans[i] if i < len(scans) else "?"
+        flag = "  <== 32-row band" if b >= 8 else ""
+        print(f"{i:4d} {b:4d} {m:6.1f}   {va}{flag}")
+    if bands:
+        dropped = sum(1 for b in bands if b >= 8)
+        print(f"\n{len(bands)} frames, {dropped} with a >=8-row bottom band, "
+              f"{sum(1 for b in bands if b == 0)} with none")
+        uniq = len({round(m, 2) for m in means})
+        print(f"distinct frame means: {uniq}/{len(means)}"
+              + ("  (scene looks static — check the menu/walk step)" if uniq <= 2 else ""))
+    print(f"run dir: {run}")
+    print(f"log    : {dest}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

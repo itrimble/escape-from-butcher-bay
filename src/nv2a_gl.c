@@ -1156,12 +1156,31 @@ static void bind_read_target(const ColorTarget *t)
                            t->tex, 0);
 }
 
+/* Diagnostic: when RECOMP_NV2A_SCANOUT_TRACE is set, every SCANOUT flush
+ * logs the guest surface address and the dirty rect it wrote back, so a
+ * dumped frame can be paired with the region the GPU actually delivered. */
+static int s_trace_scanout;
+
+static int scanout_trace_on(void)
+{
+    static int on = -1;
+    if (on < 0)
+        on = getenv("RECOMP_NV2A_SCANOUT_TRACE") != NULL;
+    return on;
+}
+
 static void sync_target(ColorTarget *t)
 {
     if (!t->has_dirty)
         return;
     const Nv2aSurface *surface = &t->surface;
     Rect d = t->dirty;
+    if (s_trace_scanout) {
+        static unsigned trace_n;
+        fprintf(stderr, "[SCANOUT] flush#%u va=%08X rect=%u,%u-%u,%u h=%u\n",
+                trace_n++, surface->color_va, d.left, d.bottom, d.right, d.top,
+                surface->height);
+    }
     unsigned width = d.right - d.left, height = d.top - d.bottom;
     uint8_t *guest = (uint8_t *)((uintptr_t)xbox_GetMemoryOffset() + surface->color_va) +
                      (size_t)d.bottom * surface->pitch + (size_t)d.left * 4;
@@ -1192,6 +1211,7 @@ static void sync_color(uint32_t address, uint64_t bytes, unsigned reason)
 {
     unsigned n, synced = 0;
 
+    s_trace_scanout = (reason == NV2A_FLUSH_SCANOUT) && scanout_trace_on();
     for (unsigned i = 0; i < COLOR_TARGETS; i++) {
         ColorTarget *t = &color_targets[i];
         if (!t->tex || !t->has_dirty)
@@ -1201,6 +1221,7 @@ static void sync_color(uint32_t address, uint64_t bytes, unsigned reason)
         sync_target(t);
         synced++;
     }
+    s_trace_scanout = 0;
     if (!synced)
         return;
     n = pending_color.flushes++;

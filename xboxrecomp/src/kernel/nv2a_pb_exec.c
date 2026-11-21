@@ -5705,11 +5705,17 @@ void nv2a_pb_present_pcrtc(uint32_t start)
         xbox_FramebufferWindowFrameStats(delta);
         draws_at = s_gpu.draws;
     }
-    if (logs < 6) {
-        logs++;
-        fprintf(stderr, "[PB] scanout %08X pitch %u draws %u\n",
-                va, pitch, delta);
-        fflush(stderr);
+    {
+        static int trace_scanout = -1;
+        if (trace_scanout < 0)
+            trace_scanout = getenv("RECOMP_NV2A_SCANOUT_TRACE") != NULL;
+        if (logs < 6 || trace_scanout) {
+            if (logs < 6)
+                logs++;
+            fprintf(stderr, "[PB] scanout %08X pitch %u draws %u%s\n",
+                    va, pitch, delta, trace_scanout ? " flip" : "");
+            fflush(stderr);
+        }
     }
     xbox_FramebufferWindowSet(va, pitch);
     begin = pb_timing_enabled() ? xbox_HostNowNs() : 0;

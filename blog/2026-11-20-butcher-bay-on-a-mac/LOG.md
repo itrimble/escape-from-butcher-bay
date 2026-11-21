@@ -115,3 +115,55 @@ redundant; not removed.
 differ by about 26,000 pixels in the menu panel region with no user-visible symptom tied to it.
 One `unloadable texture` line on unit 1 in a three-minute run. No full playthrough; the
 opening block and a `Pa3_*` stream are all that has been run.
+
+## 2026-11-21 late afternoon — Ian's play test, and what it exposed
+
+Ian ran the packaged app, not the harness. Three symptoms: video at about one frame a second, menu
+sound static, cutscenes at about one frame a second. His window title read `FPS: 55.1 | draws: 6`
+during a video, so the display was flipping at 55 while the game produced six draws in the interval.
+
+**The lesson first.** `[PB] present` counts PCRTC flips, not content. A cutscene can flip sixty
+times over one rendered frame. Every smoothness number in this notebook that came from that
+counter is a display rate, and the 41-frame band analysis is unaffected because those frames were
+compared to each other, but "60 fps" here has always meant "60 flips". Measuring content properly
+means counting distinct frames, which is what `/tmp/intro_fps.py` does (mean luminance per dumped
+frame, n changes over n seconds).
+
+**The stall.** `sample` on the process during the intro movie:
+
+```
+882 nv2a_ack_thread
+  815 pb_walk_segment
+    683 nv2a_pb_exec_method
+      664 draw_primitive
+        214 nv2a_gl_draw_vsh
+          199 upload_source_texture   nv2a_gl.c:2305
+            199 glTexSubImage2D
+              195 gldModifyTexSubImage
+                193 GLDContextRec::prepareResourceForCPUAccess
+                  193 GLDShareGroupRec::waitUsage  -> __pthread_cond_wait
+```
+
+Every video frame was uploaded with `glTexSubImage2D` into a texture an in-flight command buffer
+was still reading, so Apple's driver waited for the GPU. The GPU thread was at 98% busy against
+27% in the dream corridor.
+
+**Fix 1, texture ring.** `source_textures[4]` became `[4][3]`; each upload takes the next of three
+staging textures, and the deferred-colour path stages guest texels into that texture and samples
+it instead of writing into the render target. Kill switch `RECOMP_NV2A_NO_STREAM_RING=1`. Headless
+intro, distinct content frames over 3 s: 26/s with the ring off, 37/s with it on. `waitUsage` is
+gone from the profile.
+
+**Fix 2, audio queue.** Static was real: 377 underruns in one windowed run, 224 in another. The
+queue was 512 samples x 4 = 43 ms. `RECOMP_AUDIO_BUF_SAMPLES=1024` (85 ms) took the same scene to
+10, then 4. Set as the macOS default in `src/main.c`; a fresh app launch shows `4 x 1024-sample
+buffers, 85.3 ms queued max` and zero underruns so far. Deeper cushion, not a cure.
+
+**Still not right.** Present rate during the intro swings 26 to 59; cutscenes not re-measured;
+the `[PB] present` counter still reports flips and should be replaced by a content-rate report
+before any more performance claims are made.
+
+**Disk.** The harness copies the save partition per run (5.4 GB each). Twenty of those filled the
+volume to 116 MB free. All `/tmp/efbb-*` run copies were deleted; `reports/assets/mac-gameplay-cellblock.bmp`
+keeps the one frame the reports cite. The harness should symlink or share the save instead of
+copying it.

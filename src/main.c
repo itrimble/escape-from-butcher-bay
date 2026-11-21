@@ -193,6 +193,11 @@ int main(int argc, char **argv)
      * to ask for the GPU path itself. */
 #ifdef __APPLE__
     setenv("RECOMP_NV2A_GL", "1", 0);
+    /* The video path leaves the guest CPU busy enough that a 43 ms audio
+     * queue (512 x 4) runs dry: 377 underruns and audible static on the intro
+     * in a windowed run. 1024 x 4 is 85 ms queued and measured 10 underruns
+     * on the same scene. Overridable with RECOMP_AUDIO_BUF_SAMPLES. */
+    setenv("RECOMP_AUDIO_BUF_SAMPLES", "1024", 0);
     setenv("RECOMP_NV2A_DEFER_COLOR", "1", 0);
     setenv("RECOMP_NV2A_DEFER_VISIBILITY", "1", 0);
     setenv("RECOMP_NV2A_FIXED_DEPTH", "1", 0);

@@ -103,7 +103,7 @@ What misled me was my own measurement. I was counting near-black pixels in the b
 
 The cell block itself, on this machine, is at sixty. Over forty consecutive presented frames it ran 59.16 to 60.25. Two and a half million drawing batches went through, none of them refused, none of them falling back to the processor, and every vertex transformed on the graphics chip. A windowed run — a real window, not the offscreen driver — held 59.0 to 60.2 with no fault. I left it alone for two hundred seconds and it stayed up at 58.8 to 60.0.
 
-Sound works too. CoreAudio opened at 48 kHz, the audio processor started, and the log has not one underrun in it. The underrun spam from the earlier builds is gone.
+Sound opened at 48 kHz and the audio processor started, and the first run I measured had no underruns in it. That measurement was taken while the level was loading and it was too kind. Playing it properly, the menu chatter came out as static and the log had 377 underruns in one windowed run. The queue was 43 milliseconds deep; the video path leaves the processor busy enough that it ran dry. At 85 milliseconds the same scene ran 4 underruns, and a fresh launch of the app has none so far. That is a deeper cushion, not a cure, and I have written it down that way.
 
 ![Riddick in a prison corridor with the Johns subtitle and a Help prompt](assets/mac-gameplay-cellblock.png)
 
@@ -113,7 +113,11 @@ I also merged four fixes from the toolkit's v0.18.0, which shipped on 20 Novembe
 
 The merge is not a guess. Refused batches are still zero, the frame rate is unchanged at 59.2 to 59.9, and the main menu moved slightly closer to the Linux reference. The menu did change by about nine thousand pixels, which is the fog fix landing on that tilted panel.
 
-So the sentence I would not write last night is now true: this Mac draws the game at sixty. What is still true is that I have run the opening block and one later stream, not a playthrough. The sign over the corridor, the subtitle box, the Help prompt — all of it is the game. Whether a crowded fight holds sixty I do not know yet, and I am not going to claim it.
+Ian played it before I finished this and found what my own numbers had missed. The window said fifty-five frames a second while the cutscenes crawled and the menus crackled, and both of those are true at once: the counter I had been trusting counts the display flipping, not the game drawing. A cutscene can flip sixty times a second over one frame of content.
+
+Profiling that state found the real stall. Every video frame was being uploaded into a texture the graphics driver was still reading from the previous frame, so the driver waited for the chip (`GLDShareGroupRec::waitUsage`, 193 of 214 samples in the hottest path). The renderer now stages those uploads through three rotating textures, so the one being written is never the one in flight. Measured on the intro movie, distinct content frames went from 26 to 37 a second, and the wait disappears from the profile.
+
+That is progress, not arrival: the present rate during the intro still swings between 26 and 59, and I have not re-measured the cutscenes since. What I will not do again is quote a flip rate as if it were the game's speed.So the sentence I would not write last night is now true: this Mac draws the game at sixty. What is still true is that I have run the opening block and one later stream, not a playthrough. The sign over the corridor, the subtitle box, the Help prompt — all of it is the game. Whether a crowded fight holds sixty I do not know yet, and I am not going to claim it.
 
 ## What I would tell you
 

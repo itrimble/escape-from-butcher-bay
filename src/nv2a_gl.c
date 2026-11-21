@@ -38,7 +38,20 @@ static uint64_t color_flush_ns, depth_flush_ns, visibility_map_ns;
 static int timing_enabled;
 static uint8_t visibility_valid[VISIBILITY_SLOTS];
 static uint32_t visibility_accumulated;
-static GLuint depth_texture, depth_read_framebuffer, source_textures[4], cube_source;
+/* Per-stage streaming textures, three deep. A texture that is still being
+ * read by an in-flight command buffer cannot be written from the CPU
+ * without a wait (Apple GL: GLDShareGroupRec::waitUsage), and a video
+ * frame is uploaded every frame. Rotating breaks that dependency. */
+enum { SOURCE_TEX_RING = 3 };
+static GLuint depth_texture, depth_read_framebuffer, source_textures[4][SOURCE_TEX_RING], cube_source;
+static unsigned source_tex_rot[4];
+static int stream_tex_ring(void)
+{
+    static int on = -1;
+    if (on < 0)
+        on = getenv("RECOMP_NV2A_NO_STREAM_RING") == NULL;
+    return on;
+}
 static GLuint stencil_texture;
 static unsigned stencil_width, stencil_height;
 static GLuint stencil_image, stencil_framebuffer;
@@ -961,7 +974,7 @@ static int initialize(void)
     glGenTextures(1, &depth_texture);
     glGenTextures(1, &stencil_texture);
     glGenFramebuffers(1, &stencil_framebuffer);
-    glGenTextures(4, source_textures);
+    glGenTextures(4 * SOURCE_TEX_RING, &source_textures[0][0]);
     glGenTextures(1, &cube_source);
     glGenVertexArrays(1, &vertex_array);
     glGenBuffers(1, &vertex_buffer);
@@ -1738,6 +1751,31 @@ static int copy_deferred_color_view(const Nv2aTexture *texture, GLuint dest,
             Rect uploads[4];
             unsigned nu = missing_rectangles(view_in_target,
                                              target->has_valid ? &target->valid : NULL, uploads);
+            if (nu && stream_tex_ring()) {
+                /* Upload the guest's new texels into the staged texture and
+                 * sample that. Writing them into target->tex instead means a
+                 * glTexSubImage2D into a texture an in-flight command buffer
+                 * is still reading, and Apple's driver waits for the GPU
+                 * (GLDShareGroupRec::waitUsage) on every video frame. */
+                const uint8_t *src_base = (const uint8_t *)((uintptr_t)xbox_GetMemoryOffset() +
+                                                            target->surface.color_va);
+                glActiveTexture(GL_TEXTURE0);
+                glBindTexture(GL_TEXTURE_2D, dest);
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, target->tex_w, target->tex_h, 0,
+                             GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+                glPixelStorei(GL_UNPACK_ROW_LENGTH, target->surface.pitch / 4);
+                for (unsigned i = 0; i < nu; i++) {
+                    Rect u = uploads[i];
+                    glTexSubImage2D(GL_TEXTURE_2D, 0, u.left, u.bottom, u.right - u.left,
+                                    u.top - u.bottom, GL_RGBA, GL_UNSIGNED_BYTE,
+                                    src_base + (size_t)u.bottom * target->surface.pitch +
+                                    (size_t)u.left * 4);
+                }
+                glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+                bind_sampled_color(dest, unit, stage, filter, texture);
+                direct_other++;
+                return 1;
+            }
             if (nu) {
                 const uint8_t *src_base = (const uint8_t *)((uintptr_t)xbox_GetMemoryOffset() +
                                                             target->surface.color_va);
@@ -2301,8 +2339,10 @@ static int upload_source_texture(const Nv2aAccelTexture *input, unsigned stage,
             return 0;
         bytes += 5u * (size_t)texture->face_stride;
     }
+    unsigned rot = stream_tex_ring() ? source_tex_rot[stage]++ % SOURCE_TEX_RING : 0;
+    GLuint dest = source_textures[stage][rot];
     if (faces == 1 &&
-        copy_deferred_color_view(texture, source_textures[stage], unit, filter, stage,
+        copy_deferred_color_view(texture, dest, unit, filter, stage,
                                  draw_surface, draw_writes_color))
         return 1;
     bind_sampler(unit, 0);
@@ -2407,7 +2447,7 @@ static int upload_source_texture(const Nv2aAccelTexture *input, unsigned stage,
     if (start)
         texture_lookup_ns += timing_now() - start;
     uint64_t decode_start = timing_now();
-    GLuint upload = entry ? entry->id : (faces == 6 ? cube_source : source_textures[stage]);
+    GLuint upload = entry ? entry->id : (faces == 6 ? cube_source : dest);
     GLenum compressed = faces == 1 ? s3tc_format(texture->color) : 0;
     {
         unsigned idx = (unsigned)(unit - GL_TEXTURE0);

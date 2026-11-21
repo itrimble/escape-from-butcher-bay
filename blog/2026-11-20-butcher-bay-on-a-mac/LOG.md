@@ -167,3 +167,34 @@ before any more performance claims are made.
 volume to 116 MB free. All `/tmp/efbb-*` run copies were deleted; `reports/assets/mac-gameplay-cellblock.bmp`
 keeps the one frame the reports cite. The harness should symlink or share the save instead of
 copying it.
+
+## 2026-11-21 evening — the counter fixed, and what Ian's frames show
+
+**Content rate is now reported.** `[PB] present` gains a second number: the presenter signs the
+presented surface (every 16th row and column, 1,200 words a flip) and counts changes.
+`present X fps (...), content Y fps`. That is the number that can be compared with what a player
+sees. Reproduced the report on the intro movie in the harness: `present 48.54, content 0.50` for
+several consecutive intervals, i.e. the display flipping at 48 while the picture was frozen. So
+Ian's "55 fps but the cutscene crawls" is exactly right, and the flip counter was never evidence.
+
+**Two visual defects in his frames, both real and both mine to answer for:**
+
+1. **The scene is far too dark.** Reference (the 2004 game) shows an orange-lit yard with orange
+   guard uniforms; the same view here is roughly a third as bright and the blacks are crushed.
+   Riddick's hair reads as a solid black blob where the reference keeps detail in it. That is not
+   a missing light: it looks like a linear/sRGB or surface-format scaling error, and it is the
+   most likely explanation for every "too dark" grab so far.
+2. **Dark rectangular patches on the floor**, aligned to a grid, in the yard and in the dialogue
+   scene. The earlier session called these "32x32 tile dropouts" and never found them; they are
+   plainly visible in two independently captured frames.
+
+Neither is the letterbox band. The band conclusion stands (Mac main menu matches the Linux
+reference row for row); these are inside the picture.
+
+Performance in those same grabs: 60.9, 59.7 and 60.0 fps with the content counter tracking, so
+the frame rate complaint from the previous round is answered at least for these scenes.
+
+Not yet done: identify the darkness cause, and the tile patches. Next experiments, in order:
+compare one frame against a reference capture pixel by pixel; check the surface format and
+whether the render target is being written as 5:6:5 or with a gamma applied twice; then bisect
+the patches with `RECOMP_NV2A_NO_CULL`, `RECOMP_NV2A_GPU_STENCIL=0` and `RECOMP_NV2A_NO_DIRECT_COLOR`.

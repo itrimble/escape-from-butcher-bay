@@ -5638,6 +5638,29 @@ int nv2a_pb_exec_constant_word(uint32_t method, uint32_t param)
  * The address is a physical framebuffer offset; dma_resolve is the same map
  * the rasteriser uses. */
 static uint64_t s_pcrtc_flips;
+/* How often the presented picture actually changes, which is not the same as
+ * how often the display flips: a cutscene can flip sixty times over one
+ * rendered frame. Sampled sparsely so the signature costs nothing. */
+static uint64_t s_content_sig, s_content_changes;
+
+static void note_presented_content(uint32_t va, uint32_t pitch, uint32_t height)
+{
+    const uint8_t *base = (const uint8_t *)xbox_GetMemoryOffset() + va;
+    uint64_t sig = 1469598103934665603ull;
+    uint32_t row, x;
+
+    if (!va || !pitch || height < 64 || height > 1080)
+        return;
+    for (row = 0; row < height; row += 16) {
+        const uint32_t *line = (const uint32_t *)(base + (size_t)row * pitch);
+        for (x = 0; x < pitch / 4u && x < 1024; x += 16)
+            sig = (sig ^ line[x]) * 1099511628211ull;
+    }
+    if (sig != s_content_sig) {
+        s_content_sig = sig;
+        s_content_changes++;
+    }
+}
 
 static void dump_scanout_bmp(uint32_t va, uint32_t pitch)
 {
@@ -5724,7 +5747,10 @@ void nv2a_pb_present_pcrtc(uint32_t start)
         static int trace_scanout = -1;
         if (trace_scanout < 0)
             trace_scanout = getenv("RECOMP_NV2A_SCANOUT_TRACE") != NULL;
-        if (logs < 6 || trace_scanout) {
+        note_presented_content(va, pitch,
+                           (s_gpu.drawn_pitch == pitch && s_gpu.drawn_h >= 240 &&
+                            s_gpu.drawn_h <= 1080) ? s_gpu.drawn_h : 480u);
+    if (logs < 6 || trace_scanout) {
             if (logs < 6)
                 logs++;
             fprintf(stderr, "[PB] scanout %08X pitch %u draws %u%s\n",
@@ -6694,13 +6720,16 @@ void nv2a_pb_exec_report(void)
                 s_method_cb_armed, s_method_cb_delivered,
                 s_method_cb_discarded, s_method_cb_failed, s_method_cb_last_arg);
     {
-        static uint64_t last_pcrtc, last_pcrtc_ns;
+        static uint64_t last_pcrtc, last_pcrtc_ns, last_content;
         uint64_t now_ns = xbox_HostNowNs();
         if (last_pcrtc_ns && now_ns > last_pcrtc_ns) {
             double fps = (double)(s_pcrtc_flips - last_pcrtc) * 1e9 /
                          (double)(now_ns - last_pcrtc_ns);
-            fprintf(stderr, "[PB] present %.2f fps (%llu pcrtc flips)\n",
-                    fps, (unsigned long long)s_pcrtc_flips);
+            double cfps = (double)(s_content_changes - last_content) * 1e9 /
+                          (double)(now_ns - last_pcrtc_ns);
+            fprintf(stderr, "[PB] present %.2f fps (%llu pcrtc flips), content %.2f fps\n",
+                    fps, (unsigned long long)s_pcrtc_flips, cfps);
+            last_content = s_content_changes;
         }
         last_pcrtc = s_pcrtc_flips;
         last_pcrtc_ns = now_ns;

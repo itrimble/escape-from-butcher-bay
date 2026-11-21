@@ -74,17 +74,27 @@ def drive_to_gameplay(log: Path, proc, pad: Path) -> bool:
     return wait_for(log, proc, r"pa1_thedream", 120)
 
 
-def frame_mean(path: Path) -> float:
+def load_frame(path: Path):
+    """None when a dump was cut short by the shutdown (a partially written BMP)."""
     import numpy as np
     from PIL import Image
-    return float(np.array(Image.open(path).convert("RGB")).mean())
+    try:
+        return np.array(Image.open(path).convert("RGB")).astype(np.int32)
+    except OSError:
+        return None
+
+
+def frame_mean(path: Path) -> float:
+    a = load_frame(path)
+    return float("nan") if a is None else float(a.mean())
 
 
 def bottom_band(path: Path, thresh: int = 4) -> int:
     """Rows at the bottom of the frame whose mean luminance is below thresh."""
     import numpy as np
-    from PIL import Image
-    a = np.array(Image.open(path).convert("RGB")).astype(np.int32)
+    a = load_frame(path)
+    if a is None:
+        return -1
     rows = a.sum(axis=2).mean(axis=1)
     nz = np.where(rows > thresh)[0]
     if not len(nz):
@@ -214,10 +224,13 @@ def main() -> int:
     means = []
     for i, f in enumerate(shots):
         b = bottom_band(f)
-        bands.append(b)
         m = frame_mean(f)
+        bands.append(b)
         means.append(m)
         va = scans[i] if i < len(scans) else "?"
+        if b < 0:
+            print(f"{i:4d}  --  (truncated dump)")
+            continue
         flag = "  <== 32-row band" if b >= 8 else ""
         print(f"{i:4d} {b:4d} {m:6.1f}   {va}{flag}")
     if bands:

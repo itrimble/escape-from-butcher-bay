@@ -279,3 +279,21 @@ three things to instrument, in that order.
 
 What is verified fixed this round: display transform (gamma 1.5, matched against Ian's own
 reference pair) and the dark tile patches (my staging-texture regression).
+
+## 2026-11-21 night, characters crushed to black — three checks, not fixed
+
+1. **The dot-product stages are right.** Compared our GLSL emission against xemu's `psh.c`
+   (master): `dotmap_zero_to_one`, `sign1`, `sign2`, `sign3` and the DOTPRODUCT /
+   DOT_STR_CUBE structure match line for line, including the `dotSTR3Cube = vec3(dot1, dot2,
+   dot3)` ordering. Whatever is wrong, it is not the signed-to-unsigned remap.
+2. **Not the vertex path.** `RECOMP_NV2A_GPU_VSH=0` against the default at the same scripted
+   spot: frame means 14.2-14.4 against 14.0-14.3. No material difference.
+3. **The likely cause, measured.** In one capture `drawn=1819735` but `generic=780274` — only
+   **43% of draws use the register combiner**. The rest take the `has_cp == 0` fallback shader,
+   which is a fixed formula and cannot express per-pixel lighting. That is the "55.5% non-generic"
+   line from the original audit, now confirmed at 57%, and it is exactly where an unlit character
+   would come from.
+
+Not fixed. Next step is to find why `state->combiner` is NULL for those draws -- whether the
+title never uploads a combiner program for them, or the executor fails to derive one -- and then
+either derive it or make those draws use the generic path.

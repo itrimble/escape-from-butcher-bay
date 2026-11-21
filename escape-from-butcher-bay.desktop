@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Escape from Butcher Bay
+GenericName=The Chronicles of Riddick
+Comment=The Chronicles of Riddick: Escape from Butcher Bay
+Exec=/home/ian/projects.local/escape-from-butcher-bay/build/EscapeFromButcherBay
+Path=/home/ian/projects.local/escape-from-butcher-bay
+Icon=/home/ian/projects.local/escape-from-butcher-bay/assets/escape-from-butcher-bay.png
+Terminal=false
+Categories=Game;
+StartupNotify=true
+StartupWMClass=EscapeFromButcherBay

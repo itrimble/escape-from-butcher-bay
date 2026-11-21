@@ -1,0 +1,153 @@
+cmake_minimum_required(VERSION 3.20)
+project(EscapeFromButcherBay C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+
+set(XBOXRECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/xboxrecomp" CACHE PATH
+    "Path to the xboxrecomp toolkit")
+
+option(RECOMP_RUNTIME_ASAN "Instrument the native runtime with AddressSanitizer" OFF)
+if(RECOMP_RUNTIME_ASAN)
+    # The toolkit contains native allocation, USB, I/O and GPU boundaries.
+    # Keep lifted guest code uninstrumented so a diagnostic build fits on-device.
+    set(RECOMP_ASAN_FLAGS -fsanitize=address -fno-omit-frame-pointer)
+    get_directory_property(RECOMP_ORIGINAL_COMPILE_OPTIONS COMPILE_OPTIONS)
+    add_compile_options(${RECOMP_ASAN_FLAGS})
+    add_link_options(-fsanitize=address)
+endif()
+
+add_subdirectory(${XBOXRECOMP_DIR} ${CMAKE_BINARY_DIR}/xboxrecomp)
+
+if(RECOMP_RUNTIME_ASAN)
+    set_property(DIRECTORY PROPERTY COMPILE_OPTIONS "${RECOMP_ORIGINAL_COMPILE_OPTIONS}")
+    set_property(SOURCE src/main.c src/recomp_manual.c src/recomp_ui.c
+        src/nv2a_gl.c APPEND PROPERTY COMPILE_OPTIONS ${RECOMP_ASAN_FLAGS})
+endif()
+
+file(GLOB RECOMP_GEN_SOURCES CONFIGURE_DEPENDS "src/recomp/gen/*.c")
+
+# The guest display interrupt and the main thread run on different host
+# threads. Route the direct dequeue and its nested wait through the same
+# lock as the vblank and pushbuffer callbacks. Preserve the lifted body.
+set(PRESENT_CHUNK "${CMAKE_CURRENT_SOURCE_DIR}/src/recomp/gen/recomp_0032.c")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PRESENT_CHUNK}")
+file(READ "${PRESENT_CHUNK}" PRESENT_CODE)
+set(PRESENT_DEQUEUE "void sub_00242570(void)\n{")
+set(PRESENT_WAIT "PUSH32(esp, 0x002425A4u); RECOMP_ABI_CALL(0x00242500u, sub_00242500);")
+string(FIND "${PRESENT_CODE}" "${PRESENT_DEQUEUE}" PRESENT_DEQUEUE_INDEX)
+string(FIND "${PRESENT_CODE}" "${PRESENT_WAIT}" PRESENT_WAIT_INDEX)
+if(PRESENT_DEQUEUE_INDEX LESS 0 OR PRESENT_WAIT_INDEX LESS 0)
+    message(FATAL_ERROR "The lifted present queue layout changed. Update its synchronization hooks.")
+endif()
+string(REPLACE "${PRESENT_DEQUEUE}"
+    "extern void recomp_present_wait_unlocked(void);\nvoid sub_00242570_body(void)\n{"
+    PRESENT_CODE "${PRESENT_CODE}")
+string(REPLACE "${PRESENT_WAIT}"
+    "PUSH32(esp, 0x002425A4u); RECOMP_ABI_CALL(0x00242500u, recomp_present_wait_unlocked);"
+    PRESENT_CODE "${PRESENT_CODE}")
+# The swap-chain reset rebuilds the free and ready lists. Wrap it so the
+# vblank retirement cannot interleave with that rebuild.
+set(PRESENT_RESET "void sub_00240B00(void)\n{")
+string(FIND "${PRESENT_CODE}" "${PRESENT_RESET}" PRESENT_RESET_INDEX)
+if(PRESENT_RESET_INDEX LESS 0)
+    message(FATAL_ERROR "The lifted swap-chain reset changed. Update its synchronization hook.")
+endif()
+string(REPLACE "${PRESENT_RESET}" "void sub_00240B00_body(void)\n{"
+    PRESENT_CODE "${PRESENT_CODE}")
+set(PRESENT_SPIN "loc_00242530: ;\n    eax = MEM32(0x55C450);")
+string(FIND "${PRESENT_CODE}" "${PRESENT_SPIN}" PRESENT_SPIN_INDEX)
+if(PRESENT_SPIN_INDEX LESS 0)
+    message(FATAL_ERROR "The lifted retired-frame spin changed. Update its yield hook.")
+endif()
+string(REPLACE "${PRESENT_SPIN}"
+    "loc_00242530: ;\n    { extern void recomp_present_spin_yield(void); recomp_present_spin_yield(); }\n    eax = MEM32(0x55C450);"
+    PRESENT_CODE "${PRESENT_CODE}")
+set(PRESENT_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/recomp_0032_queue.c")
+file(CONFIGURE OUTPUT "${PRESENT_OUTPUT}" CONTENT "${PRESENT_CODE}" @ONLY)
+list(REMOVE_ITEM RECOMP_GEN_SOURCES "${PRESENT_CHUNK}")
+list(APPEND RECOMP_GEN_SOURCES "${PRESENT_OUTPUT}")
+
+# Phase 5.1: Direct XPP XInput* HLE overrides (bypasses OHCI USB polling and
+# eliminates the 1-in-3 OHCI interrupt-lost hang). Preserve lifted bodies for
+# RECOMP_NO_XPP_HLE=1 fallback.
+set(XPP_CHUNK "${CMAKE_CURRENT_SOURCE_DIR}/src/recomp/gen/recomp_0098.c")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${XPP_CHUNK}")
+file(READ "${XPP_CHUNK}" XPP_CODE)
+foreach(_xpp_fn IN ITEMS sub_004E7754 sub_004E7718 sub_004E7759
+                           sub_004E7C36 sub_004E7C8C sub_004E7C98 sub_004E7D0B)
+    set(_xpp_def "void ${_xpp_fn}(void)\n{")
+    string(FIND "${XPP_CODE}" "${_xpp_def}" _xpp_idx)
+    if(_xpp_idx LESS 0)
+        message(FATAL_ERROR "XPP function ${_xpp_fn} not found in recomp_0098.c")
+    endif()
+    string(REPLACE "${_xpp_def}" "void ${_xpp_fn}_body(void)\n{" XPP_CODE "${XPP_CODE}")
+endforeach()
+set(XPP_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/recomp_0098_xpp.c")
+file(CONFIGURE OUTPUT "${XPP_OUTPUT}" CONTENT "${XPP_CODE}" @ONLY)
+list(REMOVE_ITEM RECOMP_GEN_SOURCES "${XPP_CHUNK}")
+list(APPEND RECOMP_GEN_SOURCES "${XPP_OUTPUT}")
+
+# Phase 5.2: Non-blocking PFB write-combine flush (sub_004B6210) on cache-coherent
+# host unified RAM. Avoids 30k/s CPU<->NV2A thread ping-pong stalls while keeping
+# sub_004B6210_body for RECOMP_NO_PFB_FAST=1 fallback.
+set(PFB_CHUNK "${CMAKE_CURRENT_SOURCE_DIR}/src/recomp/gen/recomp_0095.c")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PFB_CHUNK}")
+file(READ "${PFB_CHUNK}" PFB_CODE)
+set(PFB_DEF "void sub_004B6210(void)\n{")
+string(FIND "${PFB_CODE}" "${PFB_DEF}" PFB_IDX)
+if(PFB_IDX LESS 0)
+    message(FATAL_ERROR "sub_004B6210 not found in recomp_0095.c")
+endif()
+string(REPLACE "${PFB_DEF}" "void sub_004B6210_body(void)\n{" PFB_CODE "${PFB_CODE}")
+set(PFB_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/recomp_0095_pfb.c")
+file(CONFIGURE OUTPUT "${PFB_OUTPUT}" CONTENT "${PFB_CODE}" @ONLY)
+list(REMOVE_ITEM RECOMP_GEN_SOURCES "${PFB_CHUNK}")
+list(APPEND RECOMP_GEN_SOURCES "${PFB_OUTPUT}")
+
+add_executable(EscapeFromButcherBay
+    src/main.c
+    src/recomp_manual.c
+    src/recomp_ui.c
+    src/recomp_missing_entries.c
+    ${RECOMP_GEN_SOURCES}
+)
+
+target_link_libraries(EscapeFromButcherBay PRIVATE xboxrecomp m)
+target_include_directories(EscapeFromButcherBay PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/recomp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/recomp/gen
+    ${XBOXRECOMP_DIR}/include
+)
+
+# Generated chunks are large. -O1 keeps a single compile inside 8 GB.
+target_compile_options(EscapeFromButcherBay PRIVATE
+    -O1 -fno-strict-aliasing -Wno-unused-parameter -Wno-unused-function
+)
+
+# Linux: surfaceless GLES 3 via EGL. macOS: CGL OpenGL 4.1. The guest
+# pushbuffer path is the same file either way.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        if(APPLE)
+            pkg_check_modules(NV2A_GL QUIET IMPORTED_TARGET epoxy)
+        else()
+            pkg_check_modules(NV2A_GL QUIET IMPORTED_TARGET egl epoxy)
+        endif()
+        if(NV2A_GL_FOUND)
+            target_sources(EscapeFromButcherBay PRIVATE src/nv2a_gl.c src/nv2a_vsh_glsl.c)
+            set_property(SOURCE src/main.c APPEND PROPERTY
+                COMPILE_DEFINITIONS HAVE_NV2A_GL)
+            set_property(SOURCE src/main.c src/nv2a_gl.c src/nv2a_vsh_glsl.c APPEND PROPERTY
+                INCLUDE_DIRECTORIES "${XBOXRECOMP_DIR}/src/kernel")
+            # Line tables for profiling; no change to generated code.
+            set_property(SOURCE src/nv2a_gl.c src/nv2a_vsh_glsl.c APPEND PROPERTY COMPILE_OPTIONS -g -O2)
+            target_link_libraries(EscapeFromButcherBay PRIVATE PkgConfig::NV2A_GL)
+            if(APPLE)
+                target_link_libraries(EscapeFromButcherBay PRIVATE "-framework OpenGL")
+            endif()
+        endif()
+    endif()
+endif()

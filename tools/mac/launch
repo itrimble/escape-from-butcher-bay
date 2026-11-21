@@ -1,0 +1,45 @@
+#!/bin/bash
+# Double-click launcher for the local Mac recomp.
+# Finds the arm64 binary and a directory that holds game_files/default.xbe
+# and settings.ini, then runs with that directory as the working directory.
+set -u
+
+DATA="${BUTCHER_BAY_DATA:-$HOME/Library/Application Support/ButcherBayRecomp}"
+mkdir -p "$DATA/logs"
+LOG="$DATA/logs/ButcherBay-latest.log"
+
+fail() {
+    osascript -e "display alert \"Escape from Butcher Bay\" message \"$1\"" || true
+    printf '%s\n' "$1" >> "$LOG"
+    exit 1
+}
+
+BIN=""
+for c in \
+    "/tmp/efbb-mac-build/EscapeFromButcherBay" \
+    "/Users/ian/projects/escape-from-butcher-bay/build/EscapeFromButcherBay.macos" \
+    "/Volumes/nas/projects/escape-from-butcher-bay/build/EscapeFromButcherBay.macos" \
+    "/tmp/efbb-build/EscapeFromButcherBay"
+do
+    if [ -x "$c" ]; then
+        BIN="$c"
+        break
+    fi
+done
+[ -n "$BIN" ] || fail "The Mac build was not found. Expected the local binary or build/EscapeFromButcherBay.macos."
+
+ROOT=""
+for c in \
+    "/Users/ian/projects/escape-from-butcher-bay" \
+    "/Volumes/nas/projects/escape-from-butcher-bay" \
+    "/tmp/efbb"
+do
+    if [ -f "$c/game_files/default.xbe" ] && [ -f "$c/settings.ini" ]; then
+        ROOT="$c"
+        break
+    fi
+done
+[ -n "$ROOT" ] || fail "game_files/default.xbe or settings.ini was not found."
+
+cd "$ROOT"
+exec "$BIN" "$@" > "$LOG" 2>&1

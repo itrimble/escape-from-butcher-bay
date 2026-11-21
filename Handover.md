@@ -1,0 +1,571 @@
+# Handover: Escape from Butcher Bay (native aarch64)
+
+## 60 fps work (2026-11-20)
+
+Goal: 60 guest fps in gameplay on the Apple GPU. Status: the title and main
+menu now hold about 60 fps (they were 15–19 and 7–9). Gameplay is still slow,
+typically 1–4 fps depending on the view (it was about 1). It is not at 60.
+Nothing is committed. A pre-work snapshot of `src/` and
+`xboxrecomp/src/` is in `pipeline/fps60-baseline-1120-1436/`, including
+`xboxrecomp.diff` and the original binary.
+
+**Configuration that was measured.** `RECOMP_NV2A_GL=1 RECOMP_NV2A_DEFER_COLOR=1
+RECOMP_NV2A_DEFER_VISIBILITY=1 RECOMP_NV2A_FIXED_DEPTH=1`. The desktop launcher
+sets none of these, so an app-grid launch still uses the CPU rasterizer. New
+switches: `RECOMP_NV2A_RESIDENT=0` (old GL path), `RECOMP_NV2A_GENERIC=0`
+(CPU register combiners), `RECOMP_NV2A_NO_DEPTH_CLAMP`,
+`RECOMP_VERTEX_THREADS`, and `RECOMP_SDL_FRAME_CAPTURE_REPEAT=1`.
+
+**Changes, in order of effect.**
+
+- `src/nv2a_gl.c` generates GLSL for any register-combiner program. It is a
+  port of `nv2a_rc_eval`, with constants as uniforms, cached per
+  depth/stencil variant. The surface clip origin is now a scissor instead of a
+  rejection. CPU rasterization in menus and loading dropped to nearly zero.
+- A resident render path (`draw_resident`, on when deferred color is on):
+  - Color render targets are textures keyed by address and pitch. They keep
+    valid and dirty rectangles, so a readback no longer drops residency and a
+    target switch reads nothing back.
+  - One `DEPTH24_STENCIL8` texture per host zeta buffer, at a fixed
+    1280×1024.
+  - Hardware depth and stencil tests for every function. `EXT_depth_clamp`
+    lets shadow volumes that extend past the far plane use the hardware
+    stencil path. That path was about 60% of GPU waits through
+    `draw_ordered_triangles`.
+  - Clears run on the GPU through a new executor hook
+    (`nv2a_backend_register_accel_clear`). The executor skips its CPU clear,
+    including the 5 MB `zbuf_clear`.
+  - Depth goes back to the host buffers only for a software batch or a
+    zeta-slot reuse.
+- Texture path:
+  - A 2048-slot hashed cache with content hashes. A guest-write epoch is
+    bumped per pushbuffer segment, and a range hook invalidates only what a
+    clear, blit, CPU batch or readback overwrote.
+  - Bulk decoders.
+  - DXT1/3/5 are uploaded as S3TC, with red and blue swapped in the texture
+    swizzle because the renderer keeps guest BGRA byte order.
+  - A render target sampled as a texture is copied on the GPU into a ring of
+    snapshot textures.
+- Vertex transform has a per-batch vertex-range sync instead of one per
+  attribute per vertex. A worker pool handles batches with 1024 or more
+  unique vertices. Smaller batches cost more in wakeups than they saved.
+- Fixes found along the way:
+  - The packed stencil is now published before the fixed-depth texture is
+    reallocated. This was a SIGSEGV inside Mesa `glReadPixels`.
+  - Textures outside guest RAM are declined.
+  - `on_fault` prints a backtrace.
+- `sub_00240B00` (swap-chain reset) is wrapped through the CMake rename,
+  holding off vblank retirement. It is unverified as a fix: it logs one reset
+  per boot.
+- The GL backend is now built at `-O2 -g`. The target-wide `-O1` was applying
+  to it.
+
+**Freeze and dead input: root cause found, not fixed.** A guest USB
+done-queue DPC (XPP section: `sub_004ED180`, `sub_004ECA79`, `sub_004ED14E`,
+`sub_004EE1B3`) loops forever retiring TDs from the endpoint head. When the
+timer thread drains it, vblank logging stops and MIE stays off, because the
+DPC never re-enables it. Pad reports stop, but the title keeps running on
+forced retires. When the guest thread drains it through
+`recomp_present_spin_yield`, the game shows 0 fps. The earlier "retired-frame
+wait" stall is the same loop. `ohci.c` now logs every non-zero TD condition
+code, whether next equals tail, and the driver byte at `td+0x1C` (the loop
+exits only on bit 1). No log line has caught a hang yet. It hits roughly one
+run in three, so the harness retries.
+
+**Where gameplay time goes now** (`pipeline/perf-gp9.*`, wall samples of the
+`nv2a` thread):
+
+| Share | What |
+|---|---|
+| ~45% | CPU vertex-program interpretation (`run_mac`, `vsh_run_decoded`, `dec_read`) |
+| ~17% | Driver ioctls |
+| ~10% | Texture uploads |
+| ~8% | CPU raster for declined batches |
+
+The guest thread spends most of its time in `sub_004B6210`, waiting for the
+emulator. Gameplay runs about 200k vertex-program executions per frame
+(multipass lighting plus shadow volumes). 60 fps needs vertex programs on the
+GPU. The next step is to translate the decoded program (`DecIns` in
+`nv2a_vsh_interp.c`) to GLSL, upload raw attributes and indices, and let GL
+clip.
+
+**Not verified.**
+
+- No reference frame yet. Gameplay frames show horizontal streaks and a
+  magenta cast that predate the resident path. The title shows a small white
+  shape at the right edge.
+- The Wayland window and the `benchmark_gameplay.py` acceptance were not run.
+  All runs used `SDL_VIDEODRIVER=offscreen`, which still renders on the Apple
+  GPU.
+
+**Harness** (`pipeline/fps60-tools/`):
+
+- `run.sh` uses an isolated data copy and a copied binary.
+- `drive.sh` steps the scripted pad to the title, menu, intro or skip.
+- `gameplay.sh` goes into gameplay, profiles for 20 s, and reports.
+- `retry.sh` reruns after a USB hang.
+- `wallprof.c` is a wall-clock sampler. It uses `SIGPROF`, because queued
+  real-time signals overflow. `WALLPROF_THREADS` filters on the new thread
+  names `nv2a`, `vertex`, `raster`, `ktimer`, `ohci` and `guest`.
+- `lines.py` and `callers.py` attribute GPU waits to source lines.
+
+Save data: `pipeline/low-jump-replay.m4p2/data` has profiles only, for the
+New Game path. `pipeline/fps60-saves/data` has an `01.Escape` checkpoint, so
+New Game prompts first.
+
+## Deferred-color replay
+
+The GLES backend now seeds a framebuffer texture from guest RAM and overlays the
+intersection with the GPU's dirty rectangle. This preserves the guest texels
+beyond the render clip, including the 640×480 texture backed by a 638×478 clip.
+When seeding a new snapshot, the GLES path uploads only the strips outside the
+GPU copy. A fully covered view needs no guest-memory upload.
+The GLES depth readback framebuffer keeps its attachment and completeness
+check until the depth texture is resized. Draws that do not count visibility
+keep the existing counter buffer storage without clearing it.
+GLES texture stages update sampler bindings and parameters only when they
+change. Ordinary texture uploads remove a snapshot sampler before binding
+the texture. Ordered image draws skip the CPU vertex copy when the input
+triangles are already grouped in pass order.
+Fully resident views can reuse an incremental snapshot. A color flush
+invalidates that snapshot before CPU writes or a render-target change.
+The build still requires the existing GLES and deferred-color flags to use this
+path. xemu's Vulkan backend checks pitch and dimensions before treating a render
+target as a directly compatible texture.
+[xemu NV2A texture implementation](https://github.com/xemu-project/xemu/blob/master/hw/xbox/nv2a/pgraph/vk/texture.c)
+
+Release and ASan diagnostic builds succeeded. A standalone GLES pixel check
+verified the off-clip texels, incremental updates, and a same-sized texture at a
+different guest address after a flush. The baseline
+`pipeline/boot-research.9yVrKI/run.log` and patched
+`pipeline/boot-snapshot-fix.ULOb0n/run.log` used isolated data, SDL dummy drivers,
+virtual gamepad input, and llvmpipe. The patched replay rendered Profiles
+(`frame00009.bmp`), reopened the saved profile, and loaded New Game's intro data
+and movie. A menu-transition snapshot at 134 seconds showed pending pushbuffer
+work (PUT `005FFB58`, GET `005F0B8C`) while presentation continued. The game's
+Start skip reached the ship shot (`frame00019.bmp`) and arrival interior
+(`frame00020.bmp`) at about 1 guest FPS. XID reported deflection on both
+virtual sticks. Movement and camera response remained unverified when the
+240-second watchdog ended the run. PUT `005CC69C` was still ahead of GET
+`005BEEBC` at that deadline. The sandbox denied the Wayland connection and
+exposed no DRM render node.
+
+The later profiling replay `pipeline/gameplay-followup.RS7hC5/run.log`
+reopened the saved profile. In the slow menu it spent 8.8–9.8 seconds per
+roughly ten-second report in the GLES draw path and under a second on
+vertex transforms. Scanout copies took under 5 ms per report. A snapshot
+showed PUT `006715E8` ahead of GET `006563A8`; frames continued afterward
+until the process received SIGTERM. This run used llvmpipe and ended before
+the intro. After the strip-upload change, both builds succeeded, the GLES
+pixel check passed, and the offscreen smoke test captured a startup frame
+and reached all four logo movies in `pipeline/display-offscreen.cxTg7e/run.log`.
+
+## Current playability work
+
+Date: 2026-11-19, on the physical Omarchy desktop (Hyprland 0.56, Wayland). The renderer log says `Apple A18 Pro (G17P B1)`. [Playability.md](Playability.md) still has the build commands. Continue from the bullets below. The older sections are earlier bring-up. Stop `./build/EscapeFromButcherBay` before a relink (`ETXTBSY`).
+
+- **Desktop path that was driven.** The DualShock was unplugged. `RECOMP_KEYBOARD=1` makes the host keyboard port 0. Enter is Start, Z is A. Keys arrive only while the game window is focused. Hyprland 0.56 focus is `hyprctl dispatch 'hl.dsp.focus({ window = "class:EscapeFromButcherBay" })'`. Holds were `wtype -P <key> -s <ms> -p <key>`. A short tap is missed when the window is near 1 fps. Logs: `pipeline/ds4-kbd4.log` (logos through the skip overlay) and `pipeline/ds4-kbd5.log` (the same path again). Leave the `pipeline/ds4-*` logs in place.
+- **What the guest did.** Logos played in order: `vug_new.xmv`, `universal_ntsc.xmv`, `tigon.xmv`, `sbz.xmv`, then four `[PB] 2D SRCCOPY` lines and the title ("Press START"). Start opened Profiles. The saved rows are `U:\000000000041` ("A", underlined) and `U:\00490041004E` ("IAN"). Z selected A (`_profile` opened), then New Game, then Easy on SENTENCE. `intro.xmv` opened with `pa1_intro_Server.XDF`, `pa1_intro_Precache.XDF`, and `pa1_intro.swwc`. XID logged Start as `buttons=0010` and Z as `A=255`. `XDG_DATA_HOME` was `pipeline/low-jump-replay.m4p2/data`. Audio for these launches was on sink 99 (`audio_effect.j700-convolver`). Leave the system default sink alone. The headphone sink is the wrong one.
+- **Guest fps, from `[FBWIN]`.** On `ds4-kbd5` the logos held about 47–60, with SDL at about 60. The title after the four copies held about 16–19 (samples 15.77–18.96, guest equal to SDL). The profile and main menu sat about 7–9, and the tile transitions dipped to about 1–2. `intro.xmv` held about 46–60 guest, SDL about 59–60, title-bar `draws:` about 5. After an 8–10 second Start hold, the ship-over-planet shot kept changing at about 0.9–1.0 guest fps (`draws:` about 46). The dark arrival interior presented at about 1 guest fps with `draws:` about 606. Title-bar fps is the present rate. `[GPU] fps` stays on one `NV097_FLIP_STALL` and is not the present rate. Controllable gameplay, both sticks, and a 60 fps title remain unverified. The physical pad was unplugged for these runs.
+- **The game's own skip.** An 8 second Start hold during `intro.xmv` drew "Skipping.." and opened `pa1_intro.swwc` again. Short Start taps during that movie did not skip. On `ds4-kbd4` the overlay then sat for minutes. The picture barely changed while `[GPU] draw` climbed past 140000, vblank stayed near 60 Hz (gap 14–19.5 ms), and the color-readback counter `present` stayed at 4516. `tex` and `software` kept climbing. No `[FAULT]`, and no OHCI WDH line. USB reports kept incrementing. A second long Start on `ds4-kbd5` reopened `pa1_intro.swwc` and landed on that interior. The guest stack was not sampled (`ptrace_scope` is 1, and these runs had no watchdog). A callback count of 1465 is not the stall marker.
+- **Leave XMV reads alone.** Closing `vug_new.xmv` on the first read hung the decoder (`pipeline/ds4-kbd2.log`, black, 0 fps). Serving one `0x13000` prefix and then EOF raised MSVC C++ exception `0xE06D7363` from `0x0041E95D` and the process then died with signal 11 (`pipeline/ds4-kbd3.log`). `xboxrecomp/src/kernel/kernel_file.c` is a normal POSIX read again. Leave `attract.xmv` alone.
+- **Framebuffer sample that was reverted.** `copy_deferred_color_view` refuses a linear 32-bit texture larger than the clip. One logged overlap was fmt `0x12`, 640×480, pitch 2560, on the same base as a 638×478 clip. That refusal read the pending color back on the CPU on every sample. Clamping the GPU copy to the clip, while keeping the sampler's size, removed the `tex` readback reason on the ship shot (`deferred color sampled as texture copies` climbed). The arrival interior then measured magenta: full-frame mean about R 0.082 G 0.023 B 0.078, and the upper crop about R 0.219 G 0.051 B 0.217. The ship frame before that was cyan-green (mean about R 0.079 G 0.186 B 0.192). The clamp was reverted. `pipeline/ds4-kbd6.log` is the relaunch of that reverted binary. It was left running on the logos, window class `EscapeFromButcherBay`, at 80,10. Stop it before the next relink.
+- **Earlier handoff, still open.** The release replay `pipeline/present-queue-reload.G3dMSF` stalled in the retired-frame wait at guest return `0x00240E73` after a cutscene skip, with PUT equal to GET and the ready, pending, and vblank queues empty. The dequeue shares the callback lock and releases it during the nested wait. That stall was not re-sampled on these desktop runs. Tool session `23512` and `pipeline/dma-restart-replay.yh8in0` are the previous sandbox handoff (llvmpipe, no Wayland). The release and ASan executables from that handoff included the DMA restart handling. Generated guest chunks stay intact.
+
+## Present stall and pushbuffer wrap
+
+`launch-present-trace.log` captured the first backward DMA PUT just before the intro stalled. The old segment scanner treated the lowest and highest previously seen PUT values as ring bounds, so it skipped words where those were inside the ring. The segment scanner now reads the top-level jump on a backward PUT and scans both sides while preserving the existing GET publication timing. If the jump cannot be resolved, the existing bounds are used. The standalone pushbuffer test covers a tail packet, a jump-like payload, the first head packet and an invalid target.
+
+`launch-present-wrap.log` confirmed the jump at `0x006E8AAC` goes to `0x00544000`. The old scan skipped the first 32 bytes because the new PUT and the lowest observed PUT both read `0x00544020`. With the jump followed, the game still stopped at 3,268 draws with all 1,110 callbacks delivered. Both ends of the retirement list and both ends of the vblank queue were zero. The guest write cursor read `0x805DDE60` while USER PUT and GET were both `0x005DDDE4`.
+
+`launch-present-tick.log` tested `RECOMP_VBLANK=1` and hit a different wait in the pushbuffer path, with GET 776 bytes behind PUT. Keep paced vblank as the default. `RECOMP_ICALL_STACK_VA=0x00194620` sampled the unresolved indirect call from `0x0019F9E5` with return address `0x0019F9EB`. The same call site occurred before steady rendering, so these samples alone do not establish that the dispatch miss causes the later stall.
+
+`launch-present-cursor.log` sampled the complete 124-byte region between the last PUT and the guest write cursor. It contains render-state packets and no present packet. The segment scanner now retains partial method packets across consecutive PUT updates, including a partial tail followed by a ring jump, and follows forward jumps whose targets are inside the submitted segment. The pushbuffer regression covers both. The split-packet replay (`launch-present-segment.log`) still reached the empty list. The callback log's last argument was 7 while the guest's last written slot index was 9.
+
+The pushbuffer callback and vblank retirement now share a host mutex around the two existing guest routines. Both wrappers were active in `launch-present-serialized.log`. The stall persisted. Use `RECOMP_WATCHDOG_PB_MATCH=0x00081D8C,0x00241C00` to compare recent decoded headers with raw present packets near PUT. The serialized replay found slot 2 at physical `0x006377C0`, 72 bytes before PUT, after the last delivered callback for slot 0. A repeat in `launch-present-packet.log` found slot 11 at `0x00687690`, 72 bytes before PUT, after the last delivered callback for slot 10.
+
+The decoded tail stopped at a jump to physical `0x010C2048`. That external buffer held an indexed draw followed by a zero at `0x010C2320`, where the runtime needed a return jump. The guest submits a 1×1 NV09F SRCCOPY through NV062 surface state immediately before entering the external buffer. The executor now implements that XDK blit path and follows the external buffer when its commands rejoin the submitted ring interval. `launch-present-blit.log` shows the guest copying `0x006D9255` into `0x010C2320` and later refreshing that return jump for other calls.
+
+With the blit in place, the guest reached 70,753 draws and 1,505 delivered callbacks by the last periodic report in the 140-second run. Drawing continued through the former plateau, and the watchdog sampled a different guest stack. Over the last 30 one-second guest FPS samples, the median was 9.95 FPS and the minimum was 8.39 with the SDL dummy renderer. The pushbuffer regression and a synthetic one-pixel copy check passed.
+
+The launcher now initializes OHCI and enables it by default. Use `RECOMP_USB=0` to skip it. The driver's physical HCCA address `0x00026000` overlaps a low image address and is backed by the live allocation at `0x80026000`. OHCI now prefers the live contiguous page for descriptors, while preserving the image mapping for payloads stored in image statics. The POSIX OHCI test passed.
+
+`launch-title-live.log` records a live Start report and continued rendering. The post-input framebuffer capture shows the profile menu with “New Profile.” The run used SDL dummy audio and video and ended via its 135-second watchdog while rendering continued. One earlier USB trace reached the title screen and then returned to the empty-list wait. Desktop presentation, profile creation, and gameplay remain unverified.
+
+## Experimental NV2A GLES backend
+
+The current backend is opt-in with `RECOMP_NV2A_GL=1`. It supports flat
+combiner results, the captured single- and three-texture modulation
+programs, the two-texture squared inverse-sum program, and the four-texture
+cubemap lighting program with a paletted normal texture,
+additive blending, per-channel color masks, alpha tests,
+depth tests, and GLES 3.1 visibility counts. GLES 3.1 depth writes use a
+floating-point image and order overlapping triangles with image barriers.
+Updated color and depth are read back before the next guest operation.
+Set `RECOMP_NV2A_FIXED_DEPTH=1` alongside `RECOMP_NV2A_GL=1` to
+try fixed-function GLES depth for eligible `LEQUAL` and unconditional depth
+writes on
+contexts with `GL_EXT_clip_control`. Updated depth is exported after each
+batch so CPU fallback sees the same surface. The backend can reuse the
+resident depth attachment when the next draw fits inside the previous
+rectangle and the corresponding CPU depth bytes still match. The log
+reports both fixed-function submissions and attachment reuses.
+`RECOMP_NV2A_DIRECT_DEPTH_UPLOAD=1` tests CPU normalization followed by
+a direct upload into the fixed-function depth attachment. Without it,
+GLES normalizes the seed pixels in an import draw.
+`RECOMP_NV2A_PBO=1` queues the color, depth, and visibility results into
+one pixel-pack buffer and maps it once per batch when multiple outputs
+are present. It is opt-in for performance comparisons.
+`RECOMP_NV2A_DEFER_VISIBILITY=1` stores successful GLES counts in a GPU
+buffer and maps it when the guest requests a report or the buffer fills.
+Guest report clearing discards pending GPU counts along with CPU counts.
+`RECOMP_NV2A_DEFER_COLOR=1` keeps color resident across compatible draws
+and can also retain depth for eligible fixed-function depth-writing draws.
+Compatible read-only `EQUAL` and `LEQUAL` tests can use that same attachment.
+For draws that count visibility, enable deferred visibility to keep the
+attachments resident. Guest-visible fences and flips publish guest color
+memory. Depth and stencil use private host buffers and stay resident until
+a CPU raster path, clear, or buffer replacement uses them. Aliased texture
+and vertex reads flush color.
+`RECOMP_NV2A_GPU_MIN_PIXELS` sets the estimated GPU batch cutoff. The default
+is zero. It leaves the CPU worker threshold unchanged.
+
+The transformed CPU rasterizer keeps stencil bytes with each host depth
+surface. It honors rectangular stencil clears, masked comparisons, and
+stencil operations for stencil failure, depth failure, and depth pass.
+The captured shadow passes clear to `0x80`, increment and decrement, and
+compare against `0x81`. `RECOMP_NV2A_GPU_STENCIL=1` enables GLES stencil
+tests and ordered GLES 3.1 writes, sharing stencil bytes with CPU fallback.
+With deferred color and visibility enabled, compatible stencil draws share
+a resident image. A CPU stencil access publishes its dirty rectangle.
+The first game replay with flat combiner support
+routed 386 batches through Mesa llvmpipe before offloading plateaued in the
+slow scene. The newer `launch-gles-color-mask.log` shows remaining `LEQUAL`
+depth writes and register combiner rejections. The target remains 30 guest FPS
+in the slow scene. See `pipeline/monitored-boot.wXf6lJ/` for these replays.
+
+`RECOMP_GPU_COMBINER_LOG=1` logs up to 24 distinct rejected combiner programs
+for the GLES route. The CPU executor specializes the observed texture-times-
+diffuse and squared inverse-sum programs, preserving the original texture
+sampling, alpha, depth, and blend paths. Use `RECOMP_PB_TIMING=1` to log their
+triangle counts and compare CPU raster time with GLES submission time.
+The GLES texture paths use independent projected UVs per stage and
+unquantized interpolated vertex color where the combiner reads it. The
+backend caches up to eight eligible base-level texture uploads and
+compares the guest bytes before reusing them. Texture transfer and cache
+checks are included in GLES timing.
+
+### Initial prototype
+
+On Linux builds with EGL and libepoxy, `RECOMP_NV2A_GL=1 ./build/EscapeFromButcherBay` enables an offscreen GLES renderer for eligible NV2A batches. The executor admits only sufficiently large, opaque, flat-color transformed batches targeting a linear 32-bit surface. Batches with texture sampling, register combiners, blending, or depth or stencil operations stay on the CPU. The backend uploads the guest surface and reads the result back after each accepted batch so CPU fallback, guest reads, and scanout all see the same pixels.
+
+The synthetic EGL check rendered under Mesa llvmpipe and preserved guest row padding. An integrated pushbuffer test checked 56,993 covered pixels with zero mismatches using both GLES and a forced CPU fallback. This environment exposes no `/dev/dri` device, so those checks establish routing and pixel output without measuring physical GPU acceleration.
+
+The opt-in game replay in `pipeline/baked-boot.pSKw1H/launch-nv2a-gl-final.log` rendered 3,250 draws through the CPU path and returned to the empty-list wait. No batch reached the GLES renderer in this replay. The intro exercised blend factors `302/303` and `0/300`. The backend needs support for the intro’s blend and shader state before it can improve this workload.
+
+## Baked binary replay
+
+The existing 12:01 binary reached the same draw plateau in an isolated SDL smoke test. `RECOMP_PB_EXEC` and `RECOMP_VBLANK` were unset at launch, so the replay exercised the defaults baked into `src/main.c`. The log recorded present callback arguments 1 through 8, all three scanout addresses, and successful exchanges at `0x55C450`. The draw count settled at 3,067 while vblank continued. An external 195-second timeout stopped this first working replay (`EXIT:124`).
+
+Logs are under `pipeline/baked-boot.pSKw1H/`. `launch.log` stopped at a PulseAudio operation denied by the execution sandbox. `launch-dummy.log` used SDL dummy drivers and reached guest startup, then exited after a failed `TitleMeta.xbx` write. `launch-writable.log` used both dummy drivers and session-local `RECOMP_SAVE_DIR` and `XDG_DATA_HOME`. These settings allowed the title to boot and preserved the existing saves, level cache, and historical boot logs. Dummy video supplied scanout diagnostics without desktop display verification.
+
+`launch-watchdog.log` repeated the isolated boot with `RECOMP_WATCHDOG_SECS=170` and the same `RECOMP_PEEK` addresses as the previous desktop run. At 2,814 draws the present list still had a head. From 3,077 draws onward both the list head and the vblank queue were zero. The watchdog exited with status 3 after 10,200 vblanks with no declined ticks. It captured `esp=0x00F7F30C` and `[0x00F7F318]=0x00240E73`, the same return address from `sub_00242500` as the desktop run. USER PUT and GET both read `0x0060E3B8`. The device counter and semaphore shadow were `0x1073` and `0x106F`, respectively, four apart as before.
+
+The first-eight callback log could not distinguish absent submissions from failed deliveries. The frame-rate investigation below sampled both counts across the draw plateau.
+
+## Frame-rate investigation
+
+The execution sandbox denies connections to the host Wayland and X11 sockets. The Wayland attempt in `launch-wayland.log` fell back to headless mode. The performance runs use the isolated save and cache directories above and SDL dummy drivers. `RECOMP_PRESENT_FPS_LOG=1` records guest flips and SDL presentations of freshly uploaded frames separately. Use guest FPS to compare the active scene. SDL can present a new scanout when the guest has issued no new draws.
+
+Between draws 200 and 2,000, the baseline had a median of 10.3 guest FPS. Moving software raster statistics into worker-local counters and setting `RECOMP_RASTER_THREADS=4` raised the median to 15.7 FPS (minimum 10.38 in the same interval). The software raster batch regression passed with temporary standalone harness stubs for the runtime symbols introduced by the earlier callback patch. The register combiner regression and a 20,000-case comparison against the upstream combiner also passed.
+
+The four-worker run reached 1,054 armed callbacks and 1,054 deliveries, with zero discards and failures. These counts stopped growing when drawing stalled. The watchdog still sampled the wait at `0x00240E73`. The atomic `lock cmpxchg8b` fix passed a two-thread contention check. The six-worker replay still stalled after 1,055 armed and delivered callbacks with no discards or failures. The executor counters confirm the callbacks returned. They cannot show whether each guest callback enqueued a slot.
+
+Use `RECOMP_PB_TIMING=1` with `RECOMP_PRESENT_FPS_LOG=1` to compare executor wall time with frame rates. In `launch-fps-profile4.log`, across the active ten-second intervals, software raster work took 9.8–9.9 seconds and scanout copies took 14–17 milliseconds. The median across draw 200–2,000 was 19.7 guest FPS. After it stalled at 3,188 draws, the watchdog also found `0x55C458` and `0x55C46C` empty. The CPU rasterizer is the frame-rate bottleneck in this scene, and the empty-list stall persists independently of scanout copy time.
+
+`launch-fps-combiner4.log` reached 24.4 median guest FPS across draws 200–2,000 after skipping discarded combiner calculations. `launch-fps-texture4.log` reached 29.8 median over the same interval after skipping unusable texture stages and building the Release raster executor at `-O3`. Ten of 21 one-second samples reached 30 FPS in that interval, with later samples rising to 35.02 FPS. The watchdog again stopped in the guest wait. The raster, combiner, and 12 texture-filter regression cases passed.
+
+`launch-fps-default.log` exercised the launcher defaults. A six-core host now defaults to four raster workers, and `RECOMP_RASTER_THREADS` can override it. Removing redundant clip checks and color clamps in the transformed raster path raised the median to 30.6 guest FPS across draws 200–2,000. Twelve of 19 samples met 30 FPS and the minimum was 27.97. Later samples reached 39.65 FPS, and the scene continued to 4,051 draws before the same empty-list watchpoint with 1,370 callbacks delivered. The screenshot and gameplay rate still require a boot through the desktop compositor.
+
+An additional sweep on the same build kept four workers as the fastest tested setting. `launch-fps-workers-3.log` measured a 24.49 FPS median and 15.00 FPS minimum across draws 200–2,000. `launch-fps-workers-5.log` measured 21.85 FPS median and 8.98 FPS minimum. Both watchdogs exited with status 3 at the same guest wait.
+
+## Previous desktop run
+
+Date: 2026-11-19. A one-window grim showed guest pixels. The focused window title was `Riddick | FPS: 11.5 | draws: 3`. The shot (`/tmp/riddick-scanout.png`, geometry `141,57 922x500`, above the dock) is a sky: flat gray `0x7F7F7F` on the left, green-yellow clouds and white on the right, black letterbox. It is not the clear and not the wallpaper. FPS was about 11, not 60. The left half is still untextured. `RECOMP_PB_EXEC=1` and `RECOMP_VBLANK=paced` are baked in `src/main.c`. The relink after that edit finished with `BUILD_EXIT:0`. The binary is 45,820,848 bytes, mtime 2026-11-19 12:01:20. An app-grid launch now runs the executor. That baked binary has not had its own boot; the grim was from the previous link, launched with the same two variables in the environment. That boot still hit the watchdog. At 180 seconds the main thread was back inside `sub_00242500` and `[0x55C450]` was 0. Draws had reached 3064 and then frozen. The process is dead (`EXIT:3` in `pipeline/launch-cb.log`). `[STR]`, `[SEM]`, and `[POLL]` stay compiled while that stall is open. The NAS folder `~/projects/EscapeFromButcherBay` is still absent.
+
+What the first post-callback boot proved (`pipeline/launch-cb-precrtc.log`, killed before the watchdog so the scanout present could be linked):
+
+- `[PB] present callback 0x00241C00` ran, arguments 1 through 8, and `[CMPXCHG8B] [0055C450] swapped` ran after it. The `0x55C450` spin ended.
+- The GPU kept drawing (draws passed 2600). `[GPU] 0.00 fps (1 flips)` did not move. This title does not present with `NV097_FLIP_STALL`.
+- `PCRTC_START` cycled `0x001C0000`, `0x002EC000`, `0x00418000`. Those are the scanout buffers. The window only copied a buffer on `FLIP_STALL`, so it stayed on the clear.
+- The following link presents the buffer `PCRTC_START` names, through `dma_resolve` and `xbox_FramebufferWindowPresent`, from the NV2A ack thread. The CRTC log is limited to 12 lines. `[PB] scanout` is limited to 6. That link is the one that showed the sky.
+
+## The same boot returned to the spin
+
+`pipeline/launch-cb.log` line 8120, after the grim, watchdog `EXIT:3`. Guest `esp=0x00F7F30C`. The word at `GS 00F7F318` is `00240E73`, the return from `call 0x242500`. The main thread was inside `sub_00242500` again. `eax=0`, `edx=0x17`, `ebx=0x00FB4C03`, `esi=3`, `edi=0x0154C80C`.
+
+Peek on that line:
+
+```
+[0055C450]=00000000  [0055C464]=01594AD0  [00557A58]=00000000
+[0053BFE0]=00000001  [0053BFDC]=00000001  [FD600800]=00418000
+```
+
+USER PUT=GET=`0x0060C7C0`. Vblank 10800, gap 16.6–16.7 ms, declined 0. The semaphore shadow was `0x1063` and the device counter `0x1067`. This is not the old stuck-at-zero semaphore.
+
+The list was alive before that. Callbacks logged arguments 1 through 8 (the log stops at 8). `[CMPXCHG8B] [0055C450] swapped` rotated `01594A68`, `01594A9C`, `01594AD0`. Peeks through draw 2499 still showed a nonzero head. The peek beside draw 2861 already had `[0x55C450]=0`, `[0x55C464]=01594A68`, and the vblank queue `[0x557A58]=01594A9C`. Draws then climbed from 2861 to 3064 (draw #3000 is line 7338) and the 3064 count repeated through the watchdog. From the peek at line 7844 onward the list and the vblank queue were both 0, and `[0x55C464]` was `01594AD0`. Retirement had run again. The list did not stay occupied.
+
+`[0x53BFE0]` stayed 1, so `sub_00241C00` takes the vblank-queue path and does not link `[0x55C464]` onto `[0x55C450]` itself. Do not hand-write `0x55C450`. Do not turn on `RECOMP_PB_WALK`, `RECOMP_ASYNC_IO`, or `RECOMP_GUEST_LOCK` for this. The callback log cap hides whether method `0x1D8C` kept being submitted; the empty queue and the frozen draw count say new presents stopped landing on the list.
+
+`[ICALL] Failed to resolve VA 0x00194620` also appears in this log, including while the list was still rotating (lines 6367 through 6955) and once more at line 7340. `0x00194620` sits between entries `sub_001945B0` and `sub_00194680`. It is not the start of the empty-list stretch. `0x004E6940` failed once early and is the old XPP miss.
+
+`pipeline/launch-frame.log` is the earlier 180 second stall, from before the callback, and stays the evidence for the list never having been filled.
+
+The new code:
+
+- `xboxrecomp/src/kernel/nv2a_pb_exec.c`: subchannel 0 method `0x1D8C` arms a callback when the parameter is an exact `recomp_lookup` / `recomp_lookup_manual` hit. The next word runs it only when that word is method `0x1D90`, with that word as the cdecl argument, on a worker stack. The z-clear register is still stored. `nv2a_pb_scan.c` `exec_word` runs the same step, including the constant fast path, so a pending callback cannot stick across a word the dispatcher skips.
+- `src/recomp_manual.c` `recomp_unimpl`: `lock cmpxchg8b qword ptr [edi]` performs the exchange on the TLS registers and skips the no-op log. Any other untranslated instruction is still a no-op.
+
+This is a static recompile of the original Xbox game *The Chronicles of Riddick: Escape from Butcher Bay* (2004, Starbreeze, XDK 1.0.5849) to native aarch64 on this Omarchy MacBook Neo. Same kind of bring-up as Eternal Darkness. It is not Dolphin, not xemu, not Cxbx, and not XenonRecomp. Eternal Darkness is finished. Leave that tree, its settings, its udev rule, and its Hyprland rule alone.
+
+## Where things live
+
+| What | Path |
+| --- | --- |
+| This tree (clone, extract, generated C, build) | `/home/ian/projects.local/escape-from-butcher-bay` |
+| Binary | `build/EscapeFromButcherBay` (aarch64 PIE, 45,820,848 bytes, mtime 2026-11-19 12:01:20). That link bakes `RECOMP_PB_EXEC` and `RECOMP_VBLANK`. See the baked binary replay above. |
+| xboxrecomp | `xboxrecomp/`, HEAD `343b6d8` (sp00nznet/xboxrecomp v0.17.0, 2026-11-05). Local edits, not committed. |
+| Generated guest code | `src/recomp/gen/`. 24,907 functions. Compiled `-O1 -fno-strict-aliasing`. |
+| Disc extract and XBE | `game_files/`. `default.xbe` is 5,533,696 bytes. `riddick_analysis.json` holds certificate material. Keep both local. |
+| Venv for the pipeline | `.venv` Python 3.12.16. System Python is 3.14 and cannot import capstone. |
+| Desktop entry | `~/.local/share/applications/escape-from-butcher-bay.desktop`. `StartupWMClass=EscapeFromButcherBay`. No `Environment=` keys. The executor is on because `src/main.c` bakes it. |
+| Settings | `settings.ini` in this tree: `window_mode = 0`, `window_w = 922`, `window_h = 675`. That size is a leftover from a resize test. |
+| Latest boot log | `pipeline/launch-cb.log`. Watchdog at line 8120, `EXIT:3`. This is the boot that showed the sky and then returned to the spin. `pipeline/launch-cb-precrtc.log` is the pre-scanout callback boot. `pipeline/launch-frame.log` is the earlier empty-list stall. Do not truncate those three. |
+| NAS write-up the user asked for | `~/projects/EscapeFromButcherBay`. The sshfs mount `/home/ian/projects` is up. That folder is not on it. A guest-pixel grim exists. Leave the folder absent until the write-up can say the boot returned to the empty list. |
+
+The disc stays on the NAS roms share. Do not copy the ISO, `default.xbe`, generated C, or certificate keys into a write-up or a public repo. Do not commit. Do not `git init` a write-up. No blog post and no skill unless asked.
+
+## Machine
+
+Apple MacBook Neo, Omarchy, Hyprland 0.56.2 on Wayland (`WAYLAND_DISPLAY=wayland-1`, `XDG_RUNTIME_DIR=/run/user/1000`, `DISPLAY=:0`). Six cores, about 8 GiB RAM. GPU Apple A18 Pro, Vulkan ICD asahi/Honeykrisp. gcc 16.1.1. cmake 3.31.8 and ninja 1.12.1 are in `~/.local/bin` (put that on `PATH`). SDL2 is the one xboxrecomp links (`pkg-config` 2.32.74). SDL3 is installed and unused. No clang on `PATH`. No system pip. `uv` exists via mise. sudo needs a password. Do not use pacman or pip.
+
+Compile with `ninja -j1`. A link while the binary is running fails with `ETXTBSY`. The process name is truncated to 15 characters (`EscapeFromButch`). `pgrep -x EscapeFromButcherBay` does not see it. `pgrep -f` on the binary path also matches a watcher shell. Match `ps -eo comm`, kill the recorded pid, then confirm the comm is gone before linking.
+
+Panel is eDP-1, 2408×1506 at 59.98 Hz, scale 2. SDL logical desktop is 1204×753. Omarchy bar reserves 12 logical points. The dock layer starts at logical y=559. Usable height between bar and dock is about 535 points, so a 600-tall window overlaps the dock. `grim -g` takes logical geometry and writes 2× pixels. A grim of the window rectangle composites layer-shell toasts and the dock. A transparent unpresented SDL window grabs the wallpaper, so a grim of the rectangle is not proof of a frame.
+
+`hyprctl dispatch` is parsed as Lua. Do not bind dpms directly. Wake the panel with `hl.dsp.dpms({ action = "on" })`. Do not wtype unless the active window class is the game. Do not edit `~/.config/hypr` unless asked. Fetch the current Hyprland wiki and the omarchy skill before any window rule.
+
+## What already works
+
+QoL in the host, same set as Eternal Darkness where the game can support it:
+
+- Window modes in `int window_mode`: 0 windowed, 1 borderless, 2 fullscreen. `window_w` / `window_h` are logical points and are remembered. Coded default is windowed 960×600. SDL2 on Wayland treats `SDL_CreateWindow` sizes as pixels, and Hyprland's logical size is pixels/scale. Scale here is `round(ddpi/96) = 2`. Windowed mode multiplies on the way in and divides on the way out (`xboxrecomp/src/video/host_window.h`, untracked). Borderless and fullscreen pass `SDL_GetDesktopDisplayMode` pixels and must not be multiplied again. Borderless is pinned to 0,0 by that header.
+- Vsync on. The guest framebuffer is hardcoded 640×480. The window scales it with SDL logical size, linear filter.
+- Desktop launcher installed. Class is the binary name `EscapeFromButcherBay`. The title starts as "Escape from Butcher Bay" and the runtime renames it to the XBE title "Riddick". SDL2 here has no `SDL_HINT_VIDEO_WAYLAND_WMCLASS`.
+- `RECOMP_EXT_VMA` and `RECOMP_AC97_READY` are baked in `src/main.c` (`setenv(..., 0)`). The APU model starts in `boot_and_run` when the ready bit is set. DirectSound polls AC'97 and then touches APU registers. Both are required.
+- Entry symbol is `xbe_entry_point`, not `sub_0041FB8A`. `recomp_lookup_manual` runs before the generated table.
+- The 2,013,283,008-byte `HeapAlloc` is gone. It was a missing dispatch entry. `sub_00355600` (guest `0x00355600`, the CompiledSurfaces element reader) is wired in `src/recomp_manual.c` with `if (xbox_va == 0x00355600u) return sub_00355600;`. The generated function's TLS entry jumps into `sub_00355000`. Leave that dispatch line. Later boots have no `[STR]`, no out-of-memory line, and no `[EXC]`.
+- D3D's GET-index spin (`sub_004B5D70` at `0x004B5EA3`, exits when GET >= PUT-2) is released. `src/main.c` calls `nv2a_pb_set_semaphore_target(0x8003F000u)` before the entry printf. Method `0x1D70` on subchannel 0 writes that guest word. Post-draw peek: device `[0x004C5DA8]=0x004C3900`, live pointer `0x8003F000`, shadow `0x43`, USER PUT=GET=`0x00548D20`. Leave the target.
+- Host `PulseEvent` used to set `signaled`, broadcast, then clear `signaled` before unlock, so the waiter never saw the pulse and every read waited out a 1 second timeout. `xboxrecomp/src/platform/win32_compat.c` now counts waiters and uses `pulse_release`. Leave that fix. The issuer is `NtPulseEvent` (thunk `0x4EE50C`, ordinal 205), not `NtSetEvent` (thunk `0x4EE508`, ordinal 225). After the fix the boot passed the minifont, cached the level files under `~/.local/share/xboxrecomp/Cache` (hundreds of megabytes; leave the cache), and reached the renderer.
+- The GPU rasterised 1,608 triangles into the back buffer at guest `0x002EC000` and wrote 224,263 pixels, brightest `0x005F5A46`. Vertex-program bounds were on screen: x 56..579, y 120..333, z exactly 2^24. Zero depth failures. The batches are untextured (format `0x19`, stage not usable). That texture gap is a later problem.
+
+## What the window actually shows
+
+The scanout boot's focused title was `Riddick | FPS: 11.5 | draws: 3` (also seen at 9.6 and 12.1). `draws:` there is the last delta passed to `xbox_FramebufferWindowFrameStats` from `nv2a_pb_present_pcrtc`, not a lifetime total. `[GPU] 0.00 fps (1 flips)` stayed at one flip for that whole boot. That counter is `NV097_FLIP_STALL` only. The window's FPS is the PCRTC present rate. The one `FLIP_STALL` is the clear. `FLIP_INCREMENT_WRITE` bumps `s_gpu.flips` without presenting.
+
+Before that hook, the title stayed `draws: 0` and a one-window grim was solid black, including the dock. `RECOMP_FB_DUMP_FLIPS` dumps on `FLIP_STALL`, so it dumps the clear. Presenting a back buffer from the SDL thread skips the guest's own scanout. The picture is the buffer `PCRTC_START` names.
+
+Copying 640×480×4 on every CRTC change is a suspect for the ~11 fps. Do not rate-limit until a boot shows the copy dominating, and do not claim 60 fps. The left half of the sky is still flat `0x7F7F7F`. Batches stayed untextured (formats `0x19` and `0x24`, plus a few DXT `0x0C` late in the log, "0 textured"). There is no HD pack and no texture-replace slot.
+
+## The stall before the callback
+
+This section is `pipeline/launch-frame.log`, the boot before `sub_00241C00` was called. The scanout boot ended in the same function; its peek is in "The same boot returned to the spin" above. Watchdog at 180 seconds (line 7206), `EXIT:3`. Guest `esp=0x00F7F30C`. `eax=0`, `edx=6`, `ebx=0x00FB4C03`, `esi=3`, `edi=0x0154D80C`. Same stack shape as the 90 second run, so it sat here for at least the last 90 seconds.
+
+The main thread is inside `sub_00242500` (`src/recomp/gen/recomp_0032.c`, `loc_00242530`):
+
+```
+eax = MEM32(0x55C450);
+if (eax == 0) goto loc_00242530;   /* pure spin, no RECOMP_BACK_EDGE */
+```
+
+Return address `0x00240E73` on the stack is the instruction after `call 0x242500` in `sub_00240E50`. The 12-byte frame under it matches `sub esp, 0xC` plus the performance-counter result (`edx` high dword 6). The spin has not returned. `[0x55C450]` stayed 0.
+
+Call chain, return addresses are the next instruction:
+
+- `sub_000188D0` calls `[eax+0x94]` at `0x000189FC`, return `0x00018A02`.
+- `sub_002416C0` calls `sub_00240E50` at its first instruction, return `0x002416D0`. Saved `ebx` `0x00FB4C30` with `mov bl, [esp+0x10]` is the live `ebx` `0x00FB4C03`. This function later kicks D3D (`sub_004B5A90`, `sub_004B5D70`). The stall is before that kick.
+- `sub_00240E50` calls `sub_00242500` because both `[0x55C450]` and `[0x55C458]` were 0. After the spin it calls `sub_00242570`.
+
+`0x55C450` is the head of the "frame has been displayed" list. Tail is `0x55C454`. Init in `sub_00240B00` zeroes `0x55C450`, `0x55C454`, `0x55C458`, `0x55C45C`.
+
+The function that links a surface onto that list is `sub_00241C00` (`recomp_0032.c` around line 18071). Nothing in the XBE calls it. The only reference is a pushbuffer immediate written by `sub_00241CD0` (`game_render`):
+
+```
+mov [eax], 0x00081D8C     ; count 2, subchannel 0, method 0x1D8C, incrementing
+mov [eax+4], 0x00241C00   ; sub_00241C00
+mov [eax+8], edi          ; slot index, the autoincremented method 0x1D90
+```
+
+Header `0x00081D8C`: count = `(w >> 18) & 0x7FF` = 2, subchannel = `(w >> 13) & 7` = 0, method = `w & 0x1FFC` = `0x1D8C`, bits 1:0 = 0 so the second data word is method `0x1D90`. The walker in `nv2a_pb_scan.c` `pb_walk_segment` feeds those as two `exec_word` calls.
+
+`nv2a_pb_exec_method` case `0x1D8C` (`nv2a_pb_exec.c` around line 4654) stores the parameter as `s_gpu.zstencil_clear` and does not call it. `0x1D90` stores `s_gpu.clear_color`. `PCRTC_START` stayed 0. The register write is `MEM32(0xFD600800) = eax` inside the guest callback. `(-44038144 & 0xFFFFFFFF) == 0xFD600800`. The tick reads `regs+0x600800`. The log line is gated on `s_nv2a_trace`, so a missing log line is not proof. Peek the register.
+
+D3D emits the same method with data that is not code: `0x00400094` (68 bytes into `sub_00400050`) and `0x00400B80` (352 bytes into `sub_00400A20`). `recomp_lookup` is by exact entry, so those must not be called. A parameter is a callback only when `recomp_lookup` or `recomp_lookup_manual` returns a function.
+
+`sub_00241B70` is stored once, at device init, as `[device+0x1DB8] = 0x00241B70` where device is `[0x004C5DA8]`. Nothing in the XBE loads that field. It did appear once in the 16-deep icall window during the stall, so something called it indirectly. It publishes `0x55C450` only from a node already queued at `0x557A58`, and the first pop does not set `0x55C450` when `[0x55C464]` is 0. It records the node into `0x55C464` and writes `PCRTC_START` from `[node+0x14]`. The vblank queue is empty because `sub_00241C00` never ran.
+
+`sub_00241C00` itself, one cdecl argument at `[esp+4]` (the slot), `ret` (callee does `esp += 4` only; the caller pops the argument):
+
+- If `[0x53BFE0] != 0`: take the surface at `[slot*4+0x55D548]`, set `[0x53BFDC]=1`, append it to the vblank queue `0x557A58` / `0x557A5C`. This path does not write `0x55C450`.
+- If `[0x53BFE0] == 0` and `[0x53BFDC] != 0`: append that surface straight onto `0x55C450`. This is the path that wakes the spin.
+- Otherwise: if `[0x55C464]` is set, link that object onto `0x55C450`. Then `[0x55C464] = surface` and write `PCRTC_START` from `[surface+0x14]`.
+
+`sub_00241CD0` rewrites `[0x53BFE0]` from the byte at `[0x55C220+0xB0]` on every submit. `[0x53BFDC]` becomes 1 only after the first callback. One callback can queue a node and set PCRTC and still leave the spin in place until a second retirement. Peek `0x55C450`, `0x55C464`, `0x557A58`, `0x53BFE0`, `0x53BFDC`, and `0xFD600800` on the next boot. Writing `0x55C450` from the host hides which path ran.
+
+The icall ring is global and oldest-to-newest. The last value on the 180 second dump is `NtWaitForSingleObjectEx`. That is another thread. The main thread's spin makes no icalls. Kernel ordinals keep climbing (DPC thread `esp=0x007BFFCC`). The stack names the stall.
+
+Vblank was healthy through vblank 10800: gaps 16.2–17.2 ms, ack give-ups 0, late acks 0, declined 0. `[PB] 0 pushbuffer calls followed` means the segment contained zero CALL opcodes. The draws were in the segment itself. `RECOMP_PB_WALK=dma` is the only path that latches method `0x0310` into PGRAPH `0x400B10`. This stall does not need that latch. Method `0x0310` on subchannel 5 is the kickoff marker, not `SET_DITHER_ENABLE`.
+
+`RECOMP_GUEST_LOCK` is off unless the env var is exactly `1`. The launch does not set it. The spin has no kernel call and no `RECOMP_BACK_EDGE`. Turning the lock on does not create the missing callback. DPCs run without that lock on purpose.
+
+There is a second infinite wait that is not this stack frame. D3D calls `KeWaitForSingleObject` on `device+0x1DBC` with a NULL timeout at `0x004B5380` and `0x004B9613` (thunk `0x4EE418`, ordinal 159). Leave it until the main thread has left `sub_00242500`.
+
+## cmpxchg8b, after the list is non-empty
+
+`sub_00242570` (`recomp_0032.c` line 19611) is the function `sub_00240E50` calls once `[0x55C450]` is non-zero. When head equals tail it executes:
+
+```
+edx = head; eax = tail; ecx = 0; ebx = 0; edi = 0x55C450;
+RECOMP_UNIMPL("lock cmpxchg8b qword ptr [edi]", 0x002425E6);
+```
+
+`cmpxchg8b` compares `EDX:EAX` with the qword at `[edi]` (`EDX` high, `EAX` low) and, on match, stores `ECX:EBX` (`ECX` high, `EBX` low). Head equals tail on this path, so the compare matches and the store writes 0 to both `0x55C450` and `0x55C454`.
+
+`recomp_unimpl` in `src/recomp_manual.c` is a logged no-op. The generated code does not read ZF. It saves `edx` and `eax` after the instruction and compares them with the original head and tail. A no-op leaves `edx` and `eax` unchanged, so the compare takes the success return at `loc_0024262B`. It does not spin. The success return hands back the node and does not pop the list, because the pop was the store of 0. The list stays occupied, and the next wait returns the same node.
+
+This is the only `cmpxchg8b` in the generated tree. The exchange lives in `src/recomp_manual.c` `recomp_unimpl`, for `qword ptr [edi]` only, on the TLS registers (`eax` in the generated code is `#define eax g_eax`). A plain `extern uint32_t g_eax` is not that symbol. The helper is declared `RECOMP_TLS` / `__thread`. On a match it stores `ebx` at `[edi]` and `ecx` at `[edi+4]` and sets ZF (`g_eflags` bit `0x40`). On a mismatch it loads the qword into `eax:edx` and clears ZF. It skips the no-op log. Leave the generated TU alone. The scanout boot logged `[CMPXCHG8B] [0055C450] swapped`. The 180 second return to `sub_00242500` is an empty list again, not a cmpxchg that failed to exchange.
+
+## The patch that ran
+
+Both edits are in the runtime and were linked before the sky frame. Leave `src/recomp/gen/` alone. Do not regenerate. The scanout present was added in the same files after this list: `nv2a_pb_present_pcrtc` in `nv2a_pb_exec.c`, called from the `PCRTC_START` trace in `xbox_memory_layout.c` when the register changes. `RECOMP_PB_EXEC` turns that trace on, so the baked executor keeps the present. Do not undo the callback, the cmpxchg, or that present.
+
+1. `xboxrecomp/src/kernel/nv2a_pb_exec.c`, in `nv2a_pb_exec_method`.
+   - Remember a subchannel-0 method `0x1D8C` parameter when `recomp_lookup` or `recomp_lookup_manual` finds an exact entry.
+   - On the next word, if it is method `0x1D90`, call that function with the `0x1D90` parameter as the cdecl argument. Any other next method drops the pending call.
+   - Keep storing the word in `s_gpu.zstencil_clear`, so D3D's real clears (`0x00400094`, `0x00400B80`) stay clears.
+   - The walker runs on `nv2a_ack_thread` in `xbox_memory_layout.c`. That thread's `g_esp` starts at 0. `xbox_worker_stack_alloc()`, set `g_esp` to `XBOX_WORKER_STACK_TOP(slot)`, push the argument, push a dummy return 0, call, restore every register you saved, `xbox_worker_stack_free`. `kernel_run_dpc` in `kernel_bridge.c` (around line 2681) is the save/call/restore pattern. The callee's `ret` only does `esp += 4`. Restoring the saved `g_esp` drops the argument.
+   - Do not take `RECOMP_GUEST_LOCK` around the call. The main thread is in a pure spin. `xbox_GuestCpuEnterCallback` stays a no-op while the lock is off. Do not set the env var.
+   - Log the first few calls (`[PB] present callback ...`) and then stop. A flood hides the next stall.
+
+2. `src/recomp_manual.c` `recomp_unimpl`, the `cmpxchg8b [edi]` case above.
+
+Then, with no `EscapeFromButch` process:
+
+```
+export PATH="$HOME/.local/bin:$PATH"
+cd /home/ian/projects.local/escape-from-butcher-bay/build
+ninja -j1
+```
+
+Launch from this tree, not from `play.sh`. The frame boot set these in the environment. `RECOMP_PB_EXEC` and `RECOMP_VBLANK` are now baked, so a later boot can omit them:
+
+```
+SDL_VIDEODRIVER=wayland
+WAYLAND_DISPLAY=wayland-1
+XDG_RUNTIME_DIR=/run/user/1000
+DISPLAY=:0
+RECOMP_PB_EXEC=1
+RECOMP_VBLANK=paced
+RECOMP_WATCHDOG_SECS=180
+RECOMP_PEEK=0x004C5DA8,[0x004C5DA8]+0x2c,[0x004C5DA8]+0x30,0x8003F000,0x55C450,0x55C464,0x557A58,0x53BFE0,0x53BFDC,0xFD600800
+```
+
+`stdbuf -oL -eL`. Cwd is this tree. Leave `RECOMP_PB_WALK`, `RECOMP_ASYNC_IO`, and `RECOMP_GUEST_LOCK` unset. The watchdog `_exit(3)` is the tool working. Kill the process when the watch ends. Do not leave it running. Do not press New Game or any menu. Do not grim a black window or a window that still shows the wallpaper.
+
+A real frame is both of these: the title `draws:` count is nonzero, and a one-window grim of the focused client shows guest pixels. The sky grim met that. Title FPS is the window present rate. `draws: 0` with a black client is still the clear. Focus the window before grim. A grim of a covered window is the desktop.
+
+The first retirement only fills `0x55C464` and PCRTC when that word starts at 0. Later peeks on the scanout boot showed the list occupied, then empty again at the watchdog. Read the peeks before changing the call. Do not hand-write `0x55C450`.
+
+The bake and the relink are done. The baked binary has not been booted. Leave `[STR]`, `[SEM]`, and `[POLL]` until the empty-list return is understood. The NAS `RECOMP.md` is still unwritten. When it is written, date it 2026-11-19 and include the missing `0x00355600` entry, the `0x1D70` semaphore at `0x8003F000`, host `PulseEvent` not waking a waiter, this present callback, the cmpxchg exchange, PCRTC scanout, the partial sky at about 11 fps, and the return to the empty list before the 180 second watchdog. Bake `RECOMP_PB_WALK=dma` only if a later hang is the `0x400B10` latch. Bake `RECOMP_ASYNC_IO` only if a later result shows the worker needs it.
+
+## Baked and unbaked
+
+`src/main.c` bakes, with `setenv(..., 0)` so a caller can override:
+
+- `RECOMP_FB_WINDOW=1`
+- `RECOMP_PRESENT_VSYNC=1`
+- `RECOMP_EXT_VMA=1`
+- `RECOMP_AC97_READY=1`
+- `RECOMP_PB_EXEC=1`
+- `RECOMP_VBLANK=paced`
+
+Still unset, on purpose:
+
+- `RECOMP_PB_WALK` (the `0x400B10` latch was not this stall)
+- `RECOMP_ASYNC_IO`
+- `RECOMP_GUEST_LOCK`
+
+The semaphore target in `main.c` stays. It is a function call, not an env var. The `0x1D70` handler runs while the executor walks methods, which an app-grid launch now does because `RECOMP_PB_EXEC` is baked.
+
+## Diagnostics still compiled
+
+The grim showed guest pixels, and the same boot then sat in the empty-list spin. Leave these until that stall is closed. They can come out on the cleanup rebuild after that:
+
+- `[STR]` in `src/recomp/gen/recomp_0041.c`. It did not fire after the `0x00355600` dispatch. Removing it is the one allowed edit to a generated file, and only after a frame.
+- `[SEM]` in `nv2a_pb_exec.c` on method `0x1D70`.
+- `[POLL]` in `kernel_bridge.c`. The 2000-iteration stall dump never fired.
+
+## xboxrecomp edits (uncommitted)
+
+`git -C xboxrecomp status` on 2026-11-19:
+
+- `src/d3d/d3d8_gl.c` window modes
+- `src/kernel/kernel_bridge.c` exception log, `[READ]` ctx, `[POLL]`
+- `src/kernel/nv2a_pb_exec.c` `[SEM]`, the `0x1D8C` callback, and `nv2a_pb_present_pcrtc`
+- `src/kernel/nv2a_pb_scan.c` callback step in `exec_word`
+- `src/kernel/xbox_memory_layout.c` PCRTC present on register change
+- `src/platform/win32_compat.c` PulseEvent
+- `src/video/fb_present_sdl.c` window modes
+- `src/video/host_window.h` untracked, the Wayland scale fix
+
+`src/main.c`, `src/recomp_manual.c`, and the generated tree are this game, not the xboxrecomp clone.
+
+## Standing rules
+
+- Leave generated TUs alone. Deleting `[STR]` waits until the empty-list return is closed. Do not regenerate. `--split 250` already worked. Ghidra naming was skipped. `--text-only` drops code this title needs.
+- Leave the PulseEvent fix, the `0x00355600` dispatch, the semaphore target, and the APU/AC'97 pair in place.
+- The string-reader `+1` skip is correct. `test HI8(eax), 0x40` at VA `0x00357893` is `test ah, 0x40` (`f6 c4 40`). The lifter did not mis-lift it.
+- `xbox_HeapAlloc` does not clamp. Do not `ReserveAlloc` 2 GB and do not clamp `0x780042C0`.
+- `RtlRaiseException` logs and returns. An MSVC C++ throw (`0xE06D7363`) is ignored by that logger. Do not start with a general SEH unwinder. The old throw was `sub_004252B0` after the missing-reader alloc returned 0. A later one fired from `0x0041E95D` when `vug_new.xmv` was closed after a single `0x13000` prefix (`pipeline/ds4-kbd3.log`, then signal 11). Leave XMV reads intact.
+- File cache under `~/.local/share/xboxrecomp/Cache` is the game's level cache. Leave it.
+- `D:\ExtraContent\Offline01\Surfaces\` returns `0xC0000034`. That path is optional. Font opens succeeded (`Content/Fonts/`).
+- No community HD texture pack and no texture-replace slot. Do not invent a hook and do not download a pack.
+- Controller prompts are drawn by the game. SDL maps DualShock Cross to Xbox A. The Eternal Darkness udev light-bar rule is for that game's hidraw. This title does not use it. The user is uid 1000, groups `ian` and `wheel`, not `input`.
+- Do not press through menus. Do not leave the process, a watcher, or a monitor running.
+- Shell scripts without `set -e` report exit 0 when a tool fails. Trust a `BUILD_EXIT` echoed into the log.
+- Pre-existing warnings (`-Wnonnull`, `-Wcomment`, unused-function, sign-compare) are not this bug.
+
+## Launch evidence worth trusting
+
+From `pipeline/launch-frame.log` and the earlier `pipeline/launch-pulse.log`:
+
+- `[GPU] rasterised 1608 triangles; 0 batches skipped`
+- `[GPU] 224263 pixels written`, brightest `0x005F5A46`, then frozen
+- draw surface `0x002EC000`, clear surface `0x00418000`
+- `[GPU] 0.00 fps (1 flips)` repeated. The 1 is cumulative.
+- `[PB] 0 pushbuffer calls followed`
+- 339 unhandled methods, 152 distinct. Frequent ones include `0x0310`, `0x0110`, `0x0100`, `0x0394`, `0x0398`. `0x0100` is NOP. `0x0110` is unhandled. `0x1D8C` is handled as a z-clear store.
+- Vblank line: `vblank 10800: last 600 in 10000 ms, gap 16.2-17.2 ms, ack give-ups 0, late acks 0, declined 0`
+- Watchdog peek: `[004C5DA8]=004C3900 [004C392C]=00000045 [004C3930]=8003F000 [8003F000]=00000043`
+- USER PUT=GET=`0x00548D20`. PFIFO PUT=GET=0.
+- Stack word at `GS 00F7F318` is `00240E73`.
+
+From `pipeline/launch-cb.log`, the boot that showed the sky:
+
+- Title at the grim: `Riddick | FPS: 11.5 | draws: 3`. Shot `/tmp/riddick-scanout.png`.
+- `[PB] present callback 0x00241C00` arguments 1 through 8. `[PB] scanout` of `801C0000`, `802EC000`, `80418000`, pitch 2560.
+- `[CMPXCHG8B] [0055C450] swapped` for `01594A68`, `01594A9C`, `01594AD0`.
+- `[GPU] 0.00 fps (1 flips)` the whole boot. Draws climbed through 3064, brightest `0xFFFFFFFF`, then the count stuck.
+- Watchdog peek quoted in "The same boot returned to the spin". Vblank 10800 healthy. PUT=GET=`0x0060C7C0`.
+
+Scripts from those boots are still under `/tmp` (`launch-cb.sh`, `watch-cb.sh`, `launch-frame.sh`, and the poll/pulse variants). They are historical. `launch-cb.sh` truncates `pipeline/launch-cb.log`. Copy that log before a new boot. Write a new script for the next boot.

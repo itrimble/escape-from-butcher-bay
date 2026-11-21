@@ -1,0 +1,9 @@
+# Disc images and extracted game data are never committed.
+game_files/
+# Build trees
+build/
+build-diagnostic/
+/tmp/
+# Local run output
+*.log
+!pipeline/*.log

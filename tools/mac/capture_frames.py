@@ -124,10 +124,16 @@ def main() -> int:
     ts = time.strftime("%Y%m%d-%H%M%S")
     run = Path(f"/tmp/efbb-cap-{args.tag}-{ts}")
     run.mkdir(parents=True, exist_ok=True)
+    # Share the save with symlinks: a copy is 5.4 GB per run and twenty of
+    # them filled the volume.
     data = run / "data"
-    if not SAVE_CACHE.exists():
-        subprocess.run(["cp", "-R", str(SAVES), str(SAVE_CACHE)], check=True)
-    shutil.copytree(SAVE_CACHE, data, symlinks=True, dirs_exist_ok=True)
+    data.mkdir(parents=True, exist_ok=True)
+    for f in SAVES.rglob("*"):
+        dst = data / f.relative_to(SAVES)
+        if f.is_dir():
+            dst.mkdir(parents=True, exist_ok=True)
+        elif not dst.exists():
+            os.symlink(f.resolve(), dst)
 
     pad = run / "pad"
     pad.write_text("")

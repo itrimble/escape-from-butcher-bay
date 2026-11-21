@@ -1761,16 +1761,16 @@ static int copy_deferred_color_view(const Nv2aTexture *texture, GLuint dest,
                                                             target->surface.color_va);
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, dest);
-                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, target->tex_w, target->tex_h, 0,
-                             GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+                /* The staging texture starts with no storage, so every texel
+                 * the view covers has to come from guest memory -- not just
+                 * the rects the target was missing. Filling only the missing
+                 * ones leaves the rest undefined, which shows up as dark
+                 * rectangular patches over the picture. */
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, view_in_target.right,
+                             view_in_target.top, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
                 glPixelStorei(GL_UNPACK_ROW_LENGTH, target->surface.pitch / 4);
-                for (unsigned i = 0; i < nu; i++) {
-                    Rect u = uploads[i];
-                    glTexSubImage2D(GL_TEXTURE_2D, 0, u.left, u.bottom, u.right - u.left,
-                                    u.top - u.bottom, GL_RGBA, GL_UNSIGNED_BYTE,
-                                    src_base + (size_t)u.bottom * target->surface.pitch +
-                                    (size_t)u.left * 4);
-                }
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, view_in_target.right,
+                                view_in_target.top, GL_RGBA, GL_UNSIGNED_BYTE, src_base);
                 glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
                 bind_sampled_color(dest, unit, stage, filter, texture);
                 direct_other++;

@@ -209,3 +209,25 @@ Not yet done: identify the darkness cause, and the tile patches. Next experiment
 compare one frame against a reference capture pixel by pixel; check the surface format and
 whether the render target is being written as 5:6:5 or with a gamma applied twice; then bisect
 the patches with `RECOMP_NV2A_NO_CULL`, `RECOMP_NV2A_GPU_STENCIL=0` and `RECOMP_NV2A_NO_DIRECT_COLOR`.
+
+## 2026-11-21 evening, second pass — one defect was mine
+
+**The floor patches were a regression I introduced.** The staging texture in the video-stall fix
+was allocated empty and only the *missing* rects were uploaded into it; everything else sampled
+undefined memory, which is exactly a grid of dark rectangles. It now uploads the whole view from
+guest memory. `reports/assets/mac-gameplay-cellblock.bmp` (14:39, before) against the same spot
+after: 18,988 pixels differ by more than 24, and the patches are not in the new frame.
+
+**Gamma is not the answer, and I did not ship it.** Applying 1.6/2.0/2.4 to a captured frame
+does lift the blacks, but the result stays cold and green where the reference yard is warm
+orange, and the characters go posterised. A display transform cannot fix a hue. Rejected.
+
+So the darkness is still open, and the shape of it is now clearer: it is not brightness alone,
+it is colour balance — which points at the combiner/lighting path or at a surface-format
+conversion, not at scanout.
+
+**Unhandled methods.** 146 distinct, dominated by `0x0358`-`0x0378` (texture shader stages 2-7
+and the final combiner) at 759k-1,057k writes each, plus `0x0394`/`0x0398` (clip min/max) and
+`0x032C`. Those stage writes are what the register-combiner path is supposed to consume; the
+counts are cumulative, not per-frame. Not yet established which of them the renderer actually
+honours — that is the next thing to instrument, because the hue error lives in that path.

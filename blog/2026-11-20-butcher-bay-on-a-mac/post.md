@@ -89,7 +89,7 @@ Two smaller things, so I do not pretend they are done. The comfort features from
 
 ## The next afternoon, the cell block
 
-The abort from the night before did not come back. I ran the game six times today, windowed and headless, and none of them died. The fault was the controller code enumerating joysticks on two threads at once, and it was already fixed before I sat down; what I can say is that nothing I ran today reproduced it.
+The abort from the night before did not come back. I launched it a dozen times today, windowed and headless, and none of them died. The fault was the controller code enumerating joysticks on two threads at once, and it was already fixed before I sat down; what I can say is that nothing I ran today reproduced it.
 
 The black band is not a bug, and I spent a while proving that. Ever since the first Mac frame there has been a strip of black along the bottom, thirty-odd rows of it, and on the bad captures it looked like tiles dropping out. It is in the game's own art. Three things settled it.
 
@@ -97,15 +97,15 @@ I ran the same build through the processor's own rasteriser instead of the graph
 
 Then I put this Mac's main menu beside the Linux one from last night, both resampled to the same size, and compared them a row at a time. They agree to within about one unit of brightness all the way down, including the falloff: 45.6 against 45.4, 43.5 against 43.0, 39.3 against 38.2, 14.9 against 14.9, and then zero in both. The Mac is drawing what the Linux build drew.
 
-And in forty-one consecutive frames of the cell block, not one had a band of eight rows or more. The intermittent thirty-two-row case was from a build that is two hours older than this one and it did not come back.
+And in forty-one consecutive frames of the cell block, not one had a band of eight rows or more. The intermittent thirty-two-row case was from a binary an hour and a half older than this one, and it did not come back.
 
 What misled me was my own measurement. I was counting near-black pixels in the bottom rows, which cannot tell a rendering fault from a dark floor, a letterboxed cutscene, or a menu that simply ends there. Four rounds of diagnostics went at a defect that was not there. I have replaced the measurement with a frame-by-frame capture that pairs each picture with the drawing call that produced it.
 
-The cell block itself, on this machine, is at sixty. Over thirty consecutive presented frames it ran 59.16 to 60.25. Two and a half million drawing batches went through, none of them refused, none of them falling back to the processor, and every vertex transformed on the graphics chip. A windowed run — a real window, not the offscreen driver — held 59.0 to 60.2 with no fault. I left it alone for two hundred seconds and it stayed up at 58.8 to 60.0.
+The cell block itself, on this machine, is at sixty. Over forty consecutive presented frames it ran 59.16 to 60.25. Two and a half million drawing batches went through, none of them refused, none of them falling back to the processor, and every vertex transformed on the graphics chip. A windowed run — a real window, not the offscreen driver — held 59.0 to 60.2 with no fault. I left it alone for two hundred seconds and it stayed up at 58.8 to 60.0.
 
 Sound works too. CoreAudio opened at 48 kHz, the audio processor started, and the log has not one underrun in it. The underrun spam from the earlier builds is gone.
 
-![Riddick in a prison corridor with the Johns subtitle and a Help prompt](mac-gameplay-cellblock.png)
+![Riddick in a prison corridor with the Johns subtitle and a Help prompt](assets/mac-gameplay-cellblock.png)
 
 *The dream cell block on this Mac, read from the game's own framebuffer at 14:39 on 21 November 2026. Riddick stands in the corridor, the Johns subtitle is on screen, and the Butcher Bay sign is behind him. This is the picture at about sixty frames a second. Read from the framebuffer, not a photo of a window.*
 

@@ -254,7 +254,9 @@ is why it was rejected before there was a pair to fit against.
 **So the picture is a display transform, exactly what the console's RAMDAC does.** It is applied
 in the presenter (`fb_present_sdl.c`) through a 256-entry LUT, after the frame leaves guest
 memory, so anything the title reads back is untouched. `RECOMP_DISPLAY_GAMMA` overrides; 1.5 is
-the default.
+the default. The presenter prints `[FBWIN] display gamma 1.5 applied at present` once, so it
+is verifiable in the log rather than assumed; a fresh launch shows that line, 0 crashes and 0
+underruns.
 
 Still wrong after this: the horizontal streaking across the ground plane, visible in the same
 pair, and the darkness of unlit surfaces. Those are geometry/texture-path problems, not display.

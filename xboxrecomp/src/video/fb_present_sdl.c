@@ -506,6 +506,13 @@ int xbox_HostWindowMain(int (*guest_main)(void))
                     }
                 }
                 if (gamma_on) {
+                    static int announced;
+                    if (!announced) {
+                        const char *e = getenv("RECOMP_DISPLAY_GAMMA");
+                        announced = 1;
+                        fprintf(stderr, "[FBWIN] display gamma %s applied at present\n",
+                                e ? e : "1.5");
+                    }
                     if (gamma_cap < need) {
                         uint8_t *nb = realloc(gamma_buf, need);
                         if (nb) { gamma_buf = nb; gamma_cap = need; }

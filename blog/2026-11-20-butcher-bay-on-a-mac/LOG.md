@@ -318,3 +318,32 @@ interpreter -- if the interpreter's lighting is wrong, both agree and the check 
 Next concrete step, not started: dump `oD0` for a known character vertex in a known pose and
 compare against a reference renderer running the same scene (xemu). That needs xemu installed;
 there is no honest way to judge the term without it.
+
+## 2026-11-21 night — the CPU rasteriser lights the characters, and that is the lead
+
+xemu is now installed (0.8.139, official macOS build) and configured against Ian's own BIOS
+archive on the NAS (`/Volumes/nas/bios/xbox/`): `mcpx_1.0.bin` and a 256 KB BIOS as
+`Complex_4627.bin`, plus an 8 GB `xbox_hdd.qcow2`. It starts but the HDD is unformatted, so a
+retail BIOS has no dashboard to boot and the picture is the service screen. Using it as a
+reference needs a bootable dash image, which is a separate job.
+
+**The better oracle was already in the tree.** Same save, same scripted spot,
+`RECOMP_NV2A_GL=0` (the CPU rasteriser) against the GL path:
+
+| | frame mean | centre region mean |
+|---|---|---|
+| GL path | 14.27 | 9.7 |
+| CPU rasteriser | 15.39 | 12.8 |
+
+And the CPU frame shows the guards **in lit orange uniforms**, matching Ian's reference, where
+the GL frame shows them as dark silhouettes. Two independent fragment implementations over the
+same emulated state, and only the GL one loses the character lighting.
+
+**Forcing the generic combiner changed nothing.** With `RECOMP_NV2A_FORCE_GENERIC=1` every RC
+draw goes through the generated GLSL instead of the four hardcoded fast paths: frame mean 14.13,
+centre 9.9 -- the same dark result. So it is not the fast-path shaders. The GLSL combiner and the
+C combiner disagree with each other, and both consume the same state.
+
+Next: the difference has to be in the inputs those two evaluators receive -- texture decoding
+(alpha in particular: a texture uploaded with a=0 fed into a combiner that multiplies by tex.a
+gives exactly a black character) or the interpolated varyings. That is where to look next.

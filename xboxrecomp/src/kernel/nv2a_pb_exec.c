@@ -2929,6 +2929,16 @@ static unsigned s_rc_fast_triangles[5];
 
 static int xf_combiner_fast_path(const Nv2aCombiner *rc)
 {
+    /* RECOMP_NV2A_FORCE_GENERIC sends every register-combiner draw through the
+     * generated shader instead of the four hardcoded fast paths. It is how the
+     * two implementations are told apart when a frame looks wrong. */
+    {
+        static int force = -1;
+        if (force < 0)
+            force = getenv("RECOMP_NV2A_FORCE_GENERIC") != NULL;
+        if (force)
+            return RC_EVAL_GENERAL;
+    }
     if (rc->control == 1 && rc->final0 == 0x200C0000 && rc->final1 == 0x00001C00 &&
         rc->color_icw[0] == 0x08040000 && rc->color_ocw[0] == 0x000000C0 &&
         rc->alpha_icw[0] == 0x18140000 && rc->alpha_ocw[0] == 0x000000C0)

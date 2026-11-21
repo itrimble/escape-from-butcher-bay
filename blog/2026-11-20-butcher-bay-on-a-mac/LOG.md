@@ -297,3 +297,24 @@ reference pair) and the dark tile patches (my staging-texture regression).
 Not fixed. Next step is to find why `state->combiner` is NULL for those draws -- whether the
 title never uploads a combiner program for them, or the executor fails to derive one -- and then
 either derive it or make those draws use the generic path.
+
+## 2026-11-21 night — correcting myself on the combiner
+
+I said 57% of draws "bypass the register combiner and use a fixed formula". Tracing the path:
+that is wrong.
+
+`xf_combiner_fast_path()` matches **four exact combiner register signatures** (`control`,
+`final0`, `final1`, every input/output word) and returns MODULATE, INVERSE_SUM_SQUARED,
+TRIPLE_MODULATE or CUBE_LIGHT. Only those take a hardcoded shader, and each was written to
+replicate that exact program. Everything else -- including all the dot-product and cube-light
+programs -- falls through to the generated `generic_combiner()`. So the 1.04 M non-generic draws
+are the four known-good fast paths, not an unlit fallback. My "57%" reading measured a design
+that is fine.
+
+That leaves the character darkness where it started: the vertex-lighting result. And the
+transform-feedback oracle cannot catch it, because it compares the GPU against our own
+interpreter -- if the interpreter's lighting is wrong, both agree and the check passes.
+
+Next concrete step, not started: dump `oD0` for a known character vertex in a known pose and
+compare against a reference renderer running the same scene (xemu). That needs xemu installed;
+there is no honest way to judge the term without it.

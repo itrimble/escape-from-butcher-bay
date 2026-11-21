@@ -194,6 +194,17 @@ reference row for row); these are inside the picture.
 Performance in those same grabs: 60.9, 59.7 and 60.0 fps with the content counter tracking, so
 the frame rate complaint from the previous round is answered at least for these scenes.
 
+Two leads found while looking, neither confirmed:
+
+- **No display transform at all on this path.** `src/d3d/d3d8_gamma.c` implements the Xbox
+  D3D8 gamma ramp for the HLE renderer; `nv2a_pb_exec.c` and `nv2a_gl.c` have no gamma handling
+  and the log has no PRAMDAC traffic. Riddick is a dark game that would plausibly lift the image
+  with a ramp. If it does, ignoring the ramp crushes the picture exactly as seen. This is a
+  hypothesis: nothing has shown the title writing a ramp yet.
+- **7.76 million unhandled NV2A methods, 146 distinct**, in the running log, and the clip
+  alternates between `640x480` and `639x359` (one pixel short of 640x360 in both axes). Both are
+  worth auditing before the darkness is blamed on lighting.
+
 Not yet done: identify the darkness cause, and the tile patches. Next experiments, in order:
 compare one frame against a reference capture pixel by pixel; check the surface format and
 whether the render target is being written as 5:6:5 or with a gamma applied twice; then bisect

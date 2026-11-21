@@ -365,3 +365,28 @@ disc. The HDD image is never written to, which is what a retail BIOS does with n
 stops at the service screen and xemu will not boot a disc by itself. Getting the game up in the
 emulator therefore needs a formatted HDD carrying a dash — from Ian's console backup, not
 downloadable. Recorded as a prerequisite rather than retried.
+
+## 2026-11-21 night — why xemu would not load
+
+It was not a crash. xemu exited at startup with
+
+```
+Failed to load BIOS '(null)'
+```
+
+because `xemu.toml` did not exist, so the firmware paths were unset and the launcher passed
+none. The settings schema is in the toolkit's `config_spec.yml` upstream
+(`display.renderer`, `display.quality.surface_scale`, `display.window.vsync`,
+`sys.files.{bootrom,flashrom,eeprom,hdd,dvd}_path`). A config now sets all four files to the
+firmware staged from the NAS archive, 64 MB, HDTV, and the disc.
+
+Two things found on the way:
+- **Vulkan is not available on this Mac** -- no ICD, no MoltenVK, no KosmicKrisp -- so xemu
+  warns "Configured renderer unavailable. Switching to OpenGL" and runs its GL 4.1 renderer.
+  That is the same ceiling as the port itself. Installing the LunarG SDK with KosmicKrisp
+  would enable Vulkan.
+- **Only one instance at a time.** A stale copy holds `xbox_hdd.qcow2` and the next launch dies
+  with `Failed to get "write" lock`.
+
+It now opens to the settings screen with MCPX Boot ROM, Flash ROM, Hard Disk and EEPROM all
+populated. Pressing Start still needs a dashboard on the HDD; the game disc alone will not boot.

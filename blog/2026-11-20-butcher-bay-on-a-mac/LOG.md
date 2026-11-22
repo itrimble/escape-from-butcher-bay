@@ -556,3 +556,27 @@ character bug. Details in `reports/07-apple-renderer-notes.md`:
    `VK_EXT_custom_border_color` and GLES 3.0 has no `CLAMP_TO_BORDER`.
 3. **Quads** are already expanded on the CPU. **Lines** (prim 2-4) are declined to the CPU
    rasteriser; the profile shows `raster=0.00 ms`, so nothing is paying for that today.
+
+## 2026-11-21 late — the dot dump, and why probing stops here
+
+`RECOMP_NV2A_DEBUG_CHAN=5` returns the three dot terms as colour. In the yard scene they read
+**127.8 mean, 128.0 in the character region** -- i.e. exactly zero, everywhere.
+
+That contradicts an earlier measurement: forcing `RECOMP_NV2A_NO_DOTMAP` (which only changes
+which `_dm` function a dot stage uses) made the characters collapse to 0.7. If no dot stage were
+running, that switch should have done nothing.
+
+So the probes are now contradicting each other, and that is the signal to stop. Either the
+character draws take a program the debug channel does not decorate (the four fast paths have their
+own shaders and ignore it), or the dump is measuring a different pass than the one that paints the
+characters. Either way, more one-variable experiments will keep producing numbers that do not add
+up, which is worse than no numbers.
+
+Decision: stop probing. Replace the generator -- xemu's `psh.c` emission, which is what fixed this
+title upstream in PR #2016 and has title coverage behind it -- and diff against a known-good
+implementation rather than against guesses.
+
+What the debugging session did produce and keep: the cubemap coordinate fix, the provoking vertex,
+the display transform, the tile-patch fix, and a set of env-gated channels
+(`RECOMP_NV2A_DEBUG_CHAN=1..5`, `TEX_ALPHA_DIAG`, `TEX_OPAQUE`, `NO_DOTMAP`, `WHITE_DIFFUSE`,
+`TEX_NOBGRA`, `NO_BGRA`) that make this renderer inspectable next time.

@@ -3230,8 +3230,9 @@ static char *generate_combiner(const Nv2aCombinerProgram *cp)
                "  vec4 rC0 = vec4(0.0), rC1 = vec4(0.0);\n"
                "  vec4 rT0, rT1, rT2, rT3;\n",
          white_diffuse_diag() ? "vec4(1.0)" : "diffuse_rgba");
-    if (has_dot)
-        emit(&out, "  float dot1 = 0.0, dot2 = 0.0, dot3 = 0.0;\n");
+    /* Always declared: the debug channels reference them, and a shader that
+     * fails to compile declines the draw silently. */
+    emit(&out, "  float dot1 = 0.0, dot2 = 0.0, dot3 = 0.0;\n");
     for (unsigned st = 0; st < 4; st++) {
         unsigned mode = cp->stage_mode[st];
         unsigned dmap = (st >= 1) ? ((rc->dot_rgbmapping >> ((st - 1) * 4)) & 3u) : 0u;
@@ -3433,6 +3434,7 @@ static char *generate_combiner(const Nv2aCombinerProgram *cp)
     case 2: emit(&out, "  return vec4(rV0.rgb, 1.0);\n}\n"); break;
     case 3: emit(&out, "  return vec4(rR0.rgb, 1.0);\n}\n"); break;
     case 4: emit(&out, "  return vec4(result.rgb, 1.0);\n}\n"); break;
+    case 5: emit(&out, "  return vec4(dot1 * 0.5 + 0.5, dot2 * 0.5 + 0.5, dot3 * 0.5 + 0.5, 1.0);\n}\n"); break;
     default:
         emit(&out, "  return clamp(result, 0.0, 1.0)%s;\n}\n",
              no_bgra_diag() ? "" : ".bgra");

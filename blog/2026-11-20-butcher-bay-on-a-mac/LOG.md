@@ -390,3 +390,24 @@ Two things found on the way:
 
 It now opens to the settings screen with MCPX Boot ROM, Flash ROM, Hard Disk and EEPROM all
 populated. Pressing Start still needs a dashboard on the HDD; the game disc alone will not boot.
+
+## 2026-11-21 night — xemu, what is installed and where it stops
+
+Installed for real this time (the earlier failures were the agent's own file sandbox, not the
+system):
+- `vulkan-loader` 1.4.363.0 and `molten-vk` 1.4.2 via Homebrew.
+- `libvulkan.1.dylib` symlinked into `/usr/local/lib` and the MoltenVK ICD written to
+  `~/.local/share/vulkan/icd.d/` with an absolute `library_path`, so a Finder launch finds both.
+
+Two xemu faults fixed:
+- **It exited on a null BIOS.** `xemu.toml` did not exist, so the firmware paths were empty.
+  Written now: MCPX, flash, EEPROM, HDD, DVD, `surface_scale = 2`.
+- **The disc path broke the QEMU argument.** The filename contains a comma, and xemu passed
+  `file=...Riddick,, The...` -- QEMU read the doubled comma as an empty option. The image is
+  now copied to `~/xbox/riddick.iso` (also avoids network-volume access from the emulator).
+
+Where it stops: the VM window is black. xemu still logs `Failed to load BIOS '(null)'`, the
+QEMU line carries `bootrom=` but no flash-ROM argument, and `xbox_hdd.qcow2` is never written
+(196 KB). So the flash BIOS is not reaching the machine, and even with it the retail BIOS has no
+dashboard to boot. xemu as a reference renderer needs two things it does not have: a working
+flash path and a console dashboard.

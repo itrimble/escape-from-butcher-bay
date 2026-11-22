@@ -1,5 +1,155 @@
 # Handover: Escape from Butcher Bay (native aarch64)
 
+## macOS, M4 Max (2026-11-21) — current state
+
+This is the section to read first. Everything below it is the Omarchy/Linux
+bring-up from 2026-11-19/20 and is kept as history; the port now builds and
+runs on this Mac. The tree is no longer only on the Neo.
+
+**Where we are.** The game boots, plays its menus, and runs gameplay in the
+dream cell block at **59.2–60.3 guest fps** with sound and no crashes. It is
+not finished: characters render too dark, shadow volumes leave black wedges,
+and some ground surfaces streak horizontally. Those three are visual faults,
+not performance ones.
+
+**Machine and paths.** MacBook Pro, Apple M4 Max, macOS 26.6.2, OpenGL
+`4.1 Metal - 90.5` via CGL (no EGL). Tree at
+`/Users/ian/projects/escape-from-butcher-bay` on local NVMe. The NAS copy at
+`/Volumes/nas/projects/escape-from-butcher-bay` is stale and was wiped once
+already; do not treat it as authoritative. `game_files/` was re-extracted from
+the disc and is git-ignored.
+
+**Build and run.**
+
+```sh
+cmake -S /Users/ian/projects/escape-from-butcher-bay \
+      -B /tmp/efbb-mac-build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/efbb-mac-build --parallel 1
+cp /tmp/efbb-mac-build/EscapeFromButcherBay build/EscapeFromButcherBay.macos
+bash tools/mac/make-mac-app.sh          # embeds the binary, signs, installs
+```
+
+`tools/mac/make-mac-app.sh` now embeds the built binary into
+`/Applications/Escape from Butcher Bay.app` and `tools/mac/launch` prefers the
+copy inside the bundle, so a packaged app runs the build it shipped with. A
+`--probe-gpu` run prints `[NV2A GL] offscreen renderer: Apple M4 Max`.
+
+**The tree is under git as of this session** (`git init`, generated C included
+because it is the only copy). Build trees and `game_files/` are ignored.
+
+### Fixed, with the measurement for each
+
+| Fix | Evidence |
+|---|---|
+| `sdl2-compat` SIGABRT (joystick enumeration on two threads) | no abort across ~15 launches |
+| `ds_read_framebuffer` never created | zero `GL_INVALID_OPERATION` depth exports |
+| YUV/16-bit `texture_source_bytes` returned 0 | FMV frames no longer fall to 4 raster workers |
+| HiDPI double scaling, `hyprctl` shell-out | window opens at settings size |
+| GPU vertex programs + Transform Feedback oracle | `gpu_vsh=2554863`, `declined=0`, CPU vertex time 0 |
+| async visibility, hardware culling, `m14`/`m17` stages | `combiner rejects ... all 0` |
+| XPP XInput HLE, non-blocking PFB flush | no 1-in-3 USB hang, no 30k/s ping-pong |
+| texture re-hashing | 20,413 MB → ~240 MB hashed |
+| **display transform** | gamma 1.5 fitted to a matched pair; `[FBWIN] display gamma 1.5 applied at present` |
+| **dark tile patches** | was my own staging-texture regression; now fills the whole view |
+| **video stall** | three-deep texture ring; intro content 26 → 37 distinct frames/s |
+| **audio static** | queue 512→1024 samples (43→85 ms); underruns 377 → 0 |
+| cubemap fourth texcoord (xemu PR #2016) | Riddick sets q=0; cube sampled the wrong face |
+| D3D provoking vertex | set for correctness; this title never sends `SET_SHADE_MODE` |
+
+### Still wrong
+
+1. **Characters too dark / black.** Localised but unsolved. Measured: vertex
+   colour arrives white; the combiner's own stage output is already black on
+   them; their stage-0 texture is a **normal map**, not colour; the world,
+   which does not use those stages, lights correctly. Eliminated by
+   measurement: fast-path shaders (99.8% of the frame is the generated
+   combiner), dot-remap selection, vertex path, final channel swap, texture
+   alpha, palette alpha, decoded-texture swizzle. One contradiction remains
+   (the dot dump reads zero everywhere while disabling the dot remap collapses
+   the characters), most likely a shader that failed to compile under the
+   debug channel. Read `reports/07-apple-renderer-notes.md` before continuing.
+2. **Shadow-volume wedges.** Black triangular sheets across floors. Culling
+   accounts for only ~4 points of near-black floor area; the stencil pass is
+   active (`stencil_tested=1119197`, `stencil_written=498622`), so the fault is
+   in stencil semantics — separate front/back ops, depth-clamp interaction, or
+   the shadow pass's colour mask.
+3. **Horizontal streaks** on some ground surfaces.
+
+The recommendation on record: stop probing and replace the generated
+combiner with xemu's `psh.c` emission (see `reports/07`). It is the code that
+fixed this title upstream and it removes a hand-written generator that has a
+subtle disagreement with a proven one.
+
+### Measurement rules learned the hard way
+
+- **`[PB] present` counts PCRTC flips, not content.** It now prints a second
+  figure, `content X fps`, taken from a signature of the presented surface. A
+  cutscene can flip 60 times over one frame. Every "60 fps" in this file that
+  predates this session is a flip rate.
+- Counting near-black pixels in the bottom rows cannot distinguish a fault from
+  a dark floor or a menu that ends there. That metric cost four diagnostic
+  rounds chasing a band that turned out to be the game's own art — the Mac main
+  menu matches the Linux reference row for row.
+- The CPU rasteriser (`RECOMP_NV2A_GL=0`) is the reference implementation for
+  judging the GL path. It lights the characters correctly where GL does not.
+
+### Tooling added
+
+- `tools/mac/capture_frames.py` — deterministic capture: fixed save, fixed pad
+  timeline, N consecutive presented frames, bottom-band report, and a 1:1
+  pairing of each BMP with the scanout that produced it. Boot to the first
+  interactive screen is ~95 s; it waits for that rather than mashing buttons.
+  It shares the save by symlink (a copy is 5.4 GB per run and twenty filled the
+  volume once).
+- `tools/mac/xemu-boot.sh` — launches xemu with this machine's firmware and the
+  disc.
+- Env-gated renderer diagnostics, all off by default:
+  `RECOMP_NV2A_SCANOUT_TRACE`, `RECOMP_NV2A_DEBUG_CHAN=1..6` (1 stage-0
+  texture, 2 vertex colour, 3 stage output, 4 final, 5 dot terms, 6 marks the
+  generated combiner green), `RECOMP_NV2A_TEX_ALPHA_DIAG`, `TEX_OPAQUE`,
+  `NO_DOTMAP`, `WHITE_DIFFUSE`, `TEX_NOBGRA`, `NO_BGRA`,
+  `RECOMP_NV2A_FORCE_GENERIC`, `RECOMP_NV2A_NO_STREAM_RING`.
+
+### xemu on this Mac
+
+Installed 0.8.139 in `/Applications`, firmware from Ian's own NAS archive at
+`/Volumes/nas/bios/xbox/` (`mcpx_1.0.bin` + a 1 MB retail BIOS as
+`Complex_4627.bin`), an 8 GB `xbox_hdd.qcow2`, config at
+`~/Library/Application Support/xemu/xemu/xemu.toml`. Vulkan loader 1.4.363 and
+MoltenVK 1.4.2 installed via Homebrew; loader symlinked into `/usr/local/lib`
+and the ICD written to `~/.local/share/vulkan/icd.d/` so a Finder launch finds
+both.
+
+Two faults fixed and one wall left:
+
+- xemu exited on `Failed to load BIOS '(null)'` because no `xemu.toml` existed.
+- The disc filename contains a comma and xemu emitted `file=...Riddick,, The...`,
+  which QEMU read as an empty option. The image is now copied to
+  `~/xbox/riddick.iso`.
+- **The wall:** xemu cannot boot games on a retail BIOS (its own docs say DRM
+  is unimplemented; a debug or modded BIOS is required). The NAS archive is
+  retail only, so the VM runs and shows nothing. Ian reports the game running
+  in xemu now; if so, that came from a different BIOS than this archive.
+
+### Reports
+
+`reports/01`–`04` are the original audit, macOS peer research, Steam Deck plan
+and roadmap. `05` is the read-only approach review, `06` is the takeover log for
+this session, `07` checks the three Apple renderer points (provoking vertex,
+border addressing, line expansion) against measurements.
+
+### Standing rules for this tree
+
+- `xboxrecomp/` is vendored v0.17.0 with the v0.18.0 NV2A and macOS path fixes
+  merged by hand. `nv2a_pb_exec.c` diverges from upstream by ~2,226 lines, so
+  future upstream patches need adapting, not applying.
+- `CMakeLists.txt` rewrites three generated files by string substitution with
+  `FATAL_ERROR` guards (`recomp_0032.c`, `recomp_0098.c`, `recomp_0095.c`). A
+  re-lift or toolkit bump breaks the build there, not in the compiler.
+- Generated guest C stays intact. Game-specific overrides go in
+  `src/recomp_manual.c`.
+- Do not publish, push or deploy anything from this tree unless asked.
+
 ## 60 fps work (2026-11-20)
 
 Goal: 60 guest fps in gameplay on the Apple GPU. Status: the title and main

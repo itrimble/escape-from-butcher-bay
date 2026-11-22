@@ -537,3 +537,22 @@ The honest recommendation is to stop probing and replace the generator: take xem
 `psh.c` combiner emission -- which is what fixed this title upstream in PR #2016 and has years of
 title coverage behind it -- rather than continuing to find differences between two hand-written
 implementations one experiment at a time.
+
+## 2026-11-21 late — three renderer points from the other analysis, checked
+
+The game now boots and runs in xemu on Ian's machine, which also settled the earlier wall: xemu
+refuses to boot games on a retail BIOS, and the NAS archive is retail only.
+
+Three spec-level points came back; all three are true of the code, and none of them is the
+character bug. Details in `reports/07-apple-renderer-notes.md`:
+
+1. **Provoking vertex** was never set; D3D takes the first vertex, desktop GL the last. The title
+   never sends `SET_SHADE_MODE` -- no `0x1D78` anywhere in the method histogram -- so it draws
+   smooth and the defect cannot fire. `glProvokingVertex(GL_FIRST_VERTEX_CONVENTION)` is now set
+   anyway (frame mean 14.09 -> 14.40, i.e. noise).
+2. **Border addressing** (mode 4) is collapsed to clamp-to-edge and the guest border colour is
+   dropped. True, but the yard scene reports `border=0` rejections, so it is not in use there. It
+   still deserves the shader-side implementation, because MoltenVK has no
+   `VK_EXT_custom_border_color` and GLES 3.0 has no `CLAMP_TO_BORDER`.
+3. **Quads** are already expanded on the CPU. **Lines** (prim 2-4) are declined to the CPU
+   rasteriser; the profile shows `raster=0.00 ms`, so nothing is paying for that today.

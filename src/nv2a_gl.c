@@ -974,6 +974,14 @@ static int initialize(void)
     glGenTextures(1, &depth_texture);
     glGenTextures(1, &stencil_texture);
     glGenFramebuffers(1, &stencil_framebuffer);
+    /* D3D/NV2A flat shading takes the triangle's first vertex; desktop GL
+     * defaults to the last. This title never sends SET_SHADE_MODE (no 0x1D78
+     * in the method histogram), so it draws smooth and nothing here changes
+     * today -- but a title that does use flat shading would otherwise take
+     * every per-triangle colour from the wrong corner. */
+    if (epoxy_has_gl_extension("GL_ARB_provoking_vertex") ||
+        epoxy_has_gl_extension("GL_VERSION_3_2"))
+        glProvokingVertex(GL_FIRST_VERTEX_CONVENTION);
     glGenTextures(4 * SOURCE_TEX_RING, &source_textures[0][0]);
     glGenTextures(1, &cube_source);
     glGenVertexArrays(1, &vertex_array);

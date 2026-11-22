@@ -580,3 +580,22 @@ What the debugging session did produce and keep: the cubemap coordinate fix, the
 the display transform, the tile-patch fix, and a set of env-gated channels
 (`RECOMP_NV2A_DEBUG_CHAN=1..5`, `TEX_ALPHA_DIAG`, `TEX_OPAQUE`, `NO_DOTMAP`, `WHITE_DIFFUSE`,
 `TEX_NOBGRA`, `NO_BGRA`) that make this renderer inspectable next time.
+
+## 2026-11-21 late — which program paints the characters: answered
+
+`RECOMP_NV2A_DEBUG_CHAN=6` returns flat green from the generated combiner and nothing from the
+four hardcoded fast paths, so the frame shows which program drew each pixel.
+
+**99.8% of the frame is green.** The characters are drawn by the generated combiner, not by a
+fast path. That closes the earlier ambiguity properly: the shader being dumped is the shader that
+paints them.
+
+Which makes the remaining contradiction sharper, not smaller: channel 5 says the dot terms are
+zero for those same draws, while disabling the dot remap changed the picture substantially. Both
+cannot be true of the same program. The most likely explanation is that the dot-using programs
+failed to compile under the channel-5 shader and their draws declined, leaving only the
+non-dot programs visible -- in which case channel 5 measured everything *except* the draws it was
+meant to measure.
+
+That is a fixable diagnostic bug, not a rendering fact, and it should be settled before any more
+conclusions are drawn from these channels.

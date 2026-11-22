@@ -3435,6 +3435,10 @@ static char *generate_combiner(const Nv2aCombinerProgram *cp)
     case 3: emit(&out, "  return vec4(rR0.rgb, 1.0);\n}\n"); break;
     case 4: emit(&out, "  return vec4(result.rgb, 1.0);\n}\n"); break;
     case 5: emit(&out, "  return vec4(dot1 * 0.5 + 0.5, dot2 * 0.5 + 0.5, dot3 * 0.5 + 0.5, 1.0);\n}\n"); break;
+    /* Flat green from the generated combiner. Whatever is NOT green is being
+     * drawn by one of the four hardcoded fast-path shaders, which have no
+     * debug output -- that settles which program paints a given pixel. */
+    case 6: emit(&out, "  return vec4(0.0, 1.0, 0.0, 1.0);\n}\n"); break;
     default:
         emit(&out, "  return clamp(result, 0.0, 1.0)%s;\n}\n",
              no_bgra_diag() ? "" : ".bgra");

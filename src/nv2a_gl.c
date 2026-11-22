@@ -3090,6 +3090,22 @@ static void rc_map(Source *out, uint32_t byte, const char *x, const char *zero)
     }
 }
 
+static int tex_opaque_diag(void)
+{
+    static int on = -1;
+    if (on < 0)
+        on = getenv("RECOMP_NV2A_TEX_OPAQUE") != NULL;
+    return on;
+}
+
+static int no_bgra_diag(void)
+{
+    static int on = -1;
+    if (on < 0)
+        on = getenv("RECOMP_NV2A_NO_BGRA") != NULL;
+    return on;
+}
+
 static void rc_read_rgb(Source *out, uint32_t byte)
 {
     uint32_t reg = byte & 0xF;
@@ -3178,6 +3194,8 @@ static char *generate_combiner(const Nv2aCombinerProgram *cp)
             emit(&out, "  { float q = tc[%u].w != 0.0 ? tc[%u].w : 1.0;\n"
                        "    rT%u = texture(%s, tc[%u].xy / q * rc_tex_scale[%u]).bgra; }\n",
                  st, st, st, stage_samplers[st], st, st);
+            if (tex_opaque_diag())
+                emit(&out, "  rT%u.a = 1.0;\n", st);
             break;
         case 3:
             /* The hardware ignores the fourth texture-coordinate component for
@@ -3351,7 +3369,8 @@ static char *generate_combiner(const Nv2aCombinerProgram *cp)
     } else {
         emit(&out, "  result = rR0;\n");
     }
-    emit(&out, "  return clamp(result, 0.0, 1.0).bgra;\n}\n");
+    emit(&out, "  return clamp(result, 0.0, 1.0)%s;\n}\n",
+         no_bgra_diag() ? "" : ".bgra");
     return out.text;
 }
 

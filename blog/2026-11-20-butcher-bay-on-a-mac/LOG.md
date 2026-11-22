@@ -435,3 +435,31 @@ retail BIOS. You must use either a debug BIOS or a modded retail BIOS that can b
 software." The NAS archive holds only retail images (3944, 4034, 4817, 5101, 5530, 5713, 5838),
 which is exactly the black-screen behaviour: the machine runs, nothing boots. That is not a
 configuration mistake and not something to keep retrying.
+
+## 2026-11-21 night — the alpha test, run and answered (both ways, both negative)
+
+Diagnostic switches added: `RECOMP_NV2A_TEX_ALPHA_DIAG` (counts zero-alpha texels at upload),
+`RECOMP_NV2A_TEX_OPAQUE` (forces every sampled texture's alpha to 1 in the combiner),
+`RECOMP_NV2A_NO_BGRA` (drops the final channel swap).
+
+| run | frame mean | centre region |
+|---|---|---|
+| default | 14.09 | 10.0 |
+| texture alpha forced opaque | **56.47** | 21.2 |
+| final channel swap removed | 14.21 | 10.2 |
+| CPU rasteriser (oracle) | 15.39 | 12.8 |
+| **palettes with all-zero alpha made opaque** | **10.32** | **5.7** |
+
+The 56 looks like a breakthrough and is not one: forcing alpha on *every* texture makes every
+transparent overlay opaque too, which is why the whole frame jumps fourfold. It proves alpha is
+wired into the image, not that alpha is the bug.
+
+The narrow version -- "a palette whose alpha bytes are all zero is colour-only, read it as
+opaque" -- applied to the 23 palettised uploads and made the picture **darker** (10.32), not
+brighter. Those textures are genuinely transparent layers, and forcing them opaque paints them
+over the scene. Reverted; baseline confirmed back at 14.09.
+
+Removing the final channel swap changed nothing (14.21), so the BGRA handoff is not implicated.
+
+Net: alpha is ruled out as the character-darkness cause, and the palettised-transparent textures
+are load-bearing where they are. Kept: the cubemap fix from xemu PR #2016 and the diagnostics.

@@ -493,3 +493,28 @@ The next method has to be different from these one-variable probes, which have e
 and a four-minute capture and none of which has converged: write the combiner's intermediate
 registers to a debug target for a single character triangle in both implementations and diff
 them. That is a real instrument, not another hypothesis.
+
+## 2026-11-21 night — the instrument, and what it showed
+
+`RECOMP_NV2A_DEBUG_CHAN=1..4` makes the generated combiner return one intermediate instead of the
+picture, so each stage of the story can be looked at directly.
+
+**1. Vertex colour is exonerated.** `v0` dumps as mean 250.9, centre 255.0 -- every vertex in the
+scene, characters included, arrives with white diffuse. Nothing is dimming them there.
+
+**2. Stage-0 texture on the characters is a normal map.** The dump is not a colour map: it is
+pink/magenta with a crosshatch weave over skin and clothing. Mean RGB of that upload is
+247/125/127 -- red high, blue low. A tangent-space normal map should be the other way round
+(blue is z, pointing out of the surface). The channels look swapped.
+
+**3. The combiner's stage output is already black on the characters.** `rR0` shows the world lit
+and the characters as flat black silhouettes. So the darkness happens *before* the final combiner,
+in the stage evaluation that consumes that normal map.
+
+That is a coherent chain: normal map with red and blue the wrong way round -> the dot products
+that build the cube-map lookup direction come out wrong -> the cube sample lands on a dark texel
+-> black character. It also explains why flipping the *shader* sample order changed nothing: the
+swap is applied by the texture object (`set_texture_swizzle`), not by the `.bgra` in the shader.
+
+Next: flip the texture-object swizzle for these decoded textures and see whether the characters
+come back. That is the one lever left in this chain.

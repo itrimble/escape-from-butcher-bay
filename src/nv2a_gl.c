@@ -3100,6 +3100,24 @@ static void rc_map(Source *out, uint32_t byte, const char *x, const char *zero)
     }
 }
 
+static int tex_nobgra_diag(void)
+{
+    static int on = -1;
+    if (on < 0)
+        on = getenv("RECOMP_NV2A_TEX_NOBGRA") != NULL;
+    return on;
+}
+
+static int debug_chan_diag(void)
+{
+    static int chan = -1;
+    if (chan < 0) {
+        const char *e = getenv("RECOMP_NV2A_DEBUG_CHAN");
+        chan = e ? atoi(e) : 0;
+    }
+    return chan;
+}
+
 static int no_dotmap_diag(void)
 {
     static int on = -1;
@@ -3221,8 +3239,9 @@ static char *generate_combiner(const Nv2aCombinerProgram *cp)
             break;
         case 1: case 2:
             emit(&out, "  { float q = tc[%u].w != 0.0 ? tc[%u].w : 1.0;\n"
-                       "    rT%u = texture(%s, tc[%u].xy / q * rc_tex_scale[%u]).bgra; }\n",
-                 st, st, st, stage_samplers[st], st, st);
+                       "    rT%u = texture(%s, tc[%u].xy / q * rc_tex_scale[%u]).%s; }\n",
+                 st, st, st, stage_samplers[st], st, st,
+                 tex_nobgra_diag() ? "rgba" : "bgra");
             if (tex_opaque_diag())
                 emit(&out, "  rT%u.a = 1.0;\n", st);
             break;
@@ -3398,8 +3417,19 @@ static char *generate_combiner(const Nv2aCombinerProgram *cp)
     } else {
         emit(&out, "  result = rR0;\n");
     }
-    emit(&out, "  return clamp(result, 0.0, 1.0)%s;\n}\n",
-         no_bgra_diag() ? "" : ".bgra");
+    /* RECOMP_NV2A_DEBUG_CHAN shows one intermediate instead of the picture:
+     * 1 stage-0 texture, 2 vertex diffuse, 3 stage output, 4 final. Comparing
+     * it with the CPU rasteriser's own values says which input differs. */
+    switch (debug_chan_diag()) {
+    case 1: emit(&out, "  return vec4(rT0.rgb, 1.0);\n}\n"); break;
+    case 2: emit(&out, "  return vec4(rV0.rgb, 1.0);\n}\n"); break;
+    case 3: emit(&out, "  return vec4(rR0.rgb, 1.0);\n}\n"); break;
+    case 4: emit(&out, "  return vec4(result.rgb, 1.0);\n}\n"); break;
+    default:
+        emit(&out, "  return clamp(result, 0.0, 1.0)%s;\n}\n",
+             no_bgra_diag() ? "" : ".bgra");
+        break;
+    }
     return out.text;
 }
 

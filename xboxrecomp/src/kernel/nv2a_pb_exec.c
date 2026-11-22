@@ -4608,6 +4608,46 @@ static int try_gpu_vsh_draw(void)
     current_render_state(&state);
     state.depth_write = changes_depth;
     state.combiner = generic ? &program : NULL;
+    /* Correlate filter masks with the texture modes used by this draw. */
+    static int signed_trace = -1;
+    if (signed_trace < 0)
+        signed_trace = getenv("RECOMP_NV2A_SIGNED_TRACE") != NULL;
+    if (signed_trace && shade) {
+        static uint32_t seen[256][19];
+        static unsigned seen_count;
+        uint32_t key[19];
+        for (unsigned st = 0; st < 4; st++) {
+            key[st] = rc_stage[st];
+            key[st + 4] = s_gpu.texs[st].filter >> 28;
+        }
+        key[8] = s_gpu.rc.dot_rgbmapping;
+        key[9] = s_gpu.rc.other_stage_input;
+        /* DOT_STR can target either a cube or a 2D texture. Keep these
+         * variants distinct so the trace identifies the generated shader. */
+        key[10] = s_gpu.texs[3].cube;
+        key[11] = s_gpu.texs[3].color;
+        key[12] = s_gpu.texs[3].width;
+        key[13] = s_gpu.texs[3].height;
+        key[14] = generic ? program.stage_mode[3] : rc_stage[3];
+        key[15] = s_gpu.texs[2].cube;
+        key[16] = s_gpu.texs[2].color;
+        key[17] = s_gpu.texs[2].width;
+        key[18] = s_gpu.texs[2].height;
+        unsigned i = 0;
+        while (i < seen_count && memcmp(seen[i], key, sizeof key))
+            i++;
+        if (i == seen_count && seen_count < 256) {
+            memcpy(seen[seen_count++], key, sizeof key);
+            fprintf(stderr, "[SIGNED] modes=%u,%u,%u,%u masks=%x,%x,%x,%x "
+                            "dotmap=%08x inputs=%08x stage3=%u cube=%u "
+                            "format=%02x size=%ux%u "
+                            "stage2_cube=%u format=%02x size=%ux%u\n",
+                    key[0], key[1], key[2], key[3],
+                    key[4], key[5], key[6], key[7], key[8], key[9],
+                    key[14], key[10], key[11], key[12], key[13],
+                    key[15], key[16], key[17], key[18]);
+        }
+    }
     state.clip_x = s_gpu.clip_x;
     state.clip_y = s_gpu.clip_y;
     if (zb) {

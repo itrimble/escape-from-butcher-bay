@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BIN = Path(os.environ.get("EFBB_BIN", "/tmp/efbb-mac-build/EscapeFromButcherBay"))
-SAVES = ROOT / "pipeline/fps60-saves/data"
+SAVES = Path(os.environ.get("EFBB_SAVE_SOURCE", ROOT / "pipeline/fps60-saves/data"))
 SAVE_CACHE = Path("/tmp/efbb-saves-cache")
 
 
@@ -32,12 +32,24 @@ def press(pad: Path, token: str) -> None:
         f.write(token + "\n")
 
 
+def copy_save_file(source: Path, destination: Path) -> None:
+    """Give each run writable saves without changing the source images."""
+    if sys.platform == "darwin":
+        # APFS clones are independent on write and avoid copying gigabytes.
+        cloned = subprocess.run(["/bin/cp", "-c", str(source), str(destination)],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if cloned.returncode == 0:
+            return
+    shutil.copy2(source, destination)
+
+
 def fps_series(log: Path):
+    """Read changed-content rates, not the guest's display-clock flips."""
     if not log.exists():
         return []
     out = []
     for line in log.read_text(errors="ignore").splitlines():
-        m = re.search(r"\[PB\] present ([\d.]+) fps", line)
+        m = re.search(r"\[PB\] present [\d.]+ fps .* content ([\d.]+) fps", line)
         if m:
             out.append(float(m.group(1)))
     return out
@@ -55,7 +67,7 @@ def wait_for(log: Path, proc, pattern: str, timeout: float) -> bool:
     return False
 
 
-def drive_to_gameplay(log: Path, proc, pad: Path) -> bool:
+def drive_to_gameplay(log: Path, proc, pad: Path, timeout: float) -> bool:
     """Replay the pad timeline that is known to reach pa1_thedream.
 
     The title needs about 95 s to reach its first interactive screen, so
@@ -63,7 +75,8 @@ def drive_to_gameplay(log: Path, proc, pad: Path) -> bool:
     menus. The offsets below were taken from a run that reached the level.
     """
     steps = [(95, "start:800"), (102, "a:800"), (106, "a:1000"), (118, "a:1000"),
-             (123, "start:4000"), (149, "start:4000"), (174, "start:4000")]
+             (123, "start:4000"), (149, "start:4000"), (174, "a:1000"),
+             (186, "start:4000"), (208, "start:4000")]
     t0 = time.monotonic()
     for at, token in steps:
         while time.monotonic() - t0 < at:
@@ -71,7 +84,21 @@ def drive_to_gameplay(log: Path, proc, pad: Path) -> bool:
                 return False
             time.sleep(0.5)
         press(pad, token)
-    return wait_for(log, proc, r"pa1_thedream", 120)
+    # A save that has advanced past this level never logs the marker, so fall
+    # back to "the title is presenting steadily".
+    # The save may sit on a difficulty menu or in an intro movie, so keep
+    # confirming and skipping until the frame rate settles.
+    for attempt in range(6):
+        series = fps_series(log)
+        if len(series) >= 3 and all(f >= 50.0 for f in series[-3:]):
+            return True
+        if proc.poll() is not None:
+            return False
+        press(pad, "a:800" if attempt % 2 == 0 else "start:3000")
+        time.sleep(7)
+    if wait_for(log, proc, r"pa1_thedream", timeout):
+        return True
+    return False
 
 
 def load_frame(path: Path):
@@ -82,6 +109,19 @@ def load_frame(path: Path):
         return np.array(Image.open(path).convert("RGB")).astype(np.int32)
     except OSError:
         return None
+
+
+def complete_bmp(path: Path) -> bool:
+    """Do not stop the game while it is still writing the final capture."""
+    try:
+        with path.open("rb") as f:
+            header = f.read(6)
+        if len(header) != 6 or header[:2] != b"BM":
+            return False
+        expected = int.from_bytes(header[2:6], "little")
+        return expected >= 54 and path.stat().st_size >= expected
+    except OSError:
+        return False
 
 
 def frame_mean(path: Path) -> float:
@@ -108,6 +148,8 @@ def main() -> int:
     ap.add_argument("--frames", type=int, default=30)
     ap.add_argument("--settle", type=float, default=6.0)
     ap.add_argument("--timeout", type=float, default=240.0)
+    ap.add_argument("--gameplay-timeout", type=float, default=120.0,
+                    help="seconds to wait for the gameplay level after the input timeline")
     ap.add_argument("--walk", type=float, default=3.0,
                     help="seconds to hold the left stick forward before capture")
     ap.add_argument("--boot-wait", type=float, default=95.0,
@@ -124,8 +166,8 @@ def main() -> int:
     ts = time.strftime("%Y%m%d-%H%M%S")
     run = Path(f"/tmp/efbb-cap-{args.tag}-{ts}")
     run.mkdir(parents=True, exist_ok=True)
-    # Share the save with symlinks: a copy is 5.4 GB per run and twenty of
-    # them filled the volume.
+    # The guest writes to its disk images. Each run needs independent files;
+    # symlinks would silently alter the source saves and spoil later comparisons.
     data = run / "data"
     data.mkdir(parents=True, exist_ok=True)
     for f in SAVES.rglob("*"):
@@ -133,7 +175,7 @@ def main() -> int:
         if f.is_dir():
             dst.mkdir(parents=True, exist_ok=True)
         elif not dst.exists():
-            os.symlink(f.resolve(), dst)
+            copy_save_file(f, dst)
 
     pad = run / "pad"
     pad.write_text("")
@@ -162,6 +204,7 @@ def main() -> int:
             env[k] = v
 
     print(f"[cap] {BIN} -> {run}", flush=True)
+    dest = ROOT / f"pipeline/m4max-cap-{args.tag}-{ts}.log"
     with log.open("wb") as out:
         proc = subprocess.Popen([str(BIN)], cwd=str(ROOT), env=env,
                                 stdout=out, stderr=subprocess.STDOUT)
@@ -178,8 +221,8 @@ def main() -> int:
             if args.menu_a:
                 press(pad, "a:400")
                 time.sleep(10)
-        elif not drive_to_gameplay(log, proc, pad):
-            print("[cap] FAILED to reach a settled frame rate", flush=True)
+        elif not drive_to_gameplay(log, proc, pad, args.gameplay_timeout):
+            print(f"[cap] FAILED to reach gameplay (process exit: {proc.poll()})", flush=True)
             return 2
         print("[cap] settled; letting the scene run", flush=True)
         if not args.menu and not args.no_menu_fix:
@@ -198,7 +241,7 @@ def main() -> int:
         trigger.write_text("1\n")
         t0 = time.monotonic()
         while time.monotonic() - t0 < args.timeout:
-            n = len(list(run.glob("shot_scan_*.bmp"))) - before
+            n = sum(complete_bmp(f) for f in run.glob("shot_scan_*.bmp")) - before
             if n >= args.frames:
                 break
             if proc.poll() is not None:
@@ -206,7 +249,10 @@ def main() -> int:
             time.sleep(0.05)
         trigger.unlink(missing_ok=True)
         shots = sorted(run.glob("shot_scan_*.bmp"))
-        print(f"[cap] captured {len(shots)} frames", flush=True)
+        complete_count = sum(complete_bmp(f) for f in shots)
+        process_exit = proc.poll()
+        print(f"[cap] captured {complete_count}/{args.frames} complete frames "
+              f"(process exit: {process_exit})", flush=True)
     finally:
         if proc.poll() is None:
             proc.send_signal(signal.SIGINT)
@@ -215,16 +261,26 @@ def main() -> int:
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
-
-    dest = ROOT / f"pipeline/m4max-cap-{args.tag}-{ts}.log"
-    shutil.copy2(log, dest)
+        shutil.copy2(log, dest)
+        print(f"[cap] log: {dest}", flush=True)
 
     # Report the bottom band and pair it with the scanout line that produced it.
+    # A subsequent dump can be interrupted during shutdown after the requested
+    # frames completed; do not count that extra partial file as a captured frame.
+    shots = [f for f in shots if complete_bmp(f)]
     scans = []
+    last_scan = None
+    capture_started = False
     for line in log.read_text(errors="ignore").splitlines():
         m = re.search(r"\[PB\] scanout ([0-9A-F]+) pitch (\d+) draws (\d+) flipp?$", line)
         if m:
-            scans.append(m.group(1))
+            last_scan = m.group(1)
+            if capture_started:
+                scans.append(last_scan)
+        elif "[GPU] scanout dump:" in line and not capture_started:
+            capture_started = True
+            if last_scan is not None:
+                scans.append(last_scan)
     print("\n idx band  mean   va(last scanout seen)   file")
     bands = []
     means = []
@@ -248,6 +304,9 @@ def main() -> int:
               + ("  (scene looks static — check the menu/walk step)" if uniq <= 2 else ""))
     print(f"run dir: {run}")
     print(f"log    : {dest}")
+    if complete_count < args.frames:
+        print("[cap] FAILED to capture the requested frames", flush=True)
+        return 2
     return 0
 
 

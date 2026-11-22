@@ -4,6 +4,17 @@
 # and settings.ini, then runs with that directory as the working directory.
 set -u
 
+# Apple reads these before the graphics device is created. Keep the switch
+# local to this launch and pass all other arguments through to the game.
+GAME_ARGS=()
+for arg in "$@"; do
+    case "$arg" in
+        --metal-hud) export MTL_HUD_ENABLED=1 ;;
+        --metal-hud-log) export MTL_HUD_ENABLED=1 MTL_HUD_LOGGING_ENABLED=1 ;;
+        *) GAME_ARGS+=("$arg") ;;
+    esac
+done
+
 DATA="${BUTCHER_BAY_DATA:-$HOME/Library/Application Support/ButcherBayRecomp}"
 mkdir -p "$DATA/logs"
 LOG="$DATA/logs/ButcherBay-latest.log"
@@ -47,5 +58,11 @@ do
 done
 [ -n "$ROOT" ] || fail "game_files/default.xbe or settings.ini was not found."
 
+# A marker enables the HUD for Finder launches; command-line switches above
+# continue to work without changing the saved preference.
+if [ -e "$DATA/metal-hud" ]; then
+    export EFBB_METAL_HUD="${EFBB_METAL_HUD:-1}"
+fi
+
 cd "$ROOT"
-exec "$BIN" "$@" > "$LOG" 2>&1
+exec "$BIN" ${GAME_ARGS[@]+"${GAME_ARGS[@]}"} > "$LOG" 2>&1

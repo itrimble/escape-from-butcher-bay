@@ -1,0 +1,103 @@
+Database Version = c47d55e2
+5 libraries
+  XAPILIB
+  XONLINLS
+  D3DX8
+  DSOUND
+  D3D8LTCG
+9 sections
+  .text
+  XONLINE
+  XNET
+  D3DX
+  DSOUND
+  D3D
+  XGRPH
+  XPP
+  .rdata
+XbSymbolDatabase: Kernel thunk is found in .rdata section
+XbSymbolDatabase: Scanning XAPILIB library in .text section
+XbSymbolDatabase: Scanning XAPILIB library in XPP section
+XbSymbolDatabase: DeviceTypeInfoTable Entries: 2
+XbSymbolDatabase: Scanning DSOUND library in .text section
+XbSymbolDatabase: Scanning DSOUND library in DSOUND section
+XbSymbolDatabase: Scanning DSOUND library in .rdata section
+XbSymbolDatabase: Scanning D3D8LTCG library in .text section
+XbSymbolDatabase: Scanning D3D8LTCG library in D3D section
+XbSymbolDatabase: Scanning D3D8LTCG library in .text section
+XbSymbolDatabase: Scanning D3D8LTCG library in D3D section
+XbSymbolDatabase: D3DRS_FrontFace symbol address is manually set to D3D_g_RenderState + 4 * 146.
+XbSymbolDatabase: D3DRS_CullMode symbol address is manually set to D3D_g_RenderState + 4 * 147.
+XbSymbolDatabase: D3DRS_ZBias symbol address is manually set to D3D_g_RenderState + 4 * 149.
+XbSymbolDatabase: D3DRS_LogicOp symbol address is manually set to D3D_g_RenderState + 4 * 150.
+XbSymbolDatabase: D3DRS_MultiSampleAntiAlias symbol address is manually set to D3D_g_RenderState + 4 * 152.
+XbSymbolDatabase: D3DRS_MultiSampleMask symbol address is manually set to D3D_g_RenderState + 4 * 153.
+XbSymbolDatabase: D3DRS_MultiSampleMode symbol address is manually set to D3D_g_RenderState + 4 * 154.
+XbSymbolDatabase: D3DRS_MultiSampleRenderTargetMode symbol address is manually set to D3D_g_RenderState + 4 * 155.
+XbSymbolDatabase: D3DRS_SampleAlpha symbol address is manually set to D3D_g_RenderState + 4 * 158.
+XbSymbolDatabase: D3DRS_Dxt1NoiseEnable symbol address is manually set to D3D_g_RenderState + 4 * 159.
+XbSymbolDatabase: D3DRS_YuvEnable symbol address is manually set to D3D_g_RenderState + 4 * 160.
+XbSymbolDatabase: Verify RenderState offsets is complete.
+XbSymbolDatabase: Scanning D3D8LTCG library in .text section
+XbSymbolDatabase: Verify RenderState offsets is complete.
+XbSymbolDatabase: Scanning D3D8LTCG library in D3D section
+XbSymbolDatabase: Verify RenderState offsets is complete.
+XbSymbolDatabase: Library type active: 4
+XbSymbolDatabase: Scanning XAPILIB library in .text section
+XbSymbolDatabase: Scanning XAPILIB library in XPP section
+XbSymbolDatabase: Library type inactive: 4
+XbSymbolDatabase: Library type active: 4
+XbSymbolDatabase: Scanning XAPILIB library in .text section
+XbSymbolDatabase: Scanning XAPILIB library in XPP section
+XbSymbolDatabase: Library type inactive: 4
+XbSymbolDatabase: Library type active: 6
+XbSymbolDatabase: Scanning XONLINLS library in .text section
+XbSymbolDatabase: Scanning XONLINLS library in XONLINE section
+XbSymbolDatabase: Scanning XONLINLS library in XNET section
+XbSymbolDatabase: Scanning XONLINLS library in .text section
+XbSymbolDatabase: Scanning XONLINLS library in XNET section
+XbSymbolDatabase: Library type inactive: 6
+XbSymbolDatabase: Library type active: 6
+XbSymbolDatabase: Scanning XONLINLS library in .text section
+XbSymbolDatabase: Scanning XONLINLS library in XONLINE section
+XbSymbolDatabase: Scanning XONLINLS library in XNET section
+XbSymbolDatabase: Scanning XONLINLS library in .text section
+XbSymbolDatabase: Scanning XONLINLS library in XNET section
+XbSymbolDatabase: Library type inactive: 6
+XbSymbolDatabase: Library type active: 2
+XbSymbolDatabase: Scanning DSOUND library in .text section
+XbSymbolDatabase: Scanning DSOUND library in DSOUND section
+XbSymbolDatabase: Scanning DSOUND library in .rdata section
+XbSymbolDatabase: Scanning DSOUND library in DSOUND section
+XbSymbolDatabase: Scanning DSOUND library in .rdata section
+XbSymbolDatabase: Library type inactive: 2
+XbSymbolDatabase: Library type active: 2
+XbSymbolDatabase: Scanning DSOUND library in .text section
+XbSymbolDatabase: Scanning DSOUND library in DSOUND section
+XbSymbolDatabase: Scanning DSOUND library in .rdata section
+XbSymbolDatabase: Scanning DSOUND library in DSOUND section
+XbSymbolDatabase: Scanning DSOUND library in .rdata section
+XbSymbolDatabase: Library type inactive: 2
+XbSymbolDatabase: Library type active: 1
+XbSymbolDatabase: Scanning D3D8LTCG library in .text section
+XbSymbolDatabase: Scanning D3D8LTCG library in D3D section
+XbSymbolDatabase: Scanning D3D8LTCG library in .text section
+XbSymbolDatabase: Scanning D3D8LTCG library in D3D section
+XbSymbolDatabase: Skipped symbol detection found for D3DDevice_SetTextureStageStateNotInline2_0__LTCG_eax1_edx2_ecx3 (4039), 0x004b7ba0
+XbSymbolDatabase: Library type inactive: 1
+XbSymbolDatabase: Library type active: 1
+XbSymbolDatabase: Scanning D3D8LTCG library in .text section
+XbSymbolDatabase: Scanning D3D8LTCG library in D3D section
+XbSymbolDatabase: Scanning D3D8LTCG library in .text section
+XbSymbolDatabase: Scanning D3D8LTCG library in D3D section
+XbSymbolDatabase: Skipped symbol detection found for D3DDevice_SetTextureStageStateNotInline2_0__LTCG_eax1_edx2_ecx3 (4039), 0x004b7ba0
+XbSymbolDatabase: Library type inactive: 1
+XbSymbolDatabase: Library type active: 1
+XbSymbolDatabase: Scanning D3D8LTCG library in .text section
+XbSymbolDatabase: Scanning D3D8LTCG library in D3D section
+XbSymbolDatabase: Scanning D3D8LTCG library in .text section
+XbSymbolDatabase: Scanning D3D8LTCG library in D3D section
+XbSymbolDatabase: Skipped symbol detection found for D3DDevice_SetTextureStageStateNotInline2_0__LTCG_eax1_edx2_ecx3 (4039), 0x004b7ba0
+XbSymbolDatabase: Library type inactive: 1
+XbSymbolDatabase: Library type active: 1
+XbSymbolDatabase: Library type inactive: 1

@@ -562,16 +562,21 @@ int xbox_HostWindowMain(int (*guest_main)(void))
         now = now_ms();
         if (now - t_title >= 1000) {
             uint64_t f = __atomic_load_n(&s_flips, __ATOMIC_RELAXED);
-            double fps = t_title ? (double)(f - flips_title) * 1000.0 /
-                                  (double)(now - t_title) : 0.0;
+            double span = t_title ? (double)(now - t_title) / 1000.0 : 0.0;
+            /* SDL presentations and guest flips can both repeat unchanged
+             * content. The pushbuffer content counter measures changes. */
+            double present_fps = span > 0.0
+                ? (double)(presented - presented_title) / span : 0.0;
+            double guest_fps = span > 0.0
+                ? (double)(f - flips_title) / span : 0.0;
             char tb[192];
-            snprintf(tb, sizeof tb, "%s | FPS: %.1f | draws: %u", s_title, fps,
+            snprintf(tb, sizeof tb, "%s | present %.1f | guest flips %.1f | draws: %u",
+                     s_title, present_fps, guest_fps,
                      (unsigned)__atomic_load_n(&s_frame_draws, __ATOMIC_RELAXED));
             SDL_SetWindowTitle(win, tb);
-            if (log_fps && t_title)
-                fprintf(stderr, "  [FBWIN] guest %.2f fps, SDL %.2f fps\n", fps,
-                        (double)(presented - presented_title) * 1000.0 /
-                        (double)(now - t_title));
+            if (log_fps && span > 0.0)
+                fprintf(stderr, "  [FBWIN] presented %.2f fps, guest %.2f fps\n",
+                        present_fps, guest_fps);
             t_title = now;
             flips_title = f;
             presented_title = presented;

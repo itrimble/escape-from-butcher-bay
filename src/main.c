@@ -192,6 +192,16 @@ int main(int argc, char **argv)
      * any of them off. macOS has no EGL default, so a desktop launch has
      * to ask for the GPU path itself. */
 #ifdef __APPLE__
+    /* Apple's Metal HUD, the same overlay the Game Porting Toolkit shows.
+     * The framebuffer window's SDL renderer creates a Metal device, so
+     * MTL_HUD_ENABLED alone brings the overlay up; this switch means a Finder
+     * launch can ask for it without a shell. An explicit MTL_HUD_ENABLED in
+     * the environment always wins, so `MTL_HUD_ENABLED=1` keeps working. */
+    {
+        const char *hud = getenv("EFBB_METAL_HUD");
+        if (hud && hud[0] != '0')
+            setenv("MTL_HUD_ENABLED", "1", 0);
+    }
     setenv("RECOMP_NV2A_GL", "1", 0);
     /* The video path leaves the guest CPU busy enough that a 43 ms audio
      * queue (512 x 4) runs dry: 377 underruns and audible static on the intro

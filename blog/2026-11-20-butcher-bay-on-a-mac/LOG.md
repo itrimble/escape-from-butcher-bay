@@ -411,3 +411,27 @@ QEMU line carries `bootrom=` but no flash-ROM argument, and `xbox_hdd.qcow2` is 
 (196 KB). So the flash BIOS is not reaching the machine, and even with it the retail BIOS has no
 dashboard to boot. xemu as a reference renderer needs two things it does not have: a working
 flash path and a console dashboard.
+
+## 2026-11-21 night — two facts from xemu's own records
+
+**The title is supported.** xemu.app/titles/56550026 lists The Chronicles of Riddick as
+*Playable, with minor issues*. Its known lighting defect was tracked as issue #1143 and fixed by
+PR #2016, titled "nv2a: Fix cubemap fourth texture coordinate component handling":
+
+```
+-        vec4 t%d = texture(texSamp%d, pT%d.xyz / pT%d.w);
++        vec4 t%d = texture(texSamp%d, pT%d.xyz);
+```
+
+The hardware ignores the fourth component for cubemaps, and Riddick sets it to zero. Our
+generated shader divided by the interpolated w, so it sampled the wrong cube face wherever a
+capture used a non-unit q. Fixed to use the raw coordinates (`stq`). Measured on the corridor
+scene: frame mean 14.09 -> 14.09, centre region 10.0 -> 10.3. Correct, but it is not what
+darkens these characters.
+
+**Why xemu will not boot it here.** xemu's required-files page is explicit: "Due to key DRM
+functions being unimplemented, xemu is currently unable to boot games when using an unmodified
+retail BIOS. You must use either a debug BIOS or a modded retail BIOS that can boot unsigned
+software." The NAS archive holds only retail images (3944, 4034, 4817, 5101, 5530, 5713, 5838),
+which is exactly the black-screen behaviour: the machine runs, nothing boots. That is not a
+configuration mistake and not something to keep retrying.

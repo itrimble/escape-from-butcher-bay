@@ -3180,7 +3180,11 @@ static char *generate_combiner(const Nv2aCombinerProgram *cp)
                  st, st, st, stage_samplers[st], st, st);
             break;
         case 3:
-            emit(&out, "  rT%u = texture(cube_texels, cube_coord(tc[%u].xyz)).bgra;\n", st, st);
+            /* The hardware ignores the fourth texture-coordinate component for
+             * cubemaps, and Riddick sets it to zero: dividing by w here samples
+             * the wrong cube face and darkens exactly the models that use it.
+             * xemu PR #2016, which fixed this title's lighting. */
+            emit(&out, "  rT%u = texture(cube_texels, cube_coord(stq%u.xyz)).bgra;\n", st, st);
             break;
         case 4:
             emit(&out, "  rT%u = clamp(tc[%u], 0.0, 1.0);\n", st, st);

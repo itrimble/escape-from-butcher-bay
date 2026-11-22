@@ -518,3 +518,22 @@ swap is applied by the texture object (`set_texture_swizzle`), not by the `.bgra
 
 Next: flip the texture-object swizzle for these decoded textures and see whether the characters
 come back. That is the one lever left in this chain.
+
+## 2026-11-21 late — the swizzle hypothesis, tested and withdrawn
+
+The chain from the instrument was: character stage-0 texture is a normal map, its red and blue
+look swapped, therefore the dot products build the wrong cube direction. The predicted fix was
+the texture object's swizzle on the decoded upload path (`set_texture_swizzle(target, 1, 0)`).
+
+Measured: frame mean 14.09 -> 13.75, centre 10.0 -> 10.2. Nothing. Reverted, because an
+unverified colour-space change is worse than the bug.
+
+So the swap I saw in the dump is either how the title stores those maps or it is cancelled before
+it reaches the dot stage; either way it is not the lever.
+
+Where this leaves the character bug: localised (combiner stage output is black for characters,
+their stage-0 texture is a normal map, vertex colour is white) but unsolved after eight probes.
+The honest recommendation is to stop probing and replace the generator: take xemu's
+`psh.c` combiner emission -- which is what fixed this title upstream in PR #2016 and has years of
+title coverage behind it -- rather than continuing to find differences between two hand-written
+implementations one experiment at a time.

@@ -2509,11 +2509,21 @@ static int upload_source_texture(const Nv2aAccelTexture *input, unsigned stage,
         if (ok) {
             if (tex_alpha_diag()) {
                 size_t zero = 0, total = (size_t)texture->width * texture->height;
-                for (size_t i = 0; i < total; i++)
-                    if ((out[i] >> 24) == 0)
+                uint64_t rsum = 0, gsum = 0, bsum = 0;
+                for (size_t i = 0; i < total; i++) {
+                    uint32_t v = out[i];
+                    if ((v >> 24) == 0)
                         zero++;
-                fprintf(stderr, "[TEXALPHA] decoded color=0x%02X %ux%u zero-alpha %zu/%zu\n",
-                        texture->color, texture->width, texture->height, zero, total);
+                    rsum += (v >> 16) & 0xFFu;
+                    gsum += (v >> 8) & 0xFFu;
+                    bsum += v & 0xFFu;
+                }
+                fprintf(stderr, "[TEXALPHA] decoded color=0x%02X %ux%u zero-alpha %zu/%zu"
+                        " mean rgb %.0f/%.0f/%.0f\n",
+                        texture->color, texture->width, texture->height, zero, total,
+                        total ? (double)rsum / total : 0.0,
+                        total ? (double)gsum / total : 0.0,
+                        total ? (double)bsum / total : 0.0);
             }
             set_texture_swizzle(target, 0, 0);
             if (faces == 6)
@@ -3090,6 +3100,22 @@ static void rc_map(Source *out, uint32_t byte, const char *x, const char *zero)
     }
 }
 
+static int no_dotmap_diag(void)
+{
+    static int on = -1;
+    if (on < 0)
+        on = getenv("RECOMP_NV2A_NO_DOTMAP") != NULL;
+    return on;
+}
+
+static int white_diffuse_diag(void)
+{
+    static int on = -1;
+    if (on < 0)
+        on = getenv("RECOMP_NV2A_WHITE_DIFFUSE") != NULL;
+    return on;
+}
+
 static int tex_opaque_diag(void)
 {
     static int on = -1;
@@ -3174,14 +3200,17 @@ static char *generate_combiner(const Nv2aCombinerProgram *cp)
                "  tc[0] = stq0 / pw; tc[1] = stq1 / pw; tc[2] = stq2 / pw; tc[3] = stq3 / pw;\n"
                "  vec4 rZ = vec4(0.0), r6 = vec4(0.0), r7 = vec4(0.0);\n"
                "  vec4 rFOG = vec4(rc_fog_color.rgb, fog_f);\n"
-               "  vec4 rV0 = diffuse_rgba, rV1 = d1_rgba;\n"
+               "  vec4 rV0 = %s, rV1 = d1_rgba;\n"
                "  vec4 rC0 = vec4(0.0), rC1 = vec4(0.0);\n"
-               "  vec4 rT0, rT1, rT2, rT3;\n");
+               "  vec4 rT0, rT1, rT2, rT3;\n",
+         white_diffuse_diag() ? "vec4(1.0)" : "diffuse_rgba");
     if (has_dot)
         emit(&out, "  float dot1 = 0.0, dot2 = 0.0, dot3 = 0.0;\n");
     for (unsigned st = 0; st < 4; st++) {
         unsigned mode = cp->stage_mode[st];
         unsigned dmap = (st >= 1) ? ((rc->dot_rgbmapping >> ((st - 1) * 4)) & 3u) : 0u;
+        if (no_dotmap_diag())
+            dmap = 0;
         unsigned in_st = (st == 2) ? ((rc->other_stage_input >> 16) & 3u) :
                          (st == 3) ? ((rc->other_stage_input >> 20) & 3u) : 0u;
         if (st > 0 && in_st >= st)

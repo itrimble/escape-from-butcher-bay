@@ -463,3 +463,33 @@ Removing the final channel swap changed nothing (14.21), so the BGRA handoff is 
 
 Net: alpha is ruled out as the character-darkness cause, and the palettised-transparent textures
 are load-bearing where they are. Kept: the cubemap fix from xemu PR #2016 and the diagnostics.
+
+## 2026-11-21 night — what the character draws actually depend on
+
+Two more probes, both env-gated and off by default:
+
+| probe | frame mean | centre | reading |
+|---|---|---|---|
+| default | 14.09 | 10.0 | |
+| vertex diffuse forced white | 253.5 | 255.0 | saturates the whole screen: `v0` is a major term but this cannot isolate characters |
+| dot remap forced off | 8.08 | **0.7** | characters go almost black |
+
+The last one is the informative result: with `_dm0` (no signed remap) the characters collapse, so
+the character draws are dominated by the dot-product stages and the remap is load-bearing. Our
+remap choice is therefore not obviously wrong -- but the CPU rasteriser reaches a *brighter*
+result without any remap at all (`nv2a_combiner.c` `rgb_product()` does a plain dot of the raw
+texture values), which means the two paths are not operating on the same texture values to begin
+with.
+
+Also measured, on the upload path: the palettised textures decode to mean RGB 247/125/127 -- not
+black -- so the uploads carry colour. A 160x120 RGBA surface decodes fully transparent, which
+looks like a render target rather than a sprite.
+
+Eliminated so far for the character darkness: fast-path shaders, dot-product remap *selection*
+(the remap itself is needed), the vertex path, the final channel swap, texture alpha, palette
+alpha. The remaining difference is in the values fed into the dot stages.
+
+The next method has to be different from these one-variable probes, which have each cost a build
+and a four-minute capture and none of which has converged: write the combiner's intermediate
+registers to a debug target for a single character triangle in both implementations and diff
+them. That is a real instrument, not another hypothesis.

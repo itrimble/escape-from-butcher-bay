@@ -1,6 +1,7 @@
-/* Direct CAMetalLayer triple-buffered presenter with MTLFXSpatialScaler (4K),
- * Contrast Adaptive Sharpening (CAS), GPU gamma lift, and optional RT shadow
- * mask compositing. */
+/* Direct CAMetalLayer low-latency presenter (dedicated presenter thread +
+ * late-latching + configurable 2- or 3-drawable swapchain) with
+ * MTLFXSpatialScaler (4K), Contrast Adaptive Sharpening (CAS), GPU gamma lift,
+ * and optional RT shadow mask compositing. */
 #ifndef METAL_PRESENT_H
 #define METAL_PRESENT_H
 

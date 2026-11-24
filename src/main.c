@@ -176,7 +176,20 @@ int main(int argc, char **argv)
     sigaction(SIGBUS, &sa, NULL);
 
     setenv("RECOMP_FB_WINDOW", "1", 0);
+#if defined(__APPLE__) && defined(HAVE_NV2A_METAL)
+    /* Guest frames are already VBlank-paced at exact 60.00 Hz, and macOS
+     * WindowServer composites CAMetalLayer tear-free. Disabling Metal's
+     * redundant displaySync barrier avoids double-VSync phase stalls (cutting
+     * publish->commit latency from ~6-50 ms to ~0.11 ms while locking 60.00 fps).
+     * Set RECOMP_PRESENT_VSYNC=1 to force displaySyncEnabled=YES. */
+    {
+        const Nv2aRenderConfig *vcfg = nv2a_render_config_get();
+        setenv("RECOMP_PRESENT_VSYNC",
+               (vcfg->use_metal && vcfg->direct_metal_present) ? "0" : "1", 0);
+    }
+#else
     setenv("RECOMP_PRESENT_VSYNC", "1", 0);
+#endif
     /* Linux places the guest span wherever it likes. Without a held 4 GB
      * window the physical allocation at guest 0x80000000 lands on a library
      * and the first contiguous memset faults. */

@@ -1,12 +1,19 @@
-/* Direct CAMetalLayer triple-buffered 4K presenter for Escape from Butcher Bay.
+/* Direct CAMetalLayer low-latency 4K presenter for Escape from Butcher Bay.
+ *
+ * Runs on a dedicated QOS_CLASS_USER_INTERACTIVE presenter pthread so
+ * [CAMetalLayer nextDrawable] NEVER blocks the SDL main thread (keeping
+ * controller and keyboard input polling at <= 2 ms latency).
  *
  * Pass order:
- *   1. Scene resolve / HDR-to-BGRA8Unorm + optional Hybrid RT shadow composite
- *   2. MTLFXSpatialScaler (1920x1080 -> 3840x2160 or 1920x1440 -> 2880x2160)
- *   3. Contrast Adaptive Sharpening (CAS) + CRT-to-sRGB gamma lift + aspect-fit
+ *   1. Acquire CAMetalDrawable first, then late-latch the newest published
+ *      scene texture (discarding any stale intermediate frames).
+ *   2. Scene resolve / HDR-to-BGRA8Unorm + optional Hybrid RT shadow composite
+ *   3. MTLFXSpatialScaler (1920x1080 -> 3840x2160 or 1920x1440 -> 2880x2160)
+ *   4. Contrast Adaptive Sharpening (CAS) + CRT-to-sRGB gamma lift + aspect-fit
  *      into CAMetalLayer drawable
- *   4. Non-blocking triple-buffered presentation (maximumDrawableCount = 3,
- *      displaySyncEnabled = vsync, 3-slot semaphore, ZERO waitUntilCompleted). */
+ *   5. Non-blocking presentation (default maximumDrawableCount = 2 for minimum
+ *      compositor queue lag; configurable 2..3 via RECOMP_METAL_DRAWABLES,
+ *      displaySyncEnabled = vsync, ZERO waitUntilCompleted). */
 #import <Cocoa/Cocoa.h>
 #import <Metal/Metal.h>
 #import <MetalFX/MetalFX.h>
@@ -16,11 +23,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "metal_present.h"
 #include "nv2a_render_config.h"
-
-extern "C" void xbox_HostWindowWakeMetalPresent(void);
 
 static NSString *const kPresentShaderSource = @R"(
 #include <metal_stdlib>
@@ -148,6 +154,12 @@ struct CasParamsHost {
 };
 
 static pthread_mutex_t s_pres_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t  s_pres_cond = PTHREAD_COND_INITIALIZER;
+static pthread_t       s_pres_thread;
+static int             s_pres_thread_running = 0;
+static int             s_pres_stop = 0;
+static int             s_force_redraw = 0;
+
 static CAMetalLayer *s_layer = nil;
 static id<MTLDevice> s_pres_device = nil;
 static id<MTLCommandQueue> s_pres_queue = nil;
@@ -158,25 +170,38 @@ static id<MTLFXSpatialScaler> s_scaler = nil;
 static id<MTLTexture> s_prescale_tex = nil;
 static id<MTLTexture> s_upscaled_tex = nil;
 static id<MTLTexture> s_dummy_mask = nil;
+static id<MTLCommandBuffer> s_last_pres_cmd = nil;
 static uint32_t s_scaler_in_w = 0, s_scaler_in_h = 0;
 static uint32_t s_scaler_out_w = 0, s_scaler_out_h = 0;
 static int s_drawable_w = 0, s_drawable_h = 0;
+static int s_drawable_count = 2;
 static float s_backing_scale = 2.0f;
 static int s_vsync = 1;
 static volatile int s_attached = 0;
 
-/* Triple-buffered in-flight presentation semaphore (never blocks GPU completion synchronously). */
+/* In-flight presentation semaphore matching maximumDrawableCount (default 2). */
 static dispatch_semaphore_t s_inflight_sem = nil;
 
-/* Latest published scene texture from NV2A executor thread. */
+/* Latest published scene texture from NV2A executor thread (late-latched after nextDrawable). */
 static id<MTLTexture> s_published_color = nil;
 static id<MTLTexture> s_published_rt_mask = nil;
 static uint32_t s_published_w = 0, s_published_h = 0;
 static int s_published_hdr = 0;
 static uint64_t s_published_seq = 0;
+static uint64_t s_published_ns = 0;
 static uint64_t s_shown_seq = 0;
 static uint64_t s_presented_count = 0;
 static uint64_t s_fresh_count = 0;
+static uint64_t s_skipped_stale_count = 0;
+
+static uint64_t pres_now_ns(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+}
+
+static void *metal_present_thread_main(void *arg);
 
 static void ensure_pipelines(id<MTLDevice> dev)
 {
@@ -336,12 +361,15 @@ extern "C" int metal_present_attach_layer(void *ca_metal_layer, int drawable_w, 
         if (!dev)
             return 0;
 
+        const Nv2aRenderConfig *cfg = nv2a_render_config_get();
+        int drawables = (cfg->metal_drawable_count == 3) ? 3 : 2;
+
         pthread_mutex_lock(&s_pres_lock);
         s_pres_device = dev;
         if (!s_pres_queue)
             s_pres_queue = [dev newCommandQueue];
-        if (!s_inflight_sem)
-            s_inflight_sem = dispatch_semaphore_create(3);
+        s_drawable_count = drawables;
+        s_inflight_sem = dispatch_semaphore_create(drawables);
 
         layer.device = dev;
         layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
@@ -349,7 +377,7 @@ extern "C" int metal_present_attach_layer(void *ca_metal_layer, int drawable_w, 
             const char *snap_dir = getenv("RECOMP_METAL_SNAP_DIR");
             layer.framebufferOnly = (snap_dir && *snap_dir) ? NO : YES;
         }
-        layer.maximumDrawableCount = 3;
+        layer.maximumDrawableCount = (NSUInteger)drawables;
         layer.displaySyncEnabled = vsync ? YES : NO;
         s_vsync = vsync;
         s_backing_scale = backing_scale;
@@ -357,11 +385,24 @@ extern "C" int metal_present_attach_layer(void *ca_metal_layer, int drawable_w, 
 
         ensure_pipelines(dev);
         s_layer = layer;
+        s_pres_stop = 0;
+        s_force_redraw = 0;
+        s_shown_seq = 0;
+        if (!s_pres_thread_running) {
+            if (pthread_create(&s_pres_thread, NULL, metal_present_thread_main, NULL) == 0) {
+                s_pres_thread_running = 1;
+            } else {
+                fprintf(stderr, "[METAL PRESENT] failed to create presenter thread\n");
+                s_layer = nil;
+                pthread_mutex_unlock(&s_pres_lock);
+                return 0;
+            }
+        }
         __atomic_store_n(&s_attached, 1, __ATOMIC_RELEASE);
         pthread_mutex_unlock(&s_pres_lock);
 
-        fprintf(stderr, "[METAL PRESENT] CAMetalLayer attached: %dx%d (scale=%.1f, triple-buffered, vsync=%s, device=%s)\n",
-                s_drawable_w, s_drawable_h, s_backing_scale,
+        fprintf(stderr, "[METAL PRESENT] CAMetalLayer attached: %dx%d (scale=%.1f, drawables=%d, late-latch, dedicated thread, vsync=%s, device=%s)\n",
+                s_drawable_w, s_drawable_h, s_backing_scale, s_drawable_count,
                 vsync ? "on" : "off", dev.name.UTF8String);
         return 1;
     }
@@ -374,6 +415,8 @@ extern "C" void metal_present_resize(int drawable_w, int drawable_h, float backi
         if (s_layer && drawable_w > 0 && drawable_h > 0) {
             s_backing_scale = backing_scale;
             configure_layer_size(s_layer, drawable_w, drawable_h, backing_scale);
+            s_force_redraw = 1;
+            pthread_cond_signal(&s_pres_cond);
         }
         pthread_mutex_unlock(&s_pres_lock);
     }
@@ -381,15 +424,36 @@ extern "C" void metal_present_resize(int drawable_w, int drawable_h, float backi
 
 extern "C" void metal_present_detach(void)
 {
+    pthread_t tid;
+    int need_join = 0;
+
     pthread_mutex_lock(&s_pres_lock);
     __atomic_store_n(&s_attached, 0, __ATOMIC_RELEASE);
-    s_layer = nil;
-    s_published_color = nil;
-    s_published_rt_mask = nil;
-    s_scaler = nil;
-    s_prescale_tex = nil;
-    s_upscaled_tex = nil;
+    s_pres_stop = 1;
+    need_join = s_pres_thread_running;
+    tid = s_pres_thread;
+    s_pres_thread_running = 0;
+    pthread_cond_broadcast(&s_pres_cond);
     pthread_mutex_unlock(&s_pres_lock);
+
+    if (need_join)
+        pthread_join(tid, NULL);
+
+    @autoreleasepool {
+        if (s_last_pres_cmd) {
+            [s_last_pres_cmd waitUntilCompleted];
+            s_last_pres_cmd = nil;
+        }
+        pthread_mutex_lock(&s_pres_lock);
+        s_layer = nil;
+        s_published_color = nil;
+        s_published_rt_mask = nil;
+        s_scaler = nil;
+        s_prescale_tex = nil;
+        s_upscaled_tex = nil;
+        s_inflight_sem = nil;
+        pthread_mutex_unlock(&s_pres_lock);
+    }
 }
 
 extern "C" int metal_present_is_active(void)
@@ -431,6 +495,7 @@ void metal_present_publish_texture(id<MTLDevice> device,
     if (!color_tex || !metal_present_is_active())
         return;
 
+    uint64_t now_ns = pres_now_ns();
     pthread_mutex_lock(&s_pres_lock);
     if (device)
         s_pres_device = device;
@@ -441,230 +506,310 @@ void metal_present_publish_texture(id<MTLDevice> device,
     s_published_w = src_w;
     s_published_h = src_h;
     s_published_hdr = is_hdr;
+    s_published_ns = now_ns;
     s_published_seq++;
+    pthread_cond_signal(&s_pres_cond);
     pthread_mutex_unlock(&s_pres_lock);
-
-    xbox_HostWindowWakeMetalPresent();
 }
 
+/* Non-blocking main-thread hook: only signals the presenter thread on expose/resize
+ * so the SDL main thread never blocks in [CAMetalLayer nextDrawable]. */
 extern "C" int metal_present_tick(int force_redraw)
 {
-    @autoreleasepool {
-        if (!metal_present_is_active())
-            return 0;
+    if (!force_redraw || !metal_present_is_active())
+        return 0;
+    pthread_mutex_lock(&s_pres_lock);
+    s_force_redraw = 1;
+    pthread_cond_signal(&s_pres_cond);
+    pthread_mutex_unlock(&s_pres_lock);
+    return 0;
+}
 
-        CAMetalLayer *layer = nil;
-        id<MTLDevice> dev = nil;
-        id<MTLCommandQueue> queue = nil;
-        id<MTLTexture> color_tex = nil;
-        id<MTLTexture> rt_mask = nil;
-        uint32_t src_w = 0, src_h = 0;
-        int is_hdr = 0;
-        uint64_t seq = 0;
+static void *metal_present_thread_main(void *arg)
+{
+    (void)arg;
+    pthread_setname_np("metal-present");
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
 
-        pthread_mutex_lock(&s_pres_lock);
-        seq = s_published_seq;
-        if (!s_layer || !s_published_color || (!force_redraw && seq == s_shown_seq)) {
+    const char *fps_log_env = getenv("RECOMP_PRESENT_FPS_LOG");
+    int log_latency = (fps_log_env && *fps_log_env && *fps_log_env != '0');
+    uint64_t lat_frames = 0, age_us_sum = 0, age_us_max = 0;
+    uint64_t nd_us_sum = 0, nd_us_max = 0;
+
+    for (;;) {
+        @autoreleasepool {
+            CAMetalLayer *layer = nil;
+            dispatch_semaphore_t sem = nil;
+
+            pthread_mutex_lock(&s_pres_lock);
+            while (!s_pres_stop &&
+                   (!s_layer || !s_published_color ||
+                    (!s_force_redraw && s_published_seq == s_shown_seq))) {
+                pthread_cond_wait(&s_pres_cond, &s_pres_lock);
+            }
+            if (s_pres_stop || !s_layer) {
+                pthread_mutex_unlock(&s_pres_lock);
+                break;
+            }
+            layer = s_layer;
+            sem = s_inflight_sem;
             pthread_mutex_unlock(&s_pres_lock);
-            return 0;
-        }
-        layer = s_layer;
-        dev = s_pres_device;
-        queue = s_pres_queue;
-        color_tex = s_published_color;
-        rt_mask = s_published_rt_mask;
-        src_w = s_published_w;
-        src_h = s_published_h;
-        is_hdr = s_published_hdr;
-        pthread_mutex_unlock(&s_pres_lock);
 
-        if (!dev || !queue || !color_tex || !src_w || !src_h)
-            return 0;
+            if (!sem)
+                continue;
 
-        ensure_pipelines(dev);
-        if (!s_cas_pso || !s_prescale_pso)
-            return 0;
+            /* Pace in-flight GPU work to maximumDrawableCount without blocking GPU completion. */
+            if (dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, 50 * NSEC_PER_MSEC)) != 0)
+                continue;
 
-        /* Non-blocking triple-buffered frame throttle (max 3 in flight). */
-        if (dispatch_semaphore_wait(s_inflight_sem, dispatch_time(DISPATCH_TIME_NOW, 50 * NSEC_PER_MSEC)) != 0)
-            return 0;
-
-        id<CAMetalDrawable> drawable = [layer nextDrawable];
-        if (!drawable) {
-            dispatch_semaphore_signal(s_inflight_sem);
-            return 0;
-        }
-
-        const Nv2aRenderConfig *cfg = nv2a_render_config_get();
-        uint32_t out_w = (uint32_t)drawable.texture.width;
-        uint32_t out_h = (uint32_t)drawable.texture.height;
-
-        /* Compute aspect-fitted target rect matching 16:9 or 4:3. */
-        double want_aspect = cfg->widescreen ? (16.0 / 9.0) : (4.0 / 3.0);
-        double dst_aspect = (double)out_w / (double)out_h;
-        float dst_scale_x = 1.0f, dst_scale_y = 1.0f;
-        float dst_off_x = 0.0f, dst_off_y = 0.0f;
-        uint32_t scale_out_w = out_w, scale_out_h = out_h;
-        if (dst_aspect > want_aspect + 0.001) {
-            dst_scale_x = (float)(want_aspect / dst_aspect);
-            dst_off_x = (1.0f - dst_scale_x) * 0.5f;
-            scale_out_w = (uint32_t)(out_w * dst_scale_x + 0.5);
-        } else if (dst_aspect < want_aspect - 0.001) {
-            dst_scale_y = (float)(dst_aspect / want_aspect);
-            dst_off_y = (1.0f - dst_scale_y) * 0.5f;
-            scale_out_h = (uint32_t)(out_h * dst_scale_y + 0.5);
-        }
-        if (scale_out_w < 1u) scale_out_w = 1u;
-        if (scale_out_h < 1u) scale_out_h = 1u;
-
-        ensure_scaler_resources(dev, src_w, src_h, scale_out_w, scale_out_h);
-
-        id<MTLCommandBuffer> cmd = [queue commandBuffer];
-        cmd.label = @"EFBB Present (MetalFX + CAS)";
-        dispatch_semaphore_t sem = s_inflight_sem;
-        [cmd addCompletedHandler:^(id<MTLCommandBuffer> _Nonnull cb) {
-            (void)cb;
-            dispatch_semaphore_signal(sem);
-        }];
-
-        /* Step 1: Resolve/composite RT shadow mask & convert to BGRA8Unorm input for MetalFX. */
-        {
-            MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
-            rpd.colorAttachments[0].texture = s_prescale_tex;
-            rpd.colorAttachments[0].loadAction = MTLLoadActionDontCare;
-            rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
-            id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:rpd];
-            enc.label = @"PreScale + RT Shadow Composite";
-            [enc setRenderPipelineState:s_prescale_pso];
-            struct PreScaleParamsHost p = {
-                cfg->rt_shadow_strength,
-                (rt_mask != nil && cfg->enable_hybrid_rt_shadows) ? 1 : 0,
-                is_hdr,
-                0.0f
-            };
-            [enc setFragmentBytes:&p length:sizeof p atIndex:0];
-            [enc setFragmentTexture:color_tex atIndex:0];
-            [enc setFragmentTexture:(rt_mask ? rt_mask : s_dummy_mask) atIndex:1];
-            [enc setFragmentSamplerState:s_lin_sampler atIndex:0];
-            [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-            [enc endEncoding];
-        }
-
-        /* Step 2: MTLFXSpatialScaler (e.g. 1920x1080 -> 3840x2160). */
-        id<MTLTexture> cas_src = s_prescale_tex;
-        if (s_scaler && s_upscaled_tex) {
-            s_scaler.colorTexture = s_prescale_tex;
-            s_scaler.outputTexture = s_upscaled_tex;
-            [s_scaler encodeToCommandBuffer:cmd];
-            cas_src = s_upscaled_tex;
-        }
-
-        /* Step 3: CAS + Display Gamma + Letterbox composite into CAMetalLayer drawable. */
-        {
-            MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
-            rpd.colorAttachments[0].texture = drawable.texture;
-            rpd.colorAttachments[0].loadAction = MTLLoadActionDontCare;
-            rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
-            id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:rpd];
-            enc.label = @"CAS + Gamma Present";
-            [enc setRenderPipelineState:s_cas_pso];
-            struct CasParamsHost cp = {
-                { 1.0f / (float)cas_src.width, 1.0f / (float)cas_src.height },
-                { dst_scale_x, dst_scale_y },
-                { dst_off_x, dst_off_y },
-                cfg->cas_sharpness,
-                (cfg->display_gamma > 0.1f) ? (1.0f / cfg->display_gamma) : 1.0f,
-                cfg->enable_cas,
-                0
-            };
-            [enc setFragmentBytes:&cp length:sizeof cp atIndex:0];
-            [enc setFragmentTexture:cas_src atIndex:0];
-            [enc setFragmentSamplerState:s_lin_sampler atIndex:0];
-            [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-            [enc endEncoding];
-        }
-
-        const char *snap_dir = getenv("RECOMP_METAL_SNAP_DIR");
-        int do_snap = 0;
-        static uint64_t s_last_snap_frame = 0;
-        static unsigned s_snap_idx = 0;
-        id<MTLBuffer> snap_buf = nil;
-        uint32_t snap_w = 0, snap_h = 0;
-        if (snap_dir && *snap_dir && seq != s_shown_seq &&
-            (s_presented_count == 10 || (s_presented_count >= s_last_snap_frame + 120))) {
-            do_snap = 1;
-            s_last_snap_frame = s_presented_count;
-            snap_w = out_w;
-            snap_h = out_h;
-            size_t row_b = (size_t)snap_w * 4u;
-            snap_buf = [dev newBufferWithLength:row_b * snap_h options:MTLResourceStorageModeShared];
-            if (snap_buf) {
-                id<MTLBlitCommandEncoder> blit = [cmd blitCommandEncoder];
-                [blit copyFromTexture:drawable.texture
-                          sourceSlice:0 sourceLevel:0
-                         sourceOrigin:MTLOriginMake(0, 0, 0)
-                           sourceSize:MTLSizeMake(snap_w, snap_h, 1)
-                             toBuffer:snap_buf
-                    destinationOffset:0
-               destinationBytesPerRow:row_b
-             destinationBytesPerImage:row_b * snap_h];
-                [blit endEncoding];
-            } else {
-                do_snap = 0;
+            /* Acquire drawable BEFORE latching the published texture so any newer guest frame
+             * produced during the VSync wait is presented immediately (late-latching). */
+            uint64_t t_nd0 = pres_now_ns();
+            id<CAMetalDrawable> drawable = [layer nextDrawable];
+            uint64_t nd_us = (pres_now_ns() - t_nd0) / 1000ull;
+            if (!drawable) {
+                dispatch_semaphore_signal(sem);
+                continue;
             }
-        }
 
-        [cmd presentDrawable:drawable];
-        [cmd commit];
+            id<MTLDevice> dev = nil;
+            id<MTLCommandQueue> queue = nil;
+            id<MTLTexture> color_tex = nil;
+            id<MTLTexture> rt_mask = nil;
+            uint32_t src_w = 0, src_h = 0;
+            int is_hdr = 0, was_forced = 0;
+            uint64_t seq = 0, prev_shown = 0, pub_ns = 0;
 
-        if (do_snap && snap_buf) {
-            [cmd waitUntilCompleted];
-            char path[512];
-            snprintf(path, sizeof path, "%s/snap_%03u.bmp", snap_dir, s_snap_idx++);
-            FILE *f = fopen(path, "wb");
-            if (f) {
-                uint32_t row_stride = ((snap_w * 3u) + 3u) & ~3u;
-                uint32_t img_bytes = row_stride * snap_h;
-                uint8_t hdr[54] = {0};
-                hdr[0] = 'B'; hdr[1] = 'M';
-                uint32_t fsize = 54u + img_bytes;
-                memcpy(hdr + 2, &fsize, 4);
-                uint32_t off = 54u;
-                memcpy(hdr + 10, &off, 4);
-                uint32_t dib = 40u;
-                memcpy(hdr + 14, &dib, 4);
-                memcpy(hdr + 18, &snap_w, 4);
-                int32_t neg_h = -(int32_t)snap_h;
-                memcpy(hdr + 22, &neg_h, 4);
-                uint16_t planes = 1, bpp = 24;
-                memcpy(hdr + 26, &planes, 2);
-                memcpy(hdr + 28, &bpp, 2);
-                memcpy(hdr + 34, &img_bytes, 4);
-                fwrite(hdr, 1, 54, f);
-                uint8_t *row_out = (uint8_t *)calloc(1, row_stride);
-                const uint8_t *src = (const uint8_t *)snap_buf.contents;
-                if (row_out) {
-                    for (uint32_t y = 0; y < snap_h; y++) {
-                        const uint8_t *srow = src + (size_t)y * snap_w * 4u;
-                        for (uint32_t x = 0; x < snap_w; x++) {
-                            row_out[x * 3 + 0] = srow[x * 4 + 0]; /* B */
-                            row_out[x * 3 + 1] = srow[x * 4 + 1]; /* G */
-                            row_out[x * 3 + 2] = srow[x * 4 + 2]; /* R */
-                        }
-                        fwrite(row_out, 1, row_stride, f);
-                    }
-                    free(row_out);
+            pthread_mutex_lock(&s_pres_lock);
+            if (s_pres_stop || !s_layer || !s_published_color) {
+                int stop = s_pres_stop;
+                pthread_mutex_unlock(&s_pres_lock);
+                dispatch_semaphore_signal(sem);
+                if (stop)
+                    break;
+                continue;
+            }
+            dev = s_pres_device;
+            queue = s_pres_queue;
+            color_tex = s_published_color;
+            rt_mask = s_published_rt_mask;
+            src_w = s_published_w;
+            src_h = s_published_h;
+            is_hdr = s_published_hdr;
+            seq = s_published_seq;
+            pub_ns = s_published_ns;
+            prev_shown = s_shown_seq;
+            was_forced = s_force_redraw;
+            s_force_redraw = 0;
+            if (seq != prev_shown)
+                s_shown_seq = seq;
+            pthread_mutex_unlock(&s_pres_lock);
+
+            if (!dev || !queue || !color_tex || !src_w || !src_h ||
+                (seq == prev_shown && !was_forced)) {
+                dispatch_semaphore_signal(sem);
+                continue;
+            }
+
+            if (!s_cas_pso || !s_prescale_pso) {
+                dispatch_semaphore_signal(sem);
+                continue;
+            }
+
+            if (prev_shown > 0 && seq > prev_shown + 1)
+                __atomic_add_fetch(&s_skipped_stale_count, seq - prev_shown - 1, __ATOMIC_RELAXED);
+
+            const Nv2aRenderConfig *cfg = nv2a_render_config_get();
+            uint32_t out_w = (uint32_t)drawable.texture.width;
+            uint32_t out_h = (uint32_t)drawable.texture.height;
+
+            /* Compute aspect-fitted target rect matching 16:9 or 4:3. */
+            double want_aspect = cfg->widescreen ? (16.0 / 9.0) : (4.0 / 3.0);
+            double dst_aspect = (double)out_w / (double)out_h;
+            float dst_scale_x = 1.0f, dst_scale_y = 1.0f;
+            float dst_off_x = 0.0f, dst_off_y = 0.0f;
+            uint32_t scale_out_w = out_w, scale_out_h = out_h;
+            if (dst_aspect > want_aspect + 0.001) {
+                dst_scale_x = (float)(want_aspect / dst_aspect);
+                dst_off_x = (1.0f - dst_scale_x) * 0.5f;
+                scale_out_w = (uint32_t)(out_w * dst_scale_x + 0.5);
+            } else if (dst_aspect < want_aspect - 0.001) {
+                dst_scale_y = (float)(dst_aspect / want_aspect);
+                dst_off_y = (1.0f - dst_scale_y) * 0.5f;
+                scale_out_h = (uint32_t)(out_h * dst_scale_y + 0.5);
+            }
+            if (scale_out_w < 1u) scale_out_w = 1u;
+            if (scale_out_h < 1u) scale_out_h = 1u;
+
+            ensure_scaler_resources(dev, src_w, src_h, scale_out_w, scale_out_h);
+
+            id<MTLCommandBuffer> cmd = [queue commandBuffer];
+            cmd.label = @"EFBB Present (MetalFX + CAS)";
+            [cmd addCompletedHandler:^(id<MTLCommandBuffer> _Nonnull cb) {
+                (void)cb;
+                dispatch_semaphore_signal(sem);
+            }];
+
+            /* Step 1: Resolve/composite RT shadow mask & convert to BGRA8Unorm input for MetalFX. */
+            {
+                MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
+                rpd.colorAttachments[0].texture = s_prescale_tex;
+                rpd.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+                rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
+                id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:rpd];
+                enc.label = @"PreScale + RT Shadow Composite";
+                [enc setRenderPipelineState:s_prescale_pso];
+                struct PreScaleParamsHost p = {
+                    cfg->rt_shadow_strength,
+                    (rt_mask != nil && cfg->enable_hybrid_rt_shadows) ? 1 : 0,
+                    is_hdr,
+                    0.0f
+                };
+                [enc setFragmentBytes:&p length:sizeof p atIndex:0];
+                [enc setFragmentTexture:color_tex atIndex:0];
+                [enc setFragmentTexture:(rt_mask ? rt_mask : s_dummy_mask) atIndex:1];
+                [enc setFragmentSamplerState:s_lin_sampler atIndex:0];
+                [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+                [enc endEncoding];
+            }
+
+            /* Step 2: MTLFXSpatialScaler (e.g. 1920x1080 -> 3840x2160). */
+            id<MTLTexture> cas_src = s_prescale_tex;
+            if (s_scaler && s_upscaled_tex) {
+                s_scaler.colorTexture = s_prescale_tex;
+                s_scaler.outputTexture = s_upscaled_tex;
+                [s_scaler encodeToCommandBuffer:cmd];
+                cas_src = s_upscaled_tex;
+            }
+
+            /* Step 3: CAS + Display Gamma + Letterbox composite into CAMetalLayer drawable. */
+            {
+                MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
+                rpd.colorAttachments[0].texture = drawable.texture;
+                rpd.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+                rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
+                id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:rpd];
+                enc.label = @"CAS + Gamma Present";
+                [enc setRenderPipelineState:s_cas_pso];
+                struct CasParamsHost cp = {
+                    { 1.0f / (float)cas_src.width, 1.0f / (float)cas_src.height },
+                    { dst_scale_x, dst_scale_y },
+                    { dst_off_x, dst_off_y },
+                    cfg->cas_sharpness,
+                    (cfg->display_gamma > 0.1f) ? (1.0f / cfg->display_gamma) : 1.0f,
+                    cfg->enable_cas,
+                    0
+                };
+                [enc setFragmentBytes:&cp length:sizeof cp atIndex:0];
+                [enc setFragmentTexture:cas_src atIndex:0];
+                [enc setFragmentSamplerState:s_lin_sampler atIndex:0];
+                [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+                [enc endEncoding];
+            }
+
+            const char *snap_dir = getenv("RECOMP_METAL_SNAP_DIR");
+            int do_snap = 0;
+            static uint64_t s_last_snap_frame = 0;
+            static unsigned s_snap_idx = 0;
+            id<MTLBuffer> snap_buf = nil;
+            uint32_t snap_w = 0, snap_h = 0;
+            uint64_t pres_now_count = __atomic_load_n(&s_presented_count, __ATOMIC_RELAXED);
+            if (snap_dir && *snap_dir && seq != prev_shown &&
+                (pres_now_count == 10 || (pres_now_count >= s_last_snap_frame + 120))) {
+                do_snap = 1;
+                s_last_snap_frame = pres_now_count;
+                snap_w = out_w;
+                snap_h = out_h;
+                size_t row_b = (size_t)snap_w * 4u;
+                snap_buf = [dev newBufferWithLength:row_b * snap_h options:MTLResourceStorageModeShared];
+                if (snap_buf) {
+                    id<MTLBlitCommandEncoder> blit = [cmd blitCommandEncoder];
+                    [blit copyFromTexture:drawable.texture
+                              sourceSlice:0 sourceLevel:0
+                             sourceOrigin:MTLOriginMake(0, 0, 0)
+                               sourceSize:MTLSizeMake(snap_w, snap_h, 1)
+                                 toBuffer:snap_buf
+                        destinationOffset:0
+                   destinationBytesPerRow:row_b
+                 destinationBytesPerImage:row_b * snap_h];
+                    [blit endEncoding];
+                } else {
+                    do_snap = 0;
                 }
-                fclose(f);
-                fprintf(stderr, "[METAL PRESENT] captured %ux%u -> %s\n", snap_w, snap_h, path);
+            }
+
+            [cmd presentDrawable:drawable];
+            [cmd commit];
+            s_last_pres_cmd = cmd;
+
+            if (do_snap && snap_buf) {
+                [cmd waitUntilCompleted];
+                char path[512];
+                snprintf(path, sizeof path, "%s/snap_%03u.bmp", snap_dir, s_snap_idx++);
+                FILE *f = fopen(path, "wb");
+                if (f) {
+                    uint32_t row_stride = ((snap_w * 3u) + 3u) & ~3u;
+                    uint32_t img_bytes = row_stride * snap_h;
+                    uint8_t hdr[54] = {0};
+                    hdr[0] = 'B'; hdr[1] = 'M';
+                    uint32_t fsize = 54u + img_bytes;
+                    memcpy(hdr + 2, &fsize, 4);
+                    uint32_t off = 54u;
+                    memcpy(hdr + 10, &off, 4);
+                    uint32_t dib = 40u;
+                    memcpy(hdr + 14, &dib, 4);
+                    memcpy(hdr + 18, &snap_w, 4);
+                    int32_t neg_h = -(int32_t)snap_h;
+                    memcpy(hdr + 22, &neg_h, 4);
+                    uint16_t planes = 1, bpp = 24;
+                    memcpy(hdr + 26, &planes, 2);
+                    memcpy(hdr + 28, &bpp, 2);
+                    memcpy(hdr + 34, &img_bytes, 4);
+                    fwrite(hdr, 1, 54, f);
+                    uint8_t *row_out = (uint8_t *)calloc(1, row_stride);
+                    const uint8_t *src = (const uint8_t *)snap_buf.contents;
+                    if (row_out) {
+                        for (uint32_t y = 0; y < snap_h; y++) {
+                            const uint8_t *srow = src + (size_t)y * snap_w * 4u;
+                            for (uint32_t x = 0; x < snap_w; x++) {
+                                row_out[x * 3 + 0] = srow[x * 4 + 0]; /* B */
+                                row_out[x * 3 + 1] = srow[x * 4 + 1]; /* G */
+                                row_out[x * 3 + 2] = srow[x * 4 + 2]; /* R */
+                            }
+                            fwrite(row_out, 1, row_stride, f);
+                        }
+                        free(row_out);
+                    }
+                    fclose(f);
+                    fprintf(stderr, "[METAL PRESENT] captured %ux%u -> %s\n", snap_w, snap_h, path);
+                }
+            }
+
+            __atomic_add_fetch(&s_presented_count, 1, __ATOMIC_RELAXED);
+            if (seq != prev_shown)
+                __atomic_add_fetch(&s_fresh_count, 1, __ATOMIC_RELAXED);
+
+            if (log_latency && pub_ns) {
+                uint64_t age_us = (pres_now_ns() - pub_ns) / 1000ull;
+                age_us_sum += age_us;
+                if (age_us > age_us_max) age_us_max = age_us;
+                nd_us_sum += nd_us;
+                if (nd_us > nd_us_max) nd_us_max = nd_us;
+                if (++lat_frames >= 120) {
+                    fprintf(stderr,
+                            "[METAL PRESENT] latency: publish->commit avg=%.2fms max=%.2fms | "
+                            "nextDrawable avg=%.2fms max=%.2fms | skipped_stale=%llu\n",
+                            (double)age_us_sum / (double)lat_frames / 1000.0,
+                            (double)age_us_max / 1000.0,
+                            (double)nd_us_sum / (double)lat_frames / 1000.0,
+                            (double)nd_us_max / 1000.0,
+                            (unsigned long long)__atomic_load_n(&s_skipped_stale_count, __ATOMIC_RELAXED));
+                    lat_frames = 0;
+                    age_us_sum = 0; age_us_max = 0;
+                    nd_us_sum = 0; nd_us_max = 0;
+                }
             }
         }
-
-        __atomic_add_fetch(&s_presented_count, 1, __ATOMIC_RELAXED);
-        if (seq != s_shown_seq) {
-            s_shown_seq = seq;
-            __atomic_add_fetch(&s_fresh_count, 1, __ATOMIC_RELAXED);
-        }
-        return 1;
     }
+    return NULL;
 }

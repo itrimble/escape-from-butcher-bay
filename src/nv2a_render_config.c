@@ -66,6 +66,8 @@ static void load_from_ini(Nv2aRenderConfig *c)
             c->rt_shadow_strength = (float)atof(val);
         } else if (strcmp(key, "hdrOffscreen") == 0 || strcmp(key, "hdr_offscreen") == 0) {
             c->hdr_offscreen = atoi(val) != 0;
+        } else if (strcmp(key, "metalDrawableCount") == 0 || strcmp(key, "metal_drawable_count") == 0) {
+            c->metal_drawable_count = atoi(val);
         }
     }
     fclose(f);
@@ -107,6 +109,7 @@ const Nv2aRenderConfig *nv2a_render_config_get(void)
     cfg.display_gamma = 1.5f;
     cfg.direct_metal_present = 1;
     cfg.target_4k_present = 1;
+    cfg.metal_drawable_count = 3;    /* 3 drawables + immediate WindowServer handoff = 0.02ms nextDrawable, 0 drops */
 
     load_from_ini(&cfg);
 
@@ -145,6 +148,7 @@ const Nv2aRenderConfig *nv2a_render_config_get(void)
     cfg.display_gamma = env_float("RECOMP_DISPLAY_GAMMA", cfg.display_gamma, 0.5f, 3.0f);
     cfg.direct_metal_present = env_bool("RECOMP_METAL_PRESENT", cfg.direct_metal_present);
     cfg.target_4k_present = env_bool("RECOMP_TARGET_4K", cfg.target_4k_present);
+    cfg.metal_drawable_count = env_int("RECOMP_METAL_DRAWABLES", cfg.metal_drawable_count, 2, 3);
 
     return &cfg;
 }
@@ -157,7 +161,7 @@ void nv2a_render_config_log(const Nv2aRenderConfig *cfg)
     fprintf(stderr,
             "[NV2A CFG] backend=%s aspect=%s internal=%ux%u (scale=%dx) output=%ux%u "
             "msaa=%dx aniso=%dx lod_bias=%.2f hdr=%d metalfx=%d cas=%d(%.2f) "
-            "detail=%d(%.3f) rt=%d(%.2f) shadow_bias=(%.1f,%.1f)\n",
+            "detail=%d(%.3f) rt=%d(%.2f) drawables=%d shadow_bias=(%.1f,%.1f)\n",
             cfg->use_metal ? "metal" : "gl",
             cfg->widescreen ? "16:9" : "4:3",
             iw, ih, cfg->internal_scale, ow, oh,
@@ -166,6 +170,7 @@ void nv2a_render_config_log(const Nv2aRenderConfig *cfg)
             cfg->enable_cas, cfg->cas_sharpness,
             cfg->enable_procedural_detail, cfg->detail_strength,
             cfg->enable_hybrid_rt_shadows, cfg->rt_shadow_strength,
+            cfg->metal_drawable_count,
             cfg->shadow_depth_bias, cfg->shadow_slope_bias);
 }
 

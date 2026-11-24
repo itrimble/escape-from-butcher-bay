@@ -519,10 +519,10 @@ int xbox_HostWindowMain(int (*guest_main)(void))
         uint32_t bpp = 0, pitch = 0;
         int new_frame_uploaded = 0;
 
-        /* Before the first flip, poll at the display rate: the window then
-         * reads the display surface itself. After, the flip's event wakes
-         * the loop. */
-        if (SDL_WaitEventTimeout(&ev, (shown_seq || use_metal_layer) ? 16 : 16)) {
+        /* Poll input frequently (<= 2 ms on Metal's non-blocking main loop)
+         * so controller and keyboard state is always fresh for the guest
+         * thread, while waking immediately on any SDL input or window event. */
+        if (SDL_WaitEventTimeout(&ev, use_metal_layer ? 2 : 4)) {
             do {
                 /* Keys for the pad stand-in, and the window events that
                  * release them; it only reads the event. */
@@ -532,6 +532,11 @@ int xbox_HostWindowMain(int (*guest_main)(void))
                     quit = 1;
                 else if (ev.type == s_frame_event)
                     __atomic_store_n(&s_wake_pending, 0, __ATOMIC_RELEASE);
+                else if (ev.type == SDL_CONTROLLERDEVICEADDED
+                         || ev.type == SDL_CONTROLLERDEVICEREMOVED
+                         || ev.type == SDL_JOYDEVICEADDED
+                         || ev.type == SDL_JOYDEVICEREMOVED)
+                    xbox_InputNotifyDeviceChange();
                 else if (ev.type == SDL_WINDOWEVENT
                          && (ev.window.event == SDL_WINDOWEVENT_EXPOSED
                              || ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED
@@ -557,7 +562,7 @@ int xbox_HostWindowMain(int (*guest_main)(void))
             break;
 
         if (use_metal_layer) {
-            if (s_metal_hook.tick)
+            if (dirty && s_metal_hook.tick)
                 s_metal_hook.tick(dirty);
             dirty = 0;
             if (s_metal_hook.get_stats)

@@ -35,6 +35,7 @@ typedef struct {
     float display_gamma;            /* CRT-to-sRGB display gamma lift (default 1.5) */
     int   direct_metal_present;     /* 1 = direct CAMetalLayer presenter, 0 = SDL readback path */
     int   target_4k_present;        /* 1 = lock drawableSize up to 3840x2160 / 2880x2160 */
+    int   metal_drawable_count;     /* 2 = low-latency double-buffered (default), 3 = triple-buffered */
 } Nv2aRenderConfig;
 
 const Nv2aRenderConfig *nv2a_render_config_get(void);

@@ -579,12 +579,12 @@ void recomp_present_spin_yield(void)
     if (ram[0x55C450u / 4] != 0)
         goto out;
     if (ram[0x557A58u / 4] == 0) {
-        usleep(1000);
+        usleep(250);
         drain_deferred();
         goto out;
     }
-    for (slice = 0; slice < 8; slice++) {
-        usleep(2000);
+    for (slice = 0; slice < 32; slice++) {
+        usleep(500);
         if (ram[0x55C450u / 4] != 0 || ram[0x557A58u / 4] == 0) {
             drain_deferred();
             goto out;

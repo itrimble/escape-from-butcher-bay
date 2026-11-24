@@ -177,6 +177,7 @@ DWORD xbox_InputGetCapabilities(DWORD dwPort, DWORD dwFlags, XBOX_INPUT_CAPABILI
 
 #include <SDL.h>
 #include <pthread.h>
+#include <time.h>
 
 static SDL_GameController *g_pads[XBOX_MAX_CONTROLLERS];
 static BOOL  g_controller_connected[XBOX_MAX_CONTROLLERS];
@@ -198,10 +199,24 @@ static int g_rumble_dirty[XBOX_MAX_CONTROLLERS];
  * and SDL_GameControllerUpdate pumps events itself, which on macOS must only
  * happen on the main thread; so then this side only reads them. */
 static SDL_atomic_t g_main_pump;
+static SDL_atomic_t g_pad_refresh_needed;
+static uint64_t g_last_pad_refresh_ms;
+
+static uint64_t pad_now_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000ull + (uint64_t)ts.tv_nsec / 1000000ull;
+}
 
 void xbox_InputSetMainPump(int on)
 {
     SDL_AtomicSet(&g_main_pump, on);
+}
+
+void xbox_InputNotifyDeviceChange(void)
+{
+    SDL_AtomicSet(&g_pad_refresh_needed, 1);
 }
 
 static void update_controllers(void)
@@ -322,7 +337,24 @@ void xbox_InputMainThreadPoll(void)
     pthread_mutex_unlock(&g_pad_lock);
 
     SDL_LockJoysticks();
-    refresh_controllers_locked();
+    {
+        uint64_t now_ms = pad_now_ms();
+        int do_refresh = (SDL_AtomicSet(&g_pad_refresh_needed, 0) != 0) ||
+                         g_last_pad_refresh_ms == 0 ||
+                         (now_ms - g_last_pad_refresh_ms) >= 250ull;
+        if (!do_refresh) {
+            for (int slot = 0; slot < XBOX_MAX_CONTROLLERS; slot++) {
+                if (g_pads[slot] && !SDL_GameControllerGetAttached(g_pads[slot])) {
+                    do_refresh = 1;
+                    break;
+                }
+            }
+        }
+        if (do_refresh) {
+            refresh_controllers_locked();
+            g_last_pad_refresh_ms = now_ms ? now_ms : 1ull;
+        }
+    }
     for (int slot = 0; slot < XBOX_MAX_CONTROLLERS; slot++) {
         SDL_GameController *c = g_pads[slot];
         if (c && SDL_GameControllerGetAttached(c)) {

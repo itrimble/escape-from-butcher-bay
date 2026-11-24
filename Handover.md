@@ -46,11 +46,21 @@ an A/B fallback (`RECOMP_NV2A_BACKEND=gl`).
   compute, and outputs a triple-buffered `R8Unorm` mask composited onto lit
   pixels only (no stencil double-darkening) prior to `MTLFXSpatialScaler`.
 - **`src/metal_present.{h,mm}` & `xboxrecomp/src/video/{video_player.h,fb_present_sdl.c,host_window.h}`**:
-  Direct triple-buffered `CAMetalLayer` presenter (`maximumDrawableCount = 3`,
-  `displaySyncEnabled = true`, 3-slot semaphore, zero per-frame
-  `waitUntilCompleted()`), executing PreScale+RT Composite → `MTLFXSpatialScaler`
-  → CAS + CRT-to-sRGB gamma lift → aspect-fit present. `host_window_save()` now
-  preserves renderer keys in `settings.ini` across window resizes.
+  Dedicated low-latency `QOS_CLASS_USER_INTERACTIVE` Metal presenter pthread
+  with late-latching (`[layer nextDrawable]` acquired off the SDL main thread
+  before latching the newest published frame, `maximumDrawableCount = 3` /
+  `RECOMP_METAL_DRAWABLES=2|3`, immediate WindowServer mailbox handoff
+  `RECOMP_PRESENT_VSYNC=0` default on Metal while the guest stays strictly
+  VBlank-paced at 60.00 Hz, zero per-frame `waitUntilCompleted()`), executing
+  PreScale+RT Composite → `MTLFXSpatialScaler` → CAS + CRT-to-sRGB gamma lift →
+  aspect-fit present. Decoupling presentation from the SDL main thread lets
+  `fb_present_sdl.c` and `xboxrecomp/src/input/xinput_device.c` poll controller
+  and keyboard state at <= 2 ms (500 Hz+) with throttled hotplug rescans,
+  eliminating main-thread `nextDrawable` input starvation and CoreAnimation
+  double-VSync frame queuing (`publish->commit` avg `0.11–0.14 ms`,
+  `nextDrawable` avg `0.02 ms`, locked `59.94–60.00 fps` with `0` steady-state
+  dropped frames; see `pipeline/metal-lat-d3-vsync0-20261123.log`). `host_window_save()`
+  now preserves renderer keys in `settings.ini` across window resizes.
 - **Widescreen 480p & macOS Game Mode (`xboxrecomp/src/kernel/{kernel_xbox.c,kernel_hal.c}`, `tools/mac/Info.plist`)**:
   Both `ExQueryNonVolatileSetting(XC_VIDEO)` and `AvSendTVEncoderOption(AV_OPTION_QUERY_AVPACK)`
   report `XC_VIDEO_FLAGS_WIDESCREEN | XC_VIDEO_FLAGS_HDTV_480p` when

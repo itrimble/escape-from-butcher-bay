@@ -12,6 +12,8 @@ int xbox_InputAnyOpen(void) { return 0; }
 void xbox_InputSdlEvent(const SDL_Event *event) { (void)event; }
 void xbox_InputSdlInit(void) {}
 void xbox_InputSetMainPump(int enabled) { (void)enabled; }
+void xbox_InputMainThreadPoll(void) {}
+void xbox_InputNotifyDeviceChange(void) {}
 
 static int guest_returns(void)
 {

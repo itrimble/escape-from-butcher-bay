@@ -114,6 +114,7 @@ DWORD xbox_InputGetCapabilities(DWORD dwPort, DWORD dwFlags, XBOX_INPUT_CAPABILI
  * active, and keeps SDL alive at shutdown while controller handles are open. */
 void xbox_InputSetMainPump(int on);
 void xbox_InputMainThreadPoll(void);
+void xbox_InputNotifyDeviceChange(void);
 int xbox_InputAnyOpen(void);
 #endif
 

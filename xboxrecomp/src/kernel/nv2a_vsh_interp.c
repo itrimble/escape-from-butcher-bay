@@ -119,6 +119,51 @@ void nv2a_vsh_constant_word(uint32_t word)
     }
 }
 
+void nv2a_vsh_constant_words(const uint32_t *words, uint32_t count)
+{
+    uint32_t slot, comp, i = 0, rem;
+    int wrote = 0;
+
+    if (!count)
+        return;
+    if (vsh_dump_enabled()) {
+        for (i = 0; i < count; i++)
+            nv2a_vsh_constant_word(words[i]);
+        return;
+    }
+    slot = s_const_load;
+    comp = s_const_word;
+    if (comp != 0) {
+        while (i < count && comp < 4) {
+            if (slot < NV2A_VSH_CONSTANTS) {
+                memcpy(&s_const[slot][comp], &words[i], 4);
+                wrote = 1;
+            }
+            comp++;
+            i++;
+        }
+        if (comp == 4) {
+            comp = 0;
+            slot++;
+        }
+    }
+    rem = count - i;
+    if (rem > 0) {
+        if (slot < NV2A_VSH_CONSTANTS) {
+            uint32_t avail_words = (NV2A_VSH_CONSTANTS - slot) * 4u;
+            uint32_t copy_words = rem < avail_words ? rem : avail_words;
+            memcpy(&s_const[slot][0], &words[i], (size_t)copy_words * 4u);
+            wrote = 1;
+        }
+        slot += rem >> 2;
+        comp = rem & 3u;
+    }
+    s_const_load = slot;
+    s_const_word = comp;
+    if (wrote)
+        s_const_revision++;
+}
+
 void nv2a_vsh_set_constant(uint32_t index, const float v[4])
 {
     if (index < NV2A_VSH_CONSTANTS) {

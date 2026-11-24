@@ -28,8 +28,13 @@ static void host_window_load(HostWindow *o)
     FILE *f;
 
     o->mode = 0;
+#if defined(__APPLE__)
+    o->w = 1280;
+    o->h = 720;
+#else
     o->w = 960;
     o->h = 600;
+#endif
     f = fopen("settings.ini", "r");
     if (!f)
         return;
@@ -56,10 +61,34 @@ static void host_window_load(HostWindow *o)
 
 static void host_window_save(const HostWindow *o)
 {
+    char extra[4096];
+    size_t extra_len = 0;
+    FILE *in = fopen("settings.ini", "r");
+    if (in) {
+        char line[256];
+        while (fgets(line, sizeof line, in)) {
+            char key[64];
+            if (sscanf(line, " %63[A-Za-z0-9_] =", key) == 1 &&
+                (strcmp(key, "window_mode") == 0 ||
+                 strcmp(key, "window_w") == 0 ||
+                 strcmp(key, "window_h") == 0))
+                continue;
+            size_t len = strlen(line);
+            if (extra_len + len < sizeof extra - 1) {
+                memcpy(extra + extra_len, line, len);
+                extra_len += len;
+            }
+        }
+        fclose(in);
+    }
+    extra[extra_len] = '\0';
+
     FILE *f = fopen("settings.ini", "w");
     if (!f)
         return;
     fprintf(f, "window_mode = %d\nwindow_w = %d\nwindow_h = %d\n", o->mode, o->w, o->h);
+    if (extra_len)
+        fwrite(extra, 1, extra_len, f);
     fclose(f);
 }
 

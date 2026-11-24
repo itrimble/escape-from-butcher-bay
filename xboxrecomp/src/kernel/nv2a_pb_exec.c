@@ -615,6 +615,74 @@ void nv2a_backend_register_write_hook(void (*hook)(uint32_t address, uint64_t by
     s_write_hook = hook;
 }
 
+static void (*s_discard_hook)(uint32_t address, uint64_t bytes);
+
+void nv2a_backend_register_discard_hook(void (*hook)(uint32_t address, uint64_t bytes))
+{
+    s_discard_hook = hook;
+}
+
+enum { NV2A_CONTIG_FREE_CAP = 4096 };
+typedef struct {
+    uint32_t address;
+    uint64_t bytes;
+} Nv2aContigFreeRange;
+static Nv2aContigFreeRange s_contig_free_q[NV2A_CONTIG_FREE_CAP];
+static unsigned s_contig_free_count;
+static int s_contig_free_overflow;
+static volatile int s_contig_free_pending;
+#if defined(_WIN32)
+static SRWLOCK s_contig_free_lock = SRWLOCK_INIT;
+#define CONTIG_FREE_LOCK()   AcquireSRWLockExclusive(&s_contig_free_lock)
+#define CONTIG_FREE_UNLOCK() ReleaseSRWLockExclusive(&s_contig_free_lock)
+#else
+static pthread_mutex_t s_contig_free_lock = PTHREAD_MUTEX_INITIALIZER;
+#define CONTIG_FREE_LOCK()   pthread_mutex_lock(&s_contig_free_lock)
+#define CONTIG_FREE_UNLOCK() pthread_mutex_unlock(&s_contig_free_lock)
+#endif
+
+void nv2a_pb_note_contig_free(uint32_t address, uint64_t bytes)
+{
+    if (!bytes || !s_discard_hook)
+        return;
+    CONTIG_FREE_LOCK();
+    if (s_contig_free_count < NV2A_CONTIG_FREE_CAP) {
+        s_contig_free_q[s_contig_free_count].address = address;
+        s_contig_free_q[s_contig_free_count].bytes = bytes;
+        s_contig_free_count++;
+    } else {
+        s_contig_free_overflow = 1;
+    }
+    __atomic_store_n(&s_contig_free_pending, 1, __ATOMIC_RELEASE);
+    CONTIG_FREE_UNLOCK();
+}
+
+void nv2a_pb_drain_contig_frees(void)
+{
+    Nv2aContigFreeRange local[NV2A_CONTIG_FREE_CAP];
+    unsigned count;
+    int overflow;
+
+    if (!s_discard_hook || !__atomic_load_n(&s_contig_free_pending, __ATOMIC_ACQUIRE))
+        return;
+    CONTIG_FREE_LOCK();
+    count = s_contig_free_count;
+    overflow = s_contig_free_overflow;
+    if (count && !overflow)
+        memcpy(local, s_contig_free_q, count * sizeof local[0]);
+    s_contig_free_count = 0;
+    s_contig_free_overflow = 0;
+    __atomic_store_n(&s_contig_free_pending, 0, __ATOMIC_RELEASE);
+    CONTIG_FREE_UNLOCK();
+
+    if (overflow) {
+        s_discard_hook(0, 0);
+        return;
+    }
+    for (unsigned i = 0; i < count; i++)
+        s_discard_hook(local[i].address, local[i].bytes);
+}
+
 static Nv2aAccelClear s_accel_clear;
 
 void nv2a_backend_register_accel_clear(Nv2aAccelClear clear)
@@ -804,9 +872,16 @@ static uint32_t surface_bpp(void)
  * after-draw dumps stand down then, or they would put duplicate frames into
  * the sequence. */
 static int s_flip_dumping;
+static int s_surface_dump_seq;
+static unsigned s_frame_trace_draws;
 
 static void dump_surface_bmp(void)
 {
+    static int trigger_only = -1;
+    if (trigger_only < 0)
+        trigger_only = getenv("RECOMP_FB_DUMP_TRIGGER_ONLY") != NULL;
+    if (trigger_only)
+        return;
     const char *prefix = getenv("RECOMP_FB_DUMP");
     const uint8_t *mem = (const uint8_t *)xbox_GetMemoryOffset();
     int drawn = s_gpu.drawn_offset != 0;
@@ -814,7 +889,6 @@ static void dump_surface_bmp(void)
     uint32_t pitch = drawn ? s_gpu.drawn_pitch : s_gpu.pitch;
     uint32_t cx = drawn ? s_gpu.drawn_x : s_gpu.clip_x;
     uint32_t cy = drawn ? s_gpu.drawn_y : s_gpu.clip_y;
-    static int seq;
     char path[512];
     uint32_t w = drawn ? s_gpu.drawn_w : s_gpu.clip_w;
     uint32_t h = drawn ? s_gpu.drawn_h : s_gpu.clip_h, y, x;
@@ -830,7 +904,8 @@ static void dump_surface_bmp(void)
     pad = (4 - (row_bytes & 3)) & 3;
     filesz = 54 + (row_bytes + pad) * h;
 
-    snprintf(path, sizeof path, "%s%05d.bmp", prefix, seq++);
+    int seq = s_surface_dump_seq++;
+    snprintf(path, sizeof path, "%s%05d.bmp", prefix, seq);
     f = fopen(path, "wb");
     if (!f)
         return;
@@ -871,7 +946,7 @@ static void dump_surface_bmp(void)
         }
     }
     fclose(f);
-    if (seq == 1)
+    if (seq == 0)
         fprintf(stderr, "  [GPU] framebuffer dump: %s (%ux%u from 0x%08X %ubpp)\n",
                 path, w, h, s_gpu.color_offset, bpp);
 }
@@ -986,6 +1061,13 @@ static void current_render_state(Nv2aRenderState *r)
     r->depth_test_enable = s_gpu.depth_test;
     r->depth_func        = s_gpu.depth_func;
     r->depth_write       = s_gpu.depth_mask;
+    r->depth_perspective = !!(s_reg[0x0290 / 4] & (1u << 16));
+    r->depth_float       = !!(s_reg[0x0290 / 4] & (1u << 12));
+    r->depth_zeta_format = (s_reg[0x0208 / 4] >> 4) & 0xFu;
+    r->depth_clip_cull   = ((s_reg[0x1D78 / 4] >> 4) & 0xFu) == 0;
+    r->depth_offset_fill = s_reg[0x0338 / 4] != 0;
+    r->depth_offset_factor = reg_f(0x0384);
+    r->depth_offset_bias = reg_f(0x0388);
     r->color_mask        = s_gpu.color_mask;
     r->cull_enable       = s_reg[0x0308 / 4];        /* SET_CULL_FACE_ENABLE */
     r->cull_face         = s_reg[0x039C / 4];        /* SET_CULL_FACE */
@@ -3750,7 +3832,7 @@ static int xf_try_flat_draw(void)
                 !t->width || !t->height || t->width > 2048 || t->height > 2048 ||
                 (cube && !tex_size_from_format(t->color)) ||
                 (t->color == 0x0B && (!t->palette || !guest_span_ok(t->palette, 1024))) ||
-                (t->border_color && (t->addr_u == 4 || t->addr_v == 4))) {
+                (cube && t->border_color && (t->addr_u == 4 || t->addr_v == 4))) {
                 if (cube && cubes > 1)
                     s_flat_batches.comb_multi_cube++;
                 else if (!t->width || !t->height || t->width > 2048 || t->height > 2048)
@@ -3763,6 +3845,13 @@ static int xf_try_flat_draw(void)
                     s_flat_batches.comb_border++;
                 generic = 0;
                 break;
+            }
+            if (!cube && t->border_color && (t->addr_u == 4 || t->addr_v == 4)) {
+                if (t->addr_u == 4)
+                    program.border_mask |= (uint8_t)(1u << (stage * 2u));
+                if (t->addr_v == 4)
+                    program.border_mask |= (uint8_t)(1u << (stage * 2u + 1u));
+                nv2a_rc_unpack(t->border, program.border_color[stage]);
             }
             textures[stage] = (Nv2aAccelTexture){
                 .texture = {
@@ -4549,9 +4638,16 @@ static int try_gpu_vsh_draw(void)
                     !t->width || !t->height || t->width > 2048 || t->height > 2048 ||
                     (cube && !tex_size_from_format(t->color)) ||
                     (t->color == 0x0B && (!t->palette || !guest_span_ok(t->palette, 1024))) ||
-                    (t->border_color && (t->addr_u == 4 || t->addr_v == 4))) {
+                    (cube && t->border_color && (t->addr_u == 4 || t->addr_v == 4))) {
                     generic = 0;
                     break;
+                }
+                if (!cube && t->border_color && (t->addr_u == 4 || t->addr_v == 4)) {
+                    if (t->addr_u == 4)
+                        program.border_mask |= (uint8_t)(1u << (stage * 2u));
+                    if (t->addr_v == 4)
+                        program.border_mask |= (uint8_t)(1u << (stage * 2u + 1u));
+                    nv2a_rc_unpack(t->border, program.border_color[stage]);
                 }
                 textures[stage] = (Nv2aAccelTexture){
                     .texture = {
@@ -4608,6 +4704,45 @@ static int try_gpu_vsh_draw(void)
     current_render_state(&state);
     state.depth_write = changes_depth;
     state.combiner = generic ? &program : NULL;
+    /* Capture the depth mode at draws, not just the last pushbuffer method:
+     * 2D screens and 3D geometry may configure CONTROL0 differently. */
+    static int depth_trace = -1;
+    if (depth_trace < 0)
+        depth_trace = getenv("RECOMP_NV2A_DEPTH_TRACE") != NULL;
+    if (depth_trace && (s_gpu.depth_test || stencil_test)) {
+        static uint32_t seen_depth[64][5];
+        static unsigned seen_depth_count;
+        static uint32_t last_depth_report;
+        const uint32_t key[] = {s_reg[0x0290 / 4], s_gpu.depth_test,
+                                s_gpu.depth_func, changes_depth, stencil_test};
+        unsigned i = 0;
+        while (i < seen_depth_count && memcmp(seen_depth[i], key, sizeof key))
+            i++;
+        int unseen = i == seen_depth_count && seen_depth_count < 64;
+        if (unseen)
+            memcpy(seen_depth[seen_depth_count++], key, sizeof key);
+        if (unseen || s_gpu.draws - last_depth_report >= 250000u) {
+            last_depth_report = s_gpu.draws;
+            fprintf(stderr, "[DEPTHMODE] control0=%08x perspective=%u zformat=%u "
+                            "test=%u func=%03x write=%u stencil=%u draw=%u\n",
+                    key[0], !!(key[0] & (1u << 16)), !!(key[0] & (1u << 12)),
+                    key[1], key[2], key[3], key[4], s_gpu.draws);
+            fprintf(stderr, "[DEPTHMODE] surface=%08x zcontrol=%08x range=%g,%g "
+                            "offset_fill=%u factor=%g bias=%g draw=%u\n",
+                    s_reg[0x0208 / 4], s_reg[0x1D78 / 4],
+                    state.depth_min, state.depth_max, s_reg[0x0338 / 4],
+                    reg_f(0x0384), reg_f(0x0388), s_gpu.draws);
+            /* Sample the same guest vertex interpreter already used by the
+             * software path. Programs writing constants are excluded: a
+             * diagnostic sample must not change guest state. */
+            Nv2aVshProgramInfo info;
+            Nv2aVshOutput vertex;
+            if (!s_gpu.inline_active && nv2a_vsh_get_program(&info) &&
+                !info.writes_const && transform_vertex(s_gpu.idx[0], &vertex))
+                fprintf(stderr, "[DEPTHMODE] vertex z=%g w=%g draw=%u\n",
+                        vertex.pos[2], vertex.pos[3], s_gpu.draws);
+        }
+    }
     /* Correlate filter masks with the texture modes used by this draw. */
     static int signed_trace = -1;
     if (signed_trace < 0)
@@ -5033,6 +5168,14 @@ static void frame_trace_flip(void)
         return;
     }
     if (s_ftrace == 2) {
+        static int minimum_draws = -1;
+        if (minimum_draws < 0) {
+            const char *value = getenv("RECOMP_FRAME_TRACE_MIN_DRAWS");
+            minimum_draws = value ? atoi(value) : 0;
+            if (minimum_draws < 0) minimum_draws = 0;
+        }
+        if (s_frame_trace_draws < (unsigned)minimum_draws)
+            return;
         s_ftrace = 3;
         fprintf(stderr, "[FTRACE] end of frame\n");
         return;
@@ -5043,6 +5186,7 @@ static void frame_trace_flip(void)
             return;
         fclose(f);
         s_ftrace = 2;
+        s_frame_trace_draws = 0;
         fprintf(stderr, "[FTRACE] frame begins (flip %u)\n", s_gpu.flips);
     }
 }
@@ -5085,6 +5229,25 @@ static void draw_primitive(void)
         uint64_t p0 = s_gpu.pixels;
         raster_batch();
         if (s_ftrace == 2) {
+            static int dump_step = -1;
+            if (dump_step < 0) {
+                const char *step = getenv("RECOMP_FRAME_TRACE_DUMP_STEP");
+                dump_step = step ? atoi(step) : 0;
+                if (dump_step < 0) dump_step = 0;
+            }
+            s_frame_trace_draws++;
+            if (dump_step && s_frame_trace_draws % (unsigned)dump_step == 0 &&
+                s_gpu.drawn_w >= 600 && s_gpu.drawn_h >= 400) {
+                /* Diagnostic readbacks perturb timing; never use this run for
+                 * performance measurement. The screenshot is a checkpoint,
+                 * not a claim that the current draw targeted this surface. */
+                sync_accel_range(0, 0, NV2A_SYNC_COLOR, NV2A_FLUSH_SCANOUT);
+                int seq = s_surface_dump_seq;
+                dump_surface_bmp();
+                fprintf(stderr, "[FTRACE] checkpoint frame_draw=%u surface=%08X "
+                                "current=%08X dump=%05d\n", s_frame_trace_draws,
+                        s_gpu.drawn_offset, s_gpu.color_offset, seq);
+            }
             fprintf(stderr, "[FTRACE] %s prim %u n %u surf %08X %ux%u+%u+%u"
                     " pitch %u | tex %s %08X %ux%u fmt %02X | blend %u %X/%X"
                     " eq %X | z test %u func %X mask %u | tris %u px %llu\n",
@@ -5519,6 +5682,7 @@ static uint32_t s_walk_vbl;
 
 void nv2a_pb_exec_walk_begin(void)
 {
+    nv2a_pb_drain_contig_frees();
     s_walk_vbl = xbox_VblankCount();
 }
 
@@ -5683,6 +5847,79 @@ int nv2a_pb_exec_constant_word(uint32_t method, uint32_t param)
     return 1;
 }
 
+int nv2a_pb_exec_constants_bulk(uint32_t method, int noninc,
+                                const uint32_t *words, uint32_t count)
+{
+    static int on = -1;
+
+    if (on < 0) {
+        const char *e = getenv("RECOMP_PB_CONST_FAST");
+        on = !(e && e[0] == '0');
+    }
+    if (!on || !count || !s_exec_inited)
+        return 0;
+    if (noninc) {
+        if (method < 0x0B80u || method >= 0x0C00u)
+            return 0;
+        s_reg[(method & 0x1FFCu) / 4] = words[count - 1];
+    } else {
+        if (method < 0x0B80u || method + count * 4u > 0x0C00u)
+            return 0;
+        memcpy(&s_reg[(method & 0x1FFCu) / 4], words, (size_t)count * 4u);
+    }
+    nv2a_vsh_constant_words(words, count);
+    return 1;
+}
+
+int nv2a_pb_exec_array_elem16_bulk(const uint32_t *words, uint32_t count)
+{
+    if (!count || !s_exec_inited || s_ftrace == 2)
+        return 0;
+    s_reg[NV097_ARRAY_ELEMENT16 / 4] = words[count - 1];
+    if (s_gpu.prim && s_gpu.idx_count < NV_MAX_INDICES) {
+        uint32_t cur = s_gpu.idx_count;
+        uint32_t cap = (NV_MAX_INDICES - cur) >> 1;
+        uint32_t n = count < cap ? count : cap;
+        uint32_t *dst = &s_gpu.idx[cur];
+        uint32_t i;
+        for (i = 0; i < n; i++) {
+            uint32_t w = words[i];
+            dst[i * 2u]      = w & 0xFFFFu;
+            dst[i * 2u + 1u] = w >> 16;
+        }
+        s_gpu.idx_count = cur + n * 2u;
+    }
+    return 1;
+}
+
+int nv2a_pb_exec_array_elem32_bulk(const uint32_t *words, uint32_t count)
+{
+    if (!count || !s_exec_inited || s_ftrace == 2)
+        return 0;
+    s_reg[0x1808 / 4] = words[count - 1];
+    if (s_gpu.prim && s_gpu.idx_count < NV_MAX_INDICES) {
+        uint32_t avail = NV_MAX_INDICES - s_gpu.idx_count;
+        uint32_t n = count < avail ? count : avail;
+        memcpy(&s_gpu.idx[s_gpu.idx_count], words, (size_t)n * 4u);
+        s_gpu.idx_count += n;
+    }
+    return 1;
+}
+
+int nv2a_pb_exec_inline_bulk(const uint32_t *words, uint32_t count)
+{
+    if (!count || !s_exec_inited || s_ftrace == 2)
+        return 0;
+    s_reg[NV097_INLINE_ARRAY / 4] = words[count - 1];
+    if (s_gpu.prim && s_gpu.inline_count < NV_MAX_INLINE) {
+        uint32_t avail = NV_MAX_INLINE - s_gpu.inline_count;
+        uint32_t n = count < avail ? count : avail;
+        memcpy(&s_gpu.inline_buf[s_gpu.inline_count], words, (size_t)n * 4u);
+        s_gpu.inline_count += n;
+    }
+    return 1;
+}
+
 /* This title swaps the visible buffer by writing PCRTC_START. NV097_FLIP_STALL
  * stays at the clear. The ack thread calls this when the register changes.
  * The address is a physical framebuffer offset; dma_resolve is the same map
@@ -5773,20 +6010,27 @@ void nv2a_pb_present_pcrtc(uint32_t start)
 {
     static uint32_t draws_at;
     static int logs;
-    uint32_t va, pitch, delta;
+    uint32_t va, pitch, h, delta;
     uint64_t begin;
 
     if (!start || start >= XBOX_CONTIG_SIZE)
         return;
     frame_trace_flip();
     nv2a_pb_bump_write_epoch();
-    sync_accel_range(0, 0, NV2A_SYNC_COLOR, NV2A_FLUSH_SCANOUT);
     va = dma_resolve(start);
     pitch = s_gpu.pitch;
     if (!pitch)
         xbox_GetDisplayFramebuffer(&pitch);
-    if (!pitch)
+    if (!pitch) {
+        sync_accel_range(0, 0, NV2A_SYNC_COLOR, NV2A_FLUSH_SCANOUT);
         return;
+    }
+    h = (s_gpu.drawn_pitch == pitch && s_gpu.drawn_h >= 240 && s_gpu.drawn_h <= 1080)
+            ? s_gpu.drawn_h
+            : 480u;
+    /* Only flush the presented scanout surface so auxiliary render targets
+     * (e.g. bloom/blur buffers) stay GPU-resident without extra readbacks. */
+    sync_accel_range(va, (uint64_t)pitch * h, NV2A_SYNC_COLOR, NV2A_FLUSH_SCANOUT);
     delta = s_gpu.draws - draws_at;
     if (delta) {
         s_pcrtc_flips++;
@@ -5797,9 +6041,7 @@ void nv2a_pb_present_pcrtc(uint32_t start)
         static int trace_scanout = -1;
         if (trace_scanout < 0)
             trace_scanout = getenv("RECOMP_NV2A_SCANOUT_TRACE") != NULL;
-        note_presented_content(va, pitch,
-                           (s_gpu.drawn_pitch == pitch && s_gpu.drawn_h >= 240 &&
-                            s_gpu.drawn_h <= 1080) ? s_gpu.drawn_h : 480u);
+        note_presented_content(va, pitch, h);
     if (logs < 6 || trace_scanout) {
             if (logs < 6)
                 logs++;

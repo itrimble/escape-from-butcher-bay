@@ -170,21 +170,36 @@ int main(void)
     CHECK(s_be.rs.stencil_fail == 0x1E00 && s_be.rs.stencil_zfail == 0x1E00
        && s_be.rs.stencil_zpass == 0x1E00);
     CHECK(s_be.rs.stencil_enable == 0);
+    CHECK(s_be.rs.depth_perspective == 0);
 
     /* The viewport offset (c[59]) is added after the divide, then scaled. */
     mf(0x0A20, 10.0f);
+    m(0x0290, 1u << 16);                            /* perspective depth */
+    m(0x0208, 0x2028);                               /* 24-bit zeta */
+    m(0x1D78, 0x10);                                 /* clamp depth */
+    m(0x0338, 1);                                    /* polygon offset */
+    mf(0x0384, 1.5f); mf(0x0388, 2.0f);
     m(0x17FC, 5); m(0x1810, 2u << 24); m(0x17FC, 0);
     CHECK(s_be.draws == 2);
+    CHECK(s_be.rs.depth_perspective == 1);
+    CHECK(s_be.rs.depth_float == 0 && s_be.rs.depth_zeta_format == 2);
+    CHECK(s_be.rs.depth_clip_cull == 0 && s_be.rs.depth_offset_fill == 1);
+    CHECK(near_(s_be.rs.depth_offset_factor, 1.5f) && near_(s_be.rs.depth_offset_bias, 2.0f));
     CHECK(near_(s_be.v[0].x, 20.0f));                 /* (0 + 10) * 2 */
     mf(0x0A20, 0.0f);
 
     /* Stencil state written by the title arrives as written. */
+    m(0x0290, 0);                                     /* linear depth */
+    m(0x0338, 0);
+    m(0x1D78, 0);
     m(0x032C, 1);                                     /* SET_STENCIL_TEST_ENABLE */
     m(0x0364, 0x206);                                 /* FUNC: GL_GEQUAL */
     m(0x0368, 5);                                     /* FUNC_REF */
     m(0x0378, 0x1E02);                                /* OP_ZPASS: GL_INCR */
     m(0x17FC, 5); m(0x1810, 2u << 24); m(0x17FC, 0);
     CHECK(s_be.rs.stencil_enable == 1 && s_be.rs.stencil_func == 0x206);
+    CHECK(s_be.rs.depth_perspective == 0);
+    CHECK(s_be.rs.depth_clip_cull == 1 && s_be.rs.depth_offset_fill == 0);
     CHECK(s_be.rs.stencil_ref == 5 && s_be.rs.stencil_zpass == 0x1E02);
 
     /* Lighting. The triangle's normal is +z and the model-view matrix is the

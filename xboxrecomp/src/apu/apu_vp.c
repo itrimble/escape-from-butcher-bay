@@ -1165,6 +1165,7 @@ static int voice_get_samples(MCPXAPUState *d, uint32_t v, float samples[][2],
         seg_spb = (segment_length >> 18) & 0x1f;
         seg_s = (segment_length >> 23) & 1;
         container_size_index = seg_cs;
+        container_size = container_sizes[container_size_index];
         if (seg_cs == NV_PAVS_VOICE_CFG_FMT_CONTAINER_SIZE_ADPCM) {
             sample_size = NV_PAVS_VOICE_CFG_FMT_SAMPLE_SIZE_S24;
         }

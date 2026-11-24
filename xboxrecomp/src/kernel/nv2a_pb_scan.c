@@ -44,6 +44,11 @@ static uint32_t s_tot_calls;
  * the executor writes to guest memory. */
 extern void nv2a_pb_exec_method(uint32_t subch, uint32_t method, uint32_t param);
 extern int nv2a_pb_exec_constant_word(uint32_t method, uint32_t param);
+extern int nv2a_pb_exec_constants_bulk(uint32_t method, int noninc,
+                                       const uint32_t *words, uint32_t count);
+extern int nv2a_pb_exec_array_elem16_bulk(const uint32_t *words, uint32_t count);
+extern int nv2a_pb_exec_array_elem32_bulk(const uint32_t *words, uint32_t count);
+extern int nv2a_pb_exec_inline_bulk(const uint32_t *words, uint32_t count);
 extern void nv2a_pb_exec_report(void);
 
 /* One word to the executor. SET_TRANSFORM_CONSTANT words, the bulk of a
@@ -305,7 +310,8 @@ static void pb_consume(const uint8_t *mem, uint32_t put, uint32_t *words)
         uint32_t m = s_pend_noninc ? s_pend_method : s_pend_method + s_pend_i * 4;
         uint32_t param = *(const uint32_t *)(mem + (0x80000000u | s_get));
 
-        note(s_pend_subch, m);
+        if (s_scan_enabled)
+            note(s_pend_subch, m);
         /* Same walk, two consumers: the survey counts, the executor
          * acts. Keeping them on one decode means they can never
          * disagree about what the stream said. */
@@ -495,6 +501,115 @@ static struct {
     uint32_t next_va, remaining, method, subch, step;
 } s_segment_packet;
 
+/* Mirror of XDK's subchannel 2/3 NV09F 1x1 SRCCOPY state so nv2a_pb_scan_wrap
+ * can predict pending indirect-pushbuffer return-jump patches without mutating
+ * guest RAM or executing commands during its read-only probe. */
+typedef struct {
+    uint32_t image, surface, operation, format, pitch;
+    uint32_t source, destination, point_in, point_out;
+} PbBlitState;
+static PbBlitState s_pb_blit;
+
+enum { PB_WRAP_PATCH_SLOTS = 8192 }; /* power of 2; holds up to 4096 distinct dsts */
+typedef struct {
+    uint32_t dst, val, gen;
+} PbPatchSlot;
+static PbPatchSlot s_wrap_patches[PB_WRAP_PATCH_SLOTS];
+static uint32_t s_wrap_patch_gen;
+
+static uint32_t pb_patch_hash(uint32_t phys)
+{
+    return ((phys >> 2) * 2654435761u) & (PB_WRAP_PATCH_SLOTS - 1u);
+}
+
+static uint32_t pb_patch_read(const uint8_t *mem, uint32_t phys,
+                              uint32_t gen, unsigned npatches)
+{
+    if (npatches) {
+        uint32_t slot = pb_patch_hash(phys);
+        for (unsigned probe = 0; probe < PB_WRAP_PATCH_SLOTS; probe++) {
+            const PbPatchSlot *s = &s_wrap_patches[slot];
+            if (s->gen != gen)
+                break;
+            if (s->dst == phys)
+                return s->val;
+            slot = (slot + 1u) & (PB_WRAP_PATCH_SLOTS - 1u);
+        }
+    }
+    return *(const uint32_t *)(mem + (0x80000000u | phys));
+}
+
+static void pb_patch_write(uint32_t dst, uint32_t val,
+                           uint32_t gen, unsigned *npatches)
+{
+    uint32_t slot = pb_patch_hash(dst);
+    for (unsigned probe = 0; probe < PB_WRAP_PATCH_SLOTS; probe++) {
+        PbPatchSlot *s = &s_wrap_patches[slot];
+        if (s->gen != gen) {
+            if (*npatches < PB_WRAP_PATCH_SLOTS / 2u) {
+                s->dst = dst;
+                s->val = val;
+                s->gen = gen;
+                (*npatches)++;
+            }
+            return;
+        }
+        if (s->dst == dst) {
+            s->val = val;
+            return;
+        }
+        slot = (slot + 1u) & (PB_WRAP_PATCH_SLOTS - 1u);
+    }
+}
+
+static void pb_blit_track(PbBlitState *b, uint32_t subch, uint32_t method,
+                          uint32_t param, const uint8_t *mem,
+                          uint32_t patch_gen, unsigned *npatches)
+{
+    if (subch != 2 && subch != 3)
+        return;
+    if (method == 0) {
+        if (subch == 2)
+            b->image = param;
+        else
+            b->surface = param;
+        return;
+    }
+    if (subch == 3 && b->surface == 0x11) {
+        switch (method) {
+        case 0x0300: b->format = param; break;
+        case 0x0304: b->pitch = param; break;
+        case 0x0308: b->source = param; break;
+        case 0x030C: b->destination = param; break;
+        default: break;
+        }
+        return;
+    }
+    if (subch != 2 || b->image != 0x10 || b->surface != 0x11)
+        return;
+    switch (method) {
+    case 0x02FC: b->operation = param; return;
+    case 0x0300: b->point_in = param; return;
+    case 0x0304: b->point_out = param; return;
+    case 0x0308:
+        if (param != 0x00010001u || b->operation != 3 || b->format != 0xA || !b->pitch)
+            return;
+        break;
+    default:
+        return;
+    }
+    if (!mem || !npatches)
+        return;
+    uint64_t src = (uint64_t)b->source + (uint64_t)(b->point_in >> 16) * (b->pitch & 0xFFFFu)
+                 + (uint64_t)(b->point_in & 0xFFFFu) * 4u;
+    uint64_t dst = (uint64_t)b->destination + (uint64_t)(b->point_out >> 16) * (b->pitch >> 16)
+                 + (uint64_t)(b->point_out & 0xFFFFu) * 4u;
+    if (src > PB_RAM_BYTES - 4 || dst > PB_RAM_BYTES - 4 || ((src | dst) & 3u))
+        return;
+    uint32_t val = pb_patch_read(mem, (uint32_t)src, patch_gen, *npatches);
+    pb_patch_write((uint32_t)dst, val, patch_gen, npatches);
+}
+
 static unsigned s_segment_trace_count;
 static struct { uint32_t address, word, end; } s_segment_trace[16];
 
@@ -607,10 +722,14 @@ static uint32_t pb_walk_segment(uint32_t va, uint32_t end_va, int in_call,
         if (s_segment_packet.next_va != va)
             s_segment_packet.remaining = 0;
         while (s_segment_packet.remaining && va < end_va) {
-            note(s_segment_packet.subch, s_segment_packet.method);
+            uint32_t param = *(const uint32_t *)(mem + va);
+            if (s_segment_packet.subch == 2 || s_segment_packet.subch == 3)
+                pb_blit_track(&s_pb_blit, s_segment_packet.subch, s_segment_packet.method,
+                              param, NULL, 0, NULL);
+            if (s_scan_enabled)
+                note(s_segment_packet.subch, s_segment_packet.method);
             if (s_exec_enabled)
-                exec_word(s_segment_packet.subch, s_segment_packet.method,
-                          *(const uint32_t *)(mem + va));
+                exec_word(s_segment_packet.subch, s_segment_packet.method, param);
             s_segment_packet.method += s_segment_packet.step;
             s_segment_packet.remaining--;
             va += 4;
@@ -701,15 +820,44 @@ static uint32_t pb_walk_segment(uint32_t va, uint32_t end_va, int in_call,
             uint32_t method =  w & 0x1FFCu;
             int noninc = (w & 0xE0000000u) == 0x40000000u;
 
-            uint32_t i;
+            uint32_t i = 0;
             uint32_t limit = external ? 0x80000000u + PB_RAM_BYTES : end_va;
-            for (i = 0; i < count && va < limit; i++) {
-                uint32_t m = noninc ? method : method + i * 4;
-                note(subch, m);
-                if (s_exec_enabled)
-                    exec_word(subch, m, *(const uint32_t *)(mem + va));
-                va += 4;
-                words++;
+            uint32_t avail = va < limit ? ((limit - va) >> 2) : 0u;
+            uint32_t n = count < avail ? count : avail;
+            int bulk_done = 0;
+            if (!s_scan_enabled && s_exec_enabled && subch == 0 && n > 0 &&
+                __builtin_expect(g_nv2a_pb_method_cb == 0, 1)) {
+                const uint32_t *wptr = (const uint32_t *)(mem + va);
+                if (noninc) {
+                    if (method == 0x1800u)
+                        bulk_done = nv2a_pb_exec_array_elem16_bulk(wptr, n);
+                    else if (method == 0x1808u)
+                        bulk_done = nv2a_pb_exec_array_elem32_bulk(wptr, n);
+                    else if (method == 0x1818u)
+                        bulk_done = nv2a_pb_exec_inline_bulk(wptr, n);
+                    else if (method >= 0x0B80u && method < 0x0C00u)
+                        bulk_done = nv2a_pb_exec_constants_bulk(method, 1, wptr, n);
+                } else if (method >= 0x0B80u && method + n * 4u <= 0x0C00u) {
+                    bulk_done = nv2a_pb_exec_constants_bulk(method, 0, wptr, n);
+                }
+            }
+            if (bulk_done) {
+                va += n * 4u;
+                words += n;
+                i = n;
+            } else {
+                for (i = 0; i < n; i++) {
+                    uint32_t m = noninc ? method : method + i * 4;
+                    uint32_t param = *(const uint32_t *)(mem + va);
+                    if (subch == 2 || subch == 3)
+                        pb_blit_track(&s_pb_blit, subch, m, param, NULL, 0, NULL);
+                    if (s_scan_enabled)
+                        note(subch, m);
+                    if (s_exec_enabled)
+                        exec_word(subch, m, param);
+                    va += 4;
+                    words++;
+                }
             }
             if (!in_call && !external && i < count) {
                 s_segment_packet.next_va = va;
@@ -760,47 +908,159 @@ int nv2a_pb_restart_segment(uint32_t get, uint32_t put)
     return 1;
 }
 
-/* Resolve a backward PUT in segment mode from the jump the producer wrote.
- * Probe headers without executing anything. The caller can use its observed
- * bounds for a ring reset or any stream whose jump we cannot confirm. */
-int nv2a_pb_scan_wrap(uint32_t previous_put, uint32_t put)
+/* Probe an indirect pushbuffer jumped to from the ring; returns the exact
+ * ring return address in [min_ret, max_ret] if the indirect stream jumps back,
+ * or 0 otherwise. Reads through pending SRCCOPY patches without mutating RAM. */
+static uint32_t pb_indirect_return_target(uint32_t pos, uint32_t min_ret,
+                                          uint32_t max_ret, uint32_t stop_at,
+                                          uint32_t patch_gen, unsigned npatches,
+                                          int diag)
 {
     const uint8_t *mem = (const uint8_t *)xbox_GetMemoryOffset();
-    const uint32_t probe_limit = 0x10000u;
-    uint32_t pos = previous_put;
-    static unsigned logged;
+    uint32_t entry = pos, header = 0;
+    uint32_t examined, jumps_taken = 0;
+    static unsigned diag_logs;
 
-    if (!pb_walk_enabled() || put >= previous_put || previous_put >= PB_RAM_BYTES ||
-        ((previous_put | put) & 3u))
-        return 0;
-    if (s_segment_packet.next_va == (0x80000000u | previous_put))
-        pos += s_segment_packet.remaining * 4;
-
-    while (pos < PB_RAM_BYTES && pos - previous_put < probe_limit) {
-        uint32_t header = *(const uint32_t *)(mem + (0x80000000u | pos));
+    for (examined = 0; examined < 0x10000u; examined++) {
         uint32_t target;
 
+        if (pos >= PB_RAM_BYTES || pos == stop_at)
+            break;
+        header = pb_patch_read(mem, pos, patch_gen, npatches);
         if ((header & 3u) == 1u || (header & 0xE0000003u) == 0x20000000u) {
-            target = (header & 3u) == 1u ? header & 0xFFFFFFFCu
-                                         : header & 0x1FFFFFFCu;
-            if (target > put || put - target > 0x400000u)
-                return 0;
-            nv2a_pb_scan_segment(0x80000000u | previous_put, 0x80000000u | (pos + 4));
-            nv2a_pb_scan_segment(0x80000000u | target, 0x80000000u | put);
-            if (logged < 4) {
-                logged++;
-                fprintf(stderr, "[PB] wrap PUT %08X -> %08X, jump at %08X to %08X\n",
-                        previous_put, put, pos, target);
-            }
-            return 1;
+            target = (header & 3u) == 1u ? (header & 0xFFFFFFFCu)
+                                         : (header & 0x1FFFFFFCu);
+            if (target >= min_ret && target <= max_ret)
+                return target;
+            if (++jumps_taken > 32u)
+                break;
+            pos = target;
+            continue;
         }
         if ((header & 3u) == 2u) {
             pos += 4;
             continue;
         }
-        if ((header & 0xA0030003u) != 0)
-            return 0;
-        pos += 4 + (((header >> 18) & 0x7FFu) * 4);
+        if ((header & 0xA0030003u) == 0) {
+            pos += 4 + (((header >> 18) & 0x7FFu) * 4);
+            continue;
+        }
+        break;
     }
+    if (diag && diag_logs < 12) {
+        diag_logs++;
+        fprintf(stderr, "[PB-WRAP] ind_fail entry=%08X want=%08X..%08X stop=%08X hdr=%08X steps=%u patches=%u\n",
+                entry, min_ret, max_ret, pos, header, examined, npatches);
+    }
+    return 0;
+}
+
+/* Resolve a backward PUT in segment mode from the jump the producer wrote.
+ * Probe headers without executing anything, tracking pending 2D SRCCOPY
+ * patches so indirect pushbuffer jumps return cleanly to the tail until the
+ * ring-wrap jump back to <= put is found. The caller falls back to observed
+ * bounds only for a ring reset or a stream whose jump cannot be confirmed. */
+int nv2a_pb_scan_wrap(uint32_t previous_put, uint32_t put)
+{
+    const uint8_t *mem = (const uint8_t *)xbox_GetMemoryOffset();
+    const uint32_t probe_limit = 0x400000u;
+    uint32_t pos = previous_put;
+    PbBlitState probe_blit = s_pb_blit;
+    unsigned npatches = 0;
+    uint32_t patch_gen;
+    static unsigned logged;
+    static int diag = -1;
+    if (diag < 0)
+        diag = getenv("RECOMP_PB_WRAP_DIAG") != NULL;
+
+    if (!pb_walk_enabled() || put >= previous_put || previous_put >= PB_RAM_BYTES ||
+        ((previous_put | put) & 3u))
+        return 0;
+    patch_gen = ++s_wrap_patch_gen;
+    if (!patch_gen) {
+        memset(s_wrap_patches, 0, sizeof s_wrap_patches);
+        patch_gen = ++s_wrap_patch_gen;
+    }
+    if (s_segment_packet.next_va == (0x80000000u | previous_put) &&
+        s_segment_packet.remaining) {
+        if (s_segment_packet.subch == 2 || s_segment_packet.subch == 3) {
+            uint32_t m = s_segment_packet.method;
+            for (uint32_t i = 0; i < s_segment_packet.remaining && pos + i * 4u < PB_RAM_BYTES; i++) {
+                uint32_t p = pb_patch_read(mem, pos + i * 4u, patch_gen, npatches);
+                pb_blit_track(&probe_blit, s_segment_packet.subch, m, p,
+                              mem, patch_gen, &npatches);
+                m += s_segment_packet.step;
+            }
+        }
+        pos += s_segment_packet.remaining * 4;
+    }
+
+    while (pos < PB_RAM_BYTES && pos - previous_put < probe_limit) {
+        uint32_t header = pb_patch_read(mem, pos, patch_gen, npatches);
+        uint32_t target, ret;
+
+        if ((header & 3u) == 1u || (header & 0xE0000003u) == 0x20000000u) {
+            target = (header & 3u) == 1u ? header & 0xFFFFFFFCu
+                                         : header & 0x1FFFFFFCu;
+            if (target >= PB_RAM_BYTES)
+                return 0;
+            /* Indirect pushbuffer (e.g. Riddick pre-built mesh/state buffer):
+             * if it returns to the open tail right after this jump, advance
+             * past it and continue searching for the ring-wrap jump. */
+            int is_wrap_candidate = (target <= put && put - target <= 0x400000u);
+            ret = pb_indirect_return_target(target, pos + 4, pos + 64, put,
+                                            patch_gen, npatches,
+                                            diag && !is_wrap_candidate);
+            if (ret) {
+                pos = ret;
+                continue;
+            }
+            if (is_wrap_candidate) {
+                nv2a_pb_scan_segment(0x80000000u | previous_put, 0x80000000u | (pos + 4));
+                nv2a_pb_scan_segment(0x80000000u | target, 0x80000000u | put);
+                if (diag || logged < 4) {
+                    logged++;
+                    fprintf(stderr, "[PB] wrap PUT %08X -> %08X, jump at %08X to %08X\n",
+                            previous_put, put, pos, target);
+                }
+                return 1;
+            }
+            if (target > pos && target - previous_put < probe_limit) {
+                pos = target;
+                continue;
+            }
+            if (diag)
+                fprintf(stderr, "[PB-WRAP] FAIL jump_range prev=%08X put=%08X pos=%08X hdr=%08X target=%08X\n",
+                        previous_put, put, pos, header, target);
+            return 0;
+        }
+        if ((header & 3u) == 2u) {
+            pos += 4;
+            continue;
+        }
+        if ((header & 0xA0030003u) != 0) {
+            if (diag)
+                fprintf(stderr, "[PB-WRAP] FAIL bad_hdr prev=%08X put=%08X pos=%08X hdr=%08X\n",
+                        previous_put, put, pos, header);
+            return 0;
+        }
+        {
+            uint32_t count = (header >> 18) & 0x7FFu;
+            uint32_t subch = (header >> 13) & 7u;
+            if ((subch == 2 || subch == 3) && count > 0) {
+                uint32_t method = header & 0x1FFCu;
+                int noninc = (header & 0xE0000000u) == 0x40000000u;
+                for (uint32_t i = 0; i < count && pos + 4u + i * 4u < PB_RAM_BYTES; i++) {
+                    uint32_t m = noninc ? method : method + i * 4u;
+                    uint32_t p = pb_patch_read(mem, pos + 4u + i * 4u, patch_gen, npatches);
+                    pb_blit_track(&probe_blit, subch, m, p, mem, patch_gen, &npatches);
+                }
+            }
+            pos += 4u + count * 4u;
+        }
+    }
+    if (diag)
+        fprintf(stderr, "[PB-WRAP] FAIL limit prev=%08X put=%08X pos=%08X\n",
+                previous_put, put, pos);
     return 0;
 }

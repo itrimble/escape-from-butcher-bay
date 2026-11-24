@@ -360,6 +360,14 @@ int guest_vmem_committed(uint32_t address, uint32_t bytes)
     return committed;
 }
 
+int guest_vmem_page_committed(uint32_t address)
+{
+    guest_page_t *pages = s_pages;
+    if (!pages || address < s_lo || address >= s_top)
+        return 0;
+    return pages[(address - s_lo) / VMEM_PAGE].state == MEM_COMMIT_FLAG;
+}
+
 /* A region nothing can be allocated in, reported as reserved. */
 static void reserved_region(uint32_t info[7], uint32_t lo, uint32_t hi)
 {

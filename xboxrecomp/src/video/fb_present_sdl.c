@@ -38,6 +38,9 @@
 #if !defined(_WIN32)
 
 #include <SDL.h>
+#if defined(__APPLE__)
+#include <SDL_metal.h>
+#endif
 #include <pthread.h>
 #include "host_window.h"
 #include <sched.h>
@@ -88,6 +91,31 @@ static volatile uint32_t s_fb_va, s_fb_pitch; /* AvSetDisplayMode surface */
 /* Counted at the flip, read once a second for the title bar. */
 static uint64_t s_flips;
 static uint32_t s_frame_draws;
+
+/* Optional direct CAMetalLayer presentation hook (macOS Metal NV2A backend). */
+static XboxMetalPresentHook s_metal_hook;
+static volatile int s_metal_active;
+
+void xbox_HostWindowRegisterMetalHook(const XboxMetalPresentHook *hook)
+{
+    if (hook)
+        s_metal_hook = *hook;
+    else
+        memset(&s_metal_hook, 0, sizeof s_metal_hook);
+}
+
+void xbox_HostWindowWakeMetalPresent(void)
+{
+    if (!__atomic_load_n(&s_running, __ATOMIC_ACQUIRE))
+        return;
+    if (!__atomic_exchange_n(&s_wake_pending, 1, __ATOMIC_ACQ_REL)) {
+        SDL_Event ev;
+        memset(&ev, 0, sizeof ev);
+        ev.type = s_frame_event;
+        if (SDL_PushEvent(&ev) <= 0)
+            __atomic_store_n(&s_wake_pending, 0, __ATOMIC_RELEASE);
+    }
+}
 
 static uint64_t now_ms(void)
 {
@@ -163,6 +191,9 @@ static void present_copy(uint32_t fb_va, uint32_t pitch)
 /* Called by the pushbuffer executor when the title flips. */
 void xbox_FramebufferWindowPresent(uint32_t fb_va, uint32_t pitch)
 {
+    /* When direct Metal GPU presentation is active, skip the CPU guest-RAM copy. */
+    if (__atomic_load_n(&s_metal_active, __ATOMIC_ACQUIRE))
+        return;
     /* Dekker-style handshake with the close path: each side stores its own
      * flag and then loads the other's, all seq_cst, so either the window sees
      * this present in flight or this present sees the window closing. */
@@ -328,6 +359,7 @@ int xbox_HostWindowMain(int (*guest_main)(void))
     uint32_t tex_bpp = 0;
     uint64_t shown_seq = 0, t_title = 0, flips_title = 0;
     uint64_t presented = 0, presented_title = 0;
+    uint64_t fresh = 0, fresh_title = 0, presented_seq = 0;
     const char *e;
     const char *capture = getenv("RECOMP_SDL_FRAME_CAPTURE");
     uint64_t next_capture = 0;
@@ -371,38 +403,85 @@ int xbox_HostWindowMain(int (*guest_main)(void))
     if (!have_settings && hw.mode == 0 && scale >= 1 && scale <= 8) {
         hw.w = (int)FB_W * scale;
         hw.h = (int)FB_H * scale;
+    } else if (!have_settings && hw.mode == 0 && env_on("RECOMP_WIDESCREEN")) {
+        hw.w = 1280;
+        hw.h = 720;
     }
     host_window_flags(&hw, &window_flags, &win_w, &win_h);
 
+    int use_metal_layer = 0;
+#if defined(__APPLE__)
+    SDL_MetalView metal_view = NULL;
+    if (s_metal_hook.attach_layer && !(capture && *capture)) {
+        window_flags |= SDL_WINDOW_METAL;
+        use_metal_layer = 1;
+    }
+#endif
+
     win = SDL_CreateWindow(s_title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                            win_w, win_h, window_flags);
-    ren = win ? SDL_CreateRenderer(win, -1,
-                                   vsync ? SDL_RENDERER_PRESENTVSYNC : 0)
-              : NULL;
-    if (!ren) {
-        fprintf(stderr, "  [FBWIN] SDL window/renderer failed (%s); running headless\n",
-                SDL_GetError());
-        if (win)
-            SDL_DestroyWindow(win);
-        SDL_QuitSubSystem(FBWIN_SDL_SUBSYSTEMS);
-        return guest_main();
-    }
-    SDL_RenderSetLogicalSize(ren, (int)FB_W, (int)FB_H);
-    {
-        SDL_RendererInfo ri;
-        if (SDL_GetRendererInfo(ren, &ri) == 0)
-            fprintf(stderr, "  [FBWIN] framebuffer window open (%ux%u guest, SDL %s renderer,"
+    ren = NULL;
+#if defined(__APPLE__)
+    if (win && use_metal_layer) {
+        metal_view = SDL_Metal_CreateView(win);
+        void *ca_layer = metal_view ? SDL_Metal_GetLayer(metal_view) : NULL;
+        int draw_w = 0, draw_h = 0, pt_w = 0, pt_h = 0;
+        SDL_Metal_GetDrawableSize(win, &draw_w, &draw_h);
+        SDL_GetWindowSize(win, &pt_w, &pt_h);
+        float backing_scale = (pt_w > 0) ? ((float)draw_w / (float)pt_w) : 2.0f;
+        if (ca_layer && s_metal_hook.attach_layer(ca_layer, draw_w, draw_h, backing_scale, vsync)) {
+            __atomic_store_n(&s_metal_active, 1, __ATOMIC_RELEASE);
+            fprintf(stderr, "  [FBWIN] direct CAMetalLayer window open (%dx%d drawable,"
                     " vsync %s); guest runs on a pthread\n",
-                    FB_W, FB_H, ri.name, vsync ? "on" : "off");
-        host_window_note(&hw);
-        if (hw.mode == 1)
-            host_window_pin_borderless();
+                    draw_w, draw_h, vsync ? "on" : "off");
+            host_window_note(&hw);
+            if (hw.mode == 1)
+                host_window_pin_borderless();
+        } else {
+            if (metal_view) {
+                SDL_Metal_DestroyView(metal_view);
+                metal_view = NULL;
+            }
+            use_metal_layer = 0;
+        }
+    }
+#endif
+    if (!use_metal_layer) {
+        ren = win ? SDL_CreateRenderer(win, -1,
+                                       vsync ? SDL_RENDERER_PRESENTVSYNC : 0)
+                  : NULL;
+        if (!ren) {
+            fprintf(stderr, "  [FBWIN] SDL window/renderer failed (%s); running headless\n",
+                    SDL_GetError());
+            if (win)
+                SDL_DestroyWindow(win);
+            SDL_QuitSubSystem(FBWIN_SDL_SUBSYSTEMS);
+            return guest_main();
+        }
+        SDL_RenderSetLogicalSize(ren, (int)FB_W, (int)FB_H);
+        {
+            SDL_RendererInfo ri;
+            if (SDL_GetRendererInfo(ren, &ri) == 0)
+                fprintf(stderr, "  [FBWIN] framebuffer window open (%ux%u guest, SDL %s renderer,"
+                        " vsync %s); guest runs on a pthread\n",
+                        FB_W, FB_H, ri.name, vsync ? "on" : "off");
+            host_window_note(&hw);
+            if (hw.mode == 1)
+                host_window_pin_borderless();
+        }
     }
 
     s_guest_done_event = SDL_RegisterEvents(2);
     if (s_guest_done_event == (Uint32)-1) {
         fprintf(stderr, "  [FBWIN] SDL_RegisterEvents failed; running headless\n");
-        SDL_DestroyRenderer(ren);
+#if defined(__APPLE__)
+        if (use_metal_layer) {
+            __atomic_store_n(&s_metal_active, 0, __ATOMIC_RELEASE);
+            if (s_metal_hook.detach) s_metal_hook.detach();
+            if (metal_view) SDL_Metal_DestroyView(metal_view);
+        }
+#endif
+        if (ren) SDL_DestroyRenderer(ren);
         SDL_DestroyWindow(win);
         SDL_QuitSubSystem(FBWIN_SDL_SUBSYSTEMS);
         return guest_main();
@@ -420,7 +499,14 @@ int xbox_HostWindowMain(int (*guest_main)(void))
         fprintf(stderr, "  [FBWIN] cannot start the guest thread; running headless\n");
         __atomic_store_n(&s_running, 0, __ATOMIC_SEQ_CST);
         xbox_InputSetMainPump(0);
-        SDL_DestroyRenderer(ren);
+#if defined(__APPLE__)
+        if (use_metal_layer) {
+            __atomic_store_n(&s_metal_active, 0, __ATOMIC_RELEASE);
+            if (s_metal_hook.detach) s_metal_hook.detach();
+            if (metal_view) SDL_Metal_DestroyView(metal_view);
+        }
+#endif
+        if (ren) SDL_DestroyRenderer(ren);
         SDL_DestroyWindow(win);
         SDL_QuitSubSystem(FBWIN_SDL_SUBSYSTEMS);
         return guest_main();
@@ -436,7 +522,7 @@ int xbox_HostWindowMain(int (*guest_main)(void))
         /* Before the first flip, poll at the display rate: the window then
          * reads the display surface itself. After, the flip's event wakes
          * the loop. */
-        if (SDL_WaitEventTimeout(&ev, shown_seq ? 100 : 16)) {
+        if (SDL_WaitEventTimeout(&ev, (shown_seq || use_metal_layer) ? 16 : 16)) {
             do {
                 /* Keys for the pad stand-in, and the window events that
                  * release them; it only reads the event. */
@@ -448,14 +534,36 @@ int xbox_HostWindowMain(int (*guest_main)(void))
                     __atomic_store_n(&s_wake_pending, 0, __ATOMIC_RELEASE);
                 else if (ev.type == SDL_WINDOWEVENT
                          && (ev.window.event == SDL_WINDOWEVENT_EXPOSED
-                             || ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED))
+                             || ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED
+                             || ev.window.event == SDL_WINDOWEVENT_RESIZED)) {
                     dirty = 1;
+#if defined(__APPLE__)
+                    if (use_metal_layer && s_metal_hook.resize &&
+                        (ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
+                         ev.window.event == SDL_WINDOWEVENT_RESIZED)) {
+                        int dw = 0, dh = 0, pw = 0, ph = 0;
+                        SDL_Metal_GetDrawableSize(win, &dw, &dh);
+                        SDL_GetWindowSize(win, &pw, &ph);
+                        float sc = (pw > 0) ? ((float)dw / (float)pw) : 2.0f;
+                        s_metal_hook.resize(dw, dh, sc);
+                    }
+#endif
+                }
             } while (SDL_PollEvent(&ev));
         }
         xbox_InputMainThreadPoll();
         guest_done = __atomic_load_n(&s_guest_finished, __ATOMIC_ACQUIRE);
         if (quit || guest_done)
             break;
+
+        if (use_metal_layer) {
+            if (s_metal_hook.tick)
+                s_metal_hook.tick(dirty);
+            dirty = 0;
+            if (s_metal_hook.get_stats)
+                s_metal_hook.get_stats(&presented, &fresh);
+            goto update_title;
+        }
 
         pthread_mutex_lock(&s_lock);
         seq = s_ready_seq;
@@ -555,10 +663,18 @@ int xbox_HostWindowMain(int (*guest_main)(void))
                 }
             }
             SDL_RenderPresent(ren);
-            if (new_frame_uploaded)
+            if (new_frame_uploaded) {
                 presented++;
+                /* A window event can present the same published image again.
+                 * Count distinct published frames separately from presents. */
+                if (seq != presented_seq) {
+                    fresh++;
+                    presented_seq = seq;
+                }
+            }
         }
 
+update_title:
         now = now_ms();
         if (now - t_title >= 1000) {
             uint64_t f = __atomic_load_n(&s_flips, __ATOMIC_RELAXED);
@@ -569,17 +685,20 @@ int xbox_HostWindowMain(int (*guest_main)(void))
                 ? (double)(presented - presented_title) / span : 0.0;
             double guest_fps = span > 0.0
                 ? (double)(f - flips_title) / span : 0.0;
+            double fresh_fps = span > 0.0
+                ? (double)(fresh - fresh_title) / span : 0.0;
             char tb[192];
-            snprintf(tb, sizeof tb, "%s | present %.1f | guest flips %.1f | draws: %u",
-                     s_title, present_fps, guest_fps,
+            snprintf(tb, sizeof tb, "%s | present %.1f | fresh %.1f | guest flips %.1f | draws: %u",
+                     s_title, present_fps, fresh_fps, guest_fps,
                      (unsigned)__atomic_load_n(&s_frame_draws, __ATOMIC_RELAXED));
             SDL_SetWindowTitle(win, tb);
             if (log_fps && span > 0.0)
-                fprintf(stderr, "  [FBWIN] presented %.2f fps, guest %.2f fps\n",
-                        present_fps, guest_fps);
+                fprintf(stderr, "  [FBWIN] presented %.2f fps, guest %.2f fps, fresh %.2f fps\n",
+                        present_fps, guest_fps, fresh_fps);
             t_title = now;
             flips_title = f;
             presented_title = presented;
+            fresh_title = fresh;
         }
     }
 
@@ -604,7 +723,15 @@ int xbox_HostWindowMain(int (*guest_main)(void))
      * start calling SDL_GameControllerUpdate while SDL goes down. */
     if (tex)
         SDL_DestroyTexture(tex);
-    SDL_DestroyRenderer(ren);
+#if defined(__APPLE__)
+    if (use_metal_layer) {
+        __atomic_store_n(&s_metal_active, 0, __ATOMIC_RELEASE);
+        if (s_metal_hook.detach) s_metal_hook.detach();
+        if (metal_view) SDL_Metal_DestroyView(metal_view);
+    }
+#endif
+    if (ren)
+        SDL_DestroyRenderer(ren);
     SDL_DestroyWindow(win);
     if (!xbox_InputAnyOpen())
         SDL_Quit();

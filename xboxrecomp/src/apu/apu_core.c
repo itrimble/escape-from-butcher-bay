@@ -79,6 +79,7 @@ void mcpx_debug_end_frame(void) {}
  * the title meant. */
 extern uint32_t g_xbox_image_lo, g_xbox_image_hi;
 extern uint32_t xbox_ContiguousAllocatedBytes(void);
+extern int guest_vmem_page_committed(uint32_t address);
 extern size_t g_xbox_total_ram;
 extern size_t g_xbox_map_size;     /* host mapping; 0 means same as RAM */
 
@@ -91,7 +92,14 @@ static inline uint32_t apu_mapped_ram(void)
 
 uint8_t *mcpx_apu_phys(uint64_t addr)
 {
-    uint32_t a = (uint32_t)addr & 0x0FFFFFFFu;
+    uint32_t raw = (uint32_t)addr;
+    /* Extended VMA (RECOMP_EXT_VMA=1): sound banks and buffers allocated in
+     * guest virtual memory (e.g. 0x74xxxxxx..0x7Fxxxxxx) pass through
+     * MmGetPhysicalAddress unchanged. Resolving them before masking off the
+     * top nibble prevents folding them into low RAM (XBE code -> static). */
+    if (guest_vmem_page_committed(raw))
+        return g_apu_ram_ptr + raw;
+    uint32_t a = raw & 0x0FFFFFFFu;
     /* RAM above the window's 64 MB. On a 128 MB layout (a devkit) most of
      * the heap sits above 0x04000000, and so do the sound buffers a title
      * malloc()s and hands to DirectSound as plain pointers, which
@@ -141,7 +149,10 @@ uint8_t *mcpx_apu_phys(uint64_t addr)
  * resolution, not the decoder. */
 const char *mcpx_apu_phys_class(uint64_t addr)
 {
-    uint32_t a = (uint32_t)addr & 0x0FFFFFFFu;
+    uint32_t raw = (uint32_t)addr;
+    if (guest_vmem_page_committed(raw))
+        return "vmem";
+    uint32_t a = raw & 0x0FFFFFFFu;
     if (a >= (64u << 20))
         return a < apu_mapped_ram() ? "ram" : "wrap";
     if (xbox_PhysRamNamedAt(a))

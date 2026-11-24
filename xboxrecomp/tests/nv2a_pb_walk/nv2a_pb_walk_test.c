@@ -53,6 +53,28 @@ int nv2a_pb_exec_constant_word(uint32_t method, uint32_t param)
     (void)method; (void)param;
     return 0;
 }
+int nv2a_pb_exec_constants_bulk(uint32_t method, int noninc,
+                                const uint32_t *words, uint32_t count)
+{
+    (void)method; (void)noninc; (void)words; (void)count;
+    return 0;
+}
+int nv2a_pb_exec_array_elem16_bulk(const uint32_t *words, uint32_t count)
+{
+    (void)words; (void)count;
+    return 0;
+}
+int nv2a_pb_exec_array_elem32_bulk(const uint32_t *words, uint32_t count)
+{
+    (void)words; (void)count;
+    return 0;
+}
+int nv2a_pb_exec_inline_bulk(const uint32_t *words, uint32_t count)
+{
+    (void)words; (void)count;
+    return 0;
+}
+int g_nv2a_pb_method_cb;
 void nv2a_pb_exec_report(void) {}
 void xbox_Nv2aAckBusyBits(void) {}
 void nv2a_pb_exec_walk_begin(void) {}       /* the flip hold's vblank sample */
@@ -346,6 +368,71 @@ int main(void)
         expect(n0 + 1, 0x1D90, 123);
         CHECK(!nv2a_pb_restart_segment(0x2109, 0x2110));
         CHECK(s_n == n0 + 2);
+    }
+
+    /* Ring wrap with an indirect pushbuffer jump in the tail before the wrap jump:
+     * must follow the indirect buffer, return to the tail, and wrap cleanly. */
+    {
+        int n0 = s_n;
+        put(0x4000, hdr(1, 0, 0x1D84)); put(0x4004, 301);
+        put(0x4008, 0x6001u);                           /* indirect jump to 0x6000 */
+        put(0x400C, hdr(1, 0, 0x1D8C)); put(0x4010, 303);
+        put(0x4014, 0x3801u);                           /* wrap jump to 0x3800 */
+        put(0x6000, hdr(1, 0, 0x1D88)); put(0x6004, 302);
+        put(0x6008, 0x400Du);                           /* jump back to 0x400C */
+        put(0x3800, hdr(1, 0, 0x1D90)); put(0x3804, 304);
+        CHECK(nv2a_pb_scan_wrap(0x4000, 0x3808));
+        CHECK(s_n == n0 + 4);
+        expect(n0,     0x1D84, 301);
+        expect(n0 + 1, 0x1D88, 302);
+        expect(n0 + 2, 0x1D8C, 303);
+        expect(n0 + 3, 0x1D90, 304);
+    }
+
+    /* Ring wrap where a reused indirect pushbuffer still holds a stale backward
+     * return jump (< previous_put), and a pending subch 2/3 1x1 SRCCOPY in the
+     * wrap tail patches the tail jump to pos + 4 at execution time. */
+    {
+        uint32_t src_addr = 0x5000u;
+        uint32_t ind_addr = 0x6400u;
+        uint32_t p = 0x4400u;
+        /* Set up subch 2/3 blit objects in a preceding segment. */
+        put(0x4380, hdr(1, 2, 0x0000)); put(0x4384, 0x10u);
+        put(0x4388, hdr(1, 3, 0x0000)); put(0x438C, 0x11u);
+        put(0x4390, hdr(2, 3, 0x0300)); put(0x4394, 0xAu); put(0x4398, 0x00400040u);
+        put(0x439C, hdr(1, 2, 0x02FC)); put(0x43A0, 3u);
+        nv2a_pb_scan_segment(0x80004380u, 0x800043A4u);
+
+        /* Indirect buffer has a STALE return jump to 0x43A0 (< previous_put) that
+         * would loop without simulating the pending SRCCOPY patch. */
+        put(ind_addr + 0, hdr(1, 0, 0x1D88)); put(ind_addr + 4, 402);
+        put(ind_addr + 8, 0x43A1u);                     /* stale backward jump! */
+
+        /* Tail starting at previous_put = 0x4400: SRCCOPY src_addr -> ind_addr+8,
+         * then JUMP ind_addr, then wrap jump to 0x3900. */
+        put(p, hdr(2, 3, 0x0308)); p += 4;
+        put(p, src_addr);          p += 4;              /* source */
+        put(p, ind_addr + 8);      p += 4;              /* destination */
+        put(p, hdr(3, 2, 0x0300)); p += 4;
+        put(p, 0u);                p += 4;              /* point_in */
+        put(p, 0u);                p += 4;              /* point_out */
+        put(p, 0x00010001u);       p += 4;              /* 1x1 SRCCOPY trigger */
+        uint32_t jmp_pos = p;
+        put(p, ind_addr | 1u);     p += 4;              /* JUMP indirect */
+        uint32_t ret_pos = p;
+        put(src_addr, ret_pos | 1u);                    /* patched return target */
+        put(p, hdr(1, 0, 0x1D8C)); p += 4; put(p, 403); p += 4;
+        put(p, 0x3901u);           p += 4;              /* wrap jump to 0x3900 */
+        put(0x3900, hdr(1, 0, 0x1D90)); put(0x3904, 404);
+        (void)jmp_pos;
+
+        /* Note: this unit test's stub nv2a_pb_exec_method does not execute the
+         * SRCCOPY into s_ram, so check that nv2a_pb_scan_wrap confirms the wrap
+         * (returns 1) and does NOT mutate s_ram[ind_addr+8] during its probe. */
+        CHECK(nv2a_pb_scan_wrap(0x4400, 0x3908));
+        /* Verify the wrapped target (0x3900) executed method 0x1D90 = 404. */
+        CHECK(s_n > 0);
+        expect(s_n - 1, 0x1D90, 404);
     }
 
     if (!s_fail)

@@ -70,6 +70,9 @@ typedef struct {
     uint32_t blend_enable, blend_src, blend_dst, blend_eq, blend_color;
     uint32_t alpha_test_enable, alpha_func, alpha_ref;   /* ref 0..255 */
     uint32_t depth_test_enable, depth_func, depth_write;
+    uint32_t depth_perspective;                          /* SET_CONTROL0 bit 16 */
+    uint32_t depth_float, depth_zeta_format, depth_clip_cull, depth_offset_fill;
+    float    depth_offset_factor, depth_offset_bias;
     uint32_t color_mask;
     uint32_t cull_enable, cull_face, front_face;
     uint32_t zeta_va;                                    /* 0: no depth surface */
@@ -112,9 +115,11 @@ void nv2a_backend_register_accel_clear(Nv2aAccelClear clear);
 typedef struct Nv2aCombinerProgram {
     Nv2aCombiner rc;
     uint8_t stage_mode[4];       /* SHADER_STAGE_PROGRAM per stage; 32 reads 1 */
+    uint8_t border_mask;         /* per stage: bit st*2 = U border, st*2+1 = V border */
     uint32_t clip_plane_mode;    /* per stage, per component: >= 0 kills */
     float fog_color[4];          /* r, g, b, a */
     float tex_scale[4][2];       /* projected s, t to normalised coordinates */
+    float border_color[4][4];    /* r, g, b, a per stage when border_mask bit is set */
 } Nv2aCombinerProgram;
 
 typedef struct {
@@ -302,5 +307,11 @@ void nv2a_pb_bump_write_epoch(void);
 /* Optional: told of each range the executor itself writes into guest memory
  * (clears, CPU raster batches, 2D blits). Addresses are resolved guest VAs. */
 void nv2a_backend_register_write_hook(void (*hook)(uint32_t address, uint64_t bytes));
+/* Optional: told on the executor thread when the guest frees contiguous RAM so
+ * a deferred render-target cache can discard stale surfaces instead of reading
+ * them back over new allocations. */
+void nv2a_backend_register_discard_hook(void (*hook)(uint32_t address, uint64_t bytes));
+void nv2a_pb_note_contig_free(uint32_t address, uint64_t bytes);
+void nv2a_pb_drain_contig_frees(void);
 
 #endif /* NV2A_BACKEND_H */

@@ -26,6 +26,7 @@
 #include <string.h>
 #include <setjmp.h>
 #if !defined(_WIN32)
+#include <time.h>
 #include <unistd.h>   /* _exit */
 #endif
 
@@ -1363,12 +1364,13 @@ static void framebuffer_probe_tick(void)
 {
     static DWORD last_ms;
     static uint32_t last_sum;
-    DWORD now = GetTickCount();
+    DWORD now;
     uint32_t sum = 0, nonzero = 0, i, n;
     const uint32_t *p;
 
     if (!s_nv2a_trace || !s_fb_va || !s_fb_pitch)
         return;
+    now = GetTickCount();
     if (last_ms && (now - last_ms) < 1000)
         return;
     last_ms = now;
@@ -1404,12 +1406,13 @@ static void framebuffer_probe_tick(void)
  * and a level load, thousands of kickoffs long, looked frozen. Clearing them
  * from inside the walk answers the kickoff within a few hundred commands,
  * without a thread of its own spinning on a host core. */
-static void nv2a_ack_busy_bits(int flip_held)
+static int nv2a_ack_busy_bits(int flip_held)
 {
     volatile uint32_t *regs = (volatile uint32_t *)g_nv2a_memory;
+    int acked = 0;
 
     if (!regs)
-        return;
+        return 0;
     for (size_t i = 0; i < sizeof(NV2A_ACK) / sizeof(NV2A_ACK[0]); i++) {
         uint32_t off = NV2A_ACK[i].offset;
         uint32_t mask = NV2A_ACK[i].busy_mask;
@@ -1440,12 +1443,14 @@ static void nv2a_ack_busy_bits(int flip_held)
         /* Interlocked: the vblank-ack thread and the guest change other
          * bits of the same word meanwhile. */
         InterlockedAnd((volatile LONG *)r, (LONG)~mask);
+        acked = 1;
     }
+    return acked;
 }
 
 void xbox_Nv2aAckBusyBits(void)
 {
-    nv2a_ack_busy_bits(0);
+    (void)nv2a_ack_busy_bits(0);
 }
 
 /* One word of the NV2A register file (offset from the register base), or NULL
@@ -1464,6 +1469,7 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
     { extern int pthread_setname_np(unsigned long, const char *); extern unsigned long pthread_self(void); pthread_setname_np(pthread_self(), "nv2a"); }
 #endif
     volatile uint32_t *regs = (volatile uint32_t *)param;
+    unsigned idle_spins = 0;
     while (!InterlockedCompareExchange(&g_nv2a_ack_stop, 0, 0)) {
         /* A flip held for its vblank (nv2a_flip_hold.h): this pass walks
          * nothing, leaves DMA_GET where it is and acknowledges no PFB flush,
@@ -1478,7 +1484,7 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
          * flips paces only the last. */
         extern int nv2a_pb_exec_flip_poll(void);
         int flip_held = nv2a_pb_exec_flip_poll();
-        nv2a_ack_busy_bits(flip_held);
+        int acked_busy = nv2a_ack_busy_bits(flip_held);
         for (size_t i = 0; i < sizeof(NV2A_IDLE) / sizeof(NV2A_IDLE[0]); i++) {
             volatile uint32_t *r =
                 (volatile uint32_t *)((char *)regs + NV2A_IDLE[i].offset);
@@ -1519,6 +1525,7 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
          * RECOMP_PB_EXEC on its own did nothing at all, and the executor
          * only ran when someone happened to also be tracing. */
         int did_pb_work = 0;
+        DWORD now_ms = GetTickCount();
         {
             /* Is the title submitting GPU work at all? PUT is where the
              * title's pushbuffer writer has got to; if it never moves, nothing
@@ -1526,7 +1533,6 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
             static DWORD  last_put_ms;
             static uint32_t last_put;
             static uint32_t get_written = 0xFFFFFFFFu;  /* GET as we last left it */
-            DWORD now_ms = GetTickCount();
             uint32_t put = *(volatile uint32_t *)((char *)regs + NV2A_USER_DMA_PUT);
             volatile uint32_t *get = (volatile uint32_t *)((char *)regs + NV2A_USER_DMA_GET);
             uint32_t get_now = *get;
@@ -1680,6 +1686,7 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
             if (start != last_start) {
                 extern void nv2a_pb_present_pcrtc(uint32_t);
                 last_start = start;
+                did_pb_work = 1;
                 if (start_logs < 12) {
                     start_logs++;
                     fprintf(stderr, "  [NV2A] PCRTC_START = 0x%08X\n", start);
@@ -1704,14 +1711,27 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
          * hardware whether or not anyone is asleep. GetTickCount() shares the
          * millisecond unit, so the rate matches. */
         *(volatile uint32_t *)((uintptr_t)(XBOX_KERNEL_DATA_BASE + KDATA_TICK_COUNT)
-                               + g_memory_offset) = GetTickCount();
+                               + g_memory_offset) = did_pb_work ? GetTickCount() : now_ms;
 
         if (!did_pb_work) {
             extern void nv2a_pb_poll_visibility(int wait_all);
             nv2a_pb_poll_visibility(0);
         }
 
-        Sleep(0);  /* yield; the waiter is spinning on another core */
+        if (did_pb_work || acked_busy) {
+            idle_spins = 0;
+            Sleep(0);
+        } else if (idle_spins < 16u) {
+            idle_spins++;
+            Sleep(0);  /* yield; the waiter is spinning on another core */
+        } else {
+#if !defined(_WIN32)
+            struct timespec ts = {0, 100000};
+            nanosleep(&ts, NULL);
+#else
+            Sleep(1);
+#endif
+        }
     }
     return 0;
 }
@@ -4455,6 +4475,10 @@ int xbox_ContiguousFree(uint32_t va)
         g_contig_first_free = first;
     g_contig_frees++;
     contig_report("free", va, n);
+    {
+        extern void nv2a_pb_note_contig_free(uint32_t address, uint64_t bytes);
+        nv2a_pb_note_contig_free(va, (uint64_t)n * CONTIG_PAGE);
+    }
     contig_unlock();
     return 1;
 }

@@ -69,6 +69,20 @@ void xbox_FramebufferWindowSetTitle(const uint16_t *name, int max_chars);
 void xbox_FramebufferWindowFrameStats(uint32_t draws);
 
 #if !defined(_WIN32)
+/* Optional direct Metal CAMetalLayer presenter hook (macOS). When registered,
+ * xbox_HostWindowMain creates an SDL_WINDOW_METAL window instead of an
+ * SDL_Renderer and drives direct triple-buffered GPU presentation. */
+typedef struct {
+    int  (*attach_layer)(void *ca_metal_layer, int drawable_w, int drawable_h,
+                         float backing_scale, int vsync);
+    void (*resize)(int drawable_w, int drawable_h, float backing_scale);
+    void (*detach)(void);
+    int  (*tick)(int force_redraw);
+    void (*get_stats)(uint64_t *presented_out, uint64_t *fresh_out);
+} XboxMetalPresentHook;
+void xbox_HostWindowRegisterMetalHook(const XboxMetalPresentHook *hook);
+void xbox_HostWindowWakeMetalPresent(void);
+
 /* POSIX hosts: the framebuffer window needs the process main thread (AppKit
  * on macOS), so a title that wants it calls this from main() with its boot
  * sequence. With RECOMP_FB_WINDOW set it opens the window, runs guest_main on

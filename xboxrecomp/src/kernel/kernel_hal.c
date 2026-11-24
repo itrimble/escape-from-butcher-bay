@@ -1488,23 +1488,22 @@ VOID __stdcall xbox_AvSendTVEncoderOption(
         return;
 
     switch (Option) {
-    case AV_OPTION_QUERY_AVPACK:
-        /* Pack type, video standard and refresh rate, in one word.
+    case AV_OPTION_QUERY_AVPACK: {
+        /* Pack type, video standard, refresh rate, and EEPROM video flags.
          *
-         * D3D keys its display-mode table on all three: the row flags carry
-         * the pack in 0x000000FF, the standard in 0x0000FF00 and the refresh
-         * in 0x00C00000 (Half-Life 2's 640x480 60Hz row is 0x00480104).
-         * Returning the pack alone left the standard as 0, which matches no
-         * row, so the mode scan ran off the end of the table and device
-         * creation failed with E_FAIL.
-         *
-         * HDTV pack keeps 480p/720p available to titles that offer them;
-         * NTSC-M and 60Hz are the North American retail default, and match
-         * the region reported by ExQueryNonVolatileSetting. */
-        *Result = AV_PACK_HDTV
-                | (AV_STANDARD_NTSC_M << AV_STANDARD_SHIFT)
-                | AV_REFRESH_60Hz;
+         * D3D keys its display-mode table on pack (0x000000FF), standard
+         * (0x0000FF00), refresh (0x00C00000), widescreen (0x00010000), and
+         * HDTV modes (0x000E0000). Match ExQueryNonVolatileSetting(XC_VIDEO)
+         * so D3D accepts 16:9 widescreen 480p when RECOMP_WIDESCREEN=1. */
+        const char *ws = getenv("RECOMP_WIDESCREEN");
+        ULONG av_flags = AV_PACK_HDTV
+                       | (AV_STANDARD_NTSC_M << AV_STANDARD_SHIFT)
+                       | AV_REFRESH_60Hz;
+        if (ws && *ws && *ws != '0')
+            av_flags |= XC_VIDEO_FLAGS_WIDESCREEN | XC_VIDEO_FLAGS_HDTV_480p;
+        *Result = av_flags;
         break;
+    }
 
     case AV_OPTION_QUERY_MODE:
         /* Return current display mode */

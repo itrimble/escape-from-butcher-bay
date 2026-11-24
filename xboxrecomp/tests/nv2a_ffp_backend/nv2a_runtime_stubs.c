@@ -41,3 +41,8 @@ void xbox_worker_stack_free(int slot)
 {
     (void)slot;
 }
+
+void xbox_BridgeSignalGuestEvent(uint32_t guest_va)
+{
+    (void)guest_va;
+}

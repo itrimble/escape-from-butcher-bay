@@ -43,6 +43,8 @@ int guest_vmem_allocate(uint32_t *base, uint32_t *size, uint32_t alloc_type,
 int guest_vmem_free(uint32_t *base, uint32_t *size, uint32_t free_type,
                     uint32_t *status);
 int guest_vmem_committed(uint32_t address, uint32_t bytes);
+/* Lock-free single-page commit check for bus-master address translation (APU). */
+int guest_vmem_page_committed(uint32_t address);
 /* info[7] = { BaseAddress, AllocationBase, AllocationProtect, RegionSize,
  *             State, Protect, Type } -- the 28-byte guest
  *             MEMORY_BASIC_INFORMATION layout. */

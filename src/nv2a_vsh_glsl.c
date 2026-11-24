@@ -214,6 +214,7 @@ char *nv2a_vsh_emit_glsl(const Nv2aVshProgramInfo *prog, uint16_t packed11_mask,
                  "uniform vec2 vsh_fog_param;\n"
                  "uniform vec2 vsh_tex_scale[4];\n"
                  "uniform int vsh_cube_stage2;\n"
+                 "invariant gl_Position;\n"
                  "out float gl_ClipDistance[2];\n"
                  "flat out vec4 pixel;\n"
                  "out highp float depth;\n"

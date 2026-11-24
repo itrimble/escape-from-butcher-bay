@@ -12,6 +12,8 @@ Usage:
     tools/mac/capture_frames.py TAG [--frames N] [--samples M] [-- KEY=VAL ...]
 """
 import argparse
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -43,16 +45,55 @@ def copy_save_file(source: Path, destination: Path) -> None:
     shutil.copy2(source, destination)
 
 
-def fps_series(log: Path):
-    """Read changed-content rates, not the guest's display-clock flips."""
-    if not log.exists():
-        return []
-    out = []
-    for line in log.read_text(errors="ignore").splitlines():
-        m = re.search(r"\[PB\] present [\d.]+ fps .* content ([\d.]+) fps", line)
-        if m:
-            out.append(float(m.group(1)))
-    return out
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def remove_credentials(env: dict) -> None:
+    """The game needs no credentials; profilers record the target environment."""
+    secret_name = re.compile(r"api.?key|token|secret|password|credential", re.IGNORECASE)
+    for name in list(env):
+        if secret_name.search(name) or name == "SSH_AUTH_SOCK":
+            env.pop(name, None)
+
+
+def write_run_manifest(run: Path, env: dict, args) -> None:
+    """Record reproducibility data without saving the caller's environment."""
+    settings = (
+        "SDL_VIDEODRIVER", "SDL_RENDER_DRIVER", "SDL_AUDIODRIVER",
+        "RECOMP_FB_WINDOW", "RECOMP_PRESENT_VSYNC", "MTL_HUD_ENABLED",
+        "RECOMP_NV2A_DEBUG_CHAN", "RECOMP_NV2A_DIAG_NO_STENCIL",
+        "RECOMP_NV2A_NO_DEPTH_CLAMP", "RECOMP_NV2A_NO_CULL",
+        "RECOMP_NV2A_HASH_ALL", "RECOMP_NV2A_SIGNED_TRACE", "RECOMP_NV2A_DEPTH_TRACE",
+        "RECOMP_NV2A_W_DEPTH_EXPERIMENT",
+        "RECOMP_CLIP_NEAR_Z",
+        "RECOMP_NV2A_MODE_DIAG", "RECOMP_NV2A_NO_DOTMAP",
+        "RECOMP_NV2A_NO_DIRECT_COLOR",
+        "RECOMP_NV2A_STAGE_COPY_TRACE",
+        "RECOMP_NV2A_FORCE_STAGE_COPY",
+        "RECOMP_NV2A_STAGE_COPY_FIX",
+        "RECOMP_NV2A_TEX_NOBGRA", "RECOMP_NV2A_NO_BGRA",
+        "RECOMP_NV2A_WHITE_DIFFUSE", "RECOMP_NV2A_TEX_OPAQUE",
+    )
+    manifest = {
+        "binary": str(BIN.resolve()),
+        "binary_sha256": file_sha256(BIN),
+        "capture_script_sha256": file_sha256(Path(__file__)),
+        "save_source": str(SAVES.resolve()),
+        "settings": {name: env[name] for name in settings if name in env},
+        "other_graphics_env_names": sorted(name for name in env
+                                           if name.startswith(("RECOMP_", "SDL_", "MTL_"))
+                                           and name not in settings),
+        "capture": {name: getattr(args, name) for name in
+                    ("tag", "frames", "settle", "timeout", "gameplay_timeout",
+                     "walk", "boot_wait", "menu_a", "menu", "no_menu_fix",
+                     "draw_trace_step", "draw_trace_min_draws", "performance")},
+    }
+    (run / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 
 def wait_for(log: Path, proc, pattern: str, timeout: float) -> bool:
@@ -84,19 +125,18 @@ def drive_to_gameplay(log: Path, proc, pad: Path, timeout: float) -> bool:
                 return False
             time.sleep(0.5)
         press(pad, token)
-    # A save that has advanced past this level never logs the marker, so fall
-    # back to "the title is presenting steadily".
-    # The save may sit on a difficulty menu or in an intro movie, so keep
-    # confirming and skipping until the frame rate settles.
+    # A steady frame rate can also describe a menu or movie. Require the level
+    # marker rather than labelling those screens as gameplay. The save may sit
+    # on a difficulty menu or in an intro movie, so keep confirming and skipping.
     for attempt in range(6):
-        series = fps_series(log)
-        if len(series) >= 3 and all(f >= 50.0 for f in series[-3:]):
+        if log.exists() and re.search(r"pa1_thedream_(?:Server|Precache)\.XDF",
+                                      log.read_text(errors="ignore"), re.IGNORECASE):
             return True
         if proc.poll() is not None:
             return False
         press(pad, "a:800" if attempt % 2 == 0 else "start:3000")
         time.sleep(7)
-    if wait_for(log, proc, r"pa1_thedream", timeout):
+    if wait_for(log, proc, r"(?i)pa1_thedream_(?:Server|Precache)\.XDF", timeout):
         return True
     return False
 
@@ -160,8 +200,16 @@ def main() -> int:
                     help="stop at the main menu instead of driving into gameplay")
     ap.add_argument("--no-menu-fix", action="store_true",
                     help="skip the B/A presses that leave the pause menu")
+    ap.add_argument("--draw-trace-step", type=int, default=0,
+                    help="capture a diagnostic framebuffer checkpoint every N draws of one frame")
+    ap.add_argument("--draw-trace-min-draws", type=int, default=2500,
+                    help="keep diagnostic tracing active through at least this many draws")
+    ap.add_argument("--performance", action="store_true",
+                    help="disable diagnostic readbacks and per-frame tracing during timing")
     ap.add_argument("overrides", nargs="*", help="KEY=VAL environment overrides")
     args = ap.parse_args()
+    if args.performance and args.draw_trace_step > 0:
+        ap.error("--performance cannot be combined with --draw-trace-step")
 
     ts = time.strftime("%Y%m%d-%H%M%S")
     run = Path(f"/tmp/efbb-cap-{args.tag}-{ts}")
@@ -181,6 +229,7 @@ def main() -> int:
     pad.write_text("")
     log = run / "run.log"
     trigger = run / "dump.trigger"
+    trace_trigger = run / "draw-trace.trigger"
 
     env = os.environ.copy()
     env.update({
@@ -202,7 +251,17 @@ def main() -> int:
         if "=" in extra:
             k, v = extra.split("=", 1)
             env[k] = v
+    if args.performance:
+        for name in ("RECOMP_PB_TIMING", "RECOMP_NV2A_SCANOUT_TRACE", "RECOMP_NV2A_DIAG"):
+            env.pop(name, None)
+        env["RECOMP_FB_DUMP_TRIGGER_ONLY"] = "1"
+    if args.draw_trace_step > 0:
+        env["RECOMP_FRAME_TRACE"] = str(trace_trigger)
+        env["RECOMP_FRAME_TRACE_DUMP_STEP"] = str(args.draw_trace_step)
+        env["RECOMP_FRAME_TRACE_MIN_DRAWS"] = str(args.draw_trace_min_draws)
 
+    remove_credentials(env)
+    write_run_manifest(run, env, args)
     print(f"[cap] {BIN} -> {run}", flush=True)
     dest = ROOT / f"pipeline/m4max-cap-{args.tag}-{ts}.log"
     with log.open("wb") as out:
@@ -237,6 +296,13 @@ def main() -> int:
             time.sleep(args.walk + 0.5)
         time.sleep(args.settle)
 
+        if args.draw_trace_step > 0:
+            trace_trigger.write_text("1\n")
+            if not wait_for(log, proc, r"\[FTRACE\] end of frame", args.timeout):
+                print("[cap] FAILED to complete the draw trace", flush=True)
+                return 2
+            trace_trigger.unlink(missing_ok=True)
+
         before = len(list(run.glob("shot_scan_*.bmp")))
         trigger.write_text("1\n")
         t0 = time.monotonic()
@@ -262,6 +328,7 @@ def main() -> int:
                 proc.kill()
                 proc.wait()
         shutil.copy2(log, dest)
+        shutil.copy2(run / "manifest.json", dest.with_suffix(".json"))
         print(f"[cap] log: {dest}", flush=True)
 
     # Report the bottom band and pair it with the scanout line that produced it.

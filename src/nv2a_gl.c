@@ -26,6 +26,7 @@
 
 extern ptrdiff_t xbox_GetMemoryOffset(void);
 void nv2a_gl_guest_write(uint32_t address, uint64_t bytes);
+void nv2a_gl_discard_range(uint32_t address, uint64_t bytes);
 
 static GLuint framebuffer, color_texture, vertex_buffer, vertex_array, counter_buffer;
 static GLuint pack_buffer;
@@ -199,6 +200,14 @@ static uint64_t timing_now(void)
     return (uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec;
 }
 
+static int gl_stats_verbose(void)
+{
+    static int on = -1;
+    if (on < 0)
+        on = timing_enabled || getenv("RECOMP_NV2A_DIAG") != NULL;
+    return on;
+}
+
 static void use_program(GLuint id)
 {
     if (active_program != id) {
@@ -210,10 +219,14 @@ static void use_program(GLuint id)
 static unsigned scissor_box[4];
 static int scissor_on;
 
-/* The surface clip origin. Draws cover the whole attachment otherwise. */
-static void set_scissor(unsigned x, unsigned y, unsigned right, unsigned top)
+/* The surface clip box inside a full-target viewport. Keeping glViewport and
+ * surface_size fixed at (tex_w, tex_h) ensures multi-pass GL_EQUAL draws with
+ * different SET_SURFACE_CLIP_* boxes (e.g. 640x480 prepass vs 639x479 lighting)
+ * clip and rasterize triangles identically. */
+static void set_scissor_clip(unsigned x, unsigned y, unsigned right, unsigned top,
+                             unsigned vp_w, unsigned vp_h)
 {
-    if (!x && !y) {
+    if (!x && !y && right >= vp_w && top >= vp_h) {
         if (scissor_on) {
             glDisable(GL_SCISSOR_TEST);
             scissor_on = 0;
@@ -230,6 +243,12 @@ static void set_scissor(unsigned x, unsigned y, unsigned right, unsigned top)
         scissor_box[0] = x; scissor_box[1] = y;
         scissor_box[2] = right; scissor_box[3] = top;
     }
+}
+
+/* The surface clip origin. Draws cover the whole attachment otherwise. */
+static void set_scissor(unsigned x, unsigned y, unsigned right, unsigned top)
+{
+    set_scissor_clip(x, y, right, top, right, top);
 }
 
 static void set_color_mask(uint32_t mask)
@@ -278,10 +297,11 @@ typedef struct {
     Nv2aSurface surface;
     GLuint tex;
     unsigned tex_w, tex_h;
-    Rect valid, dirty;
+    Rect valid, dirty, dirty_probe;
     int has_valid, has_dirty;
     int needs_barrier;
     uint64_t guest_hash;
+    uint64_t dirty_guest_hash;
     uint32_t hash_epoch;
     unsigned serial;
     uint64_t last_used;
@@ -452,6 +472,10 @@ static const char fragment_source[] =
     "uniform highp sampler2D third_texels;\n"
     "uniform highp sampler2D fourth_texels;\n"
     "uniform highp sampler2DArray cube_texels;\n"
+    "#ifdef VSH_W_DEPTH_EXPERIMENT\n"
+    "uniform vec4 w_depth_params;\n"
+    "uniform int w_depth_cull;\n"
+    "#endif\n"
     "uniform int texture_count;\n"
     "#ifdef IMAGE_WRITES\n"
     "layout(binding=0, offset=0) uniform highp atomic_uint passed_pixels;\n"
@@ -489,9 +513,22 @@ static const char fragment_source[] =
     "uniform vec4 rc_c1[8];\n"
     "uniform vec4 rc_final_c0, rc_final_c1, rc_fog_color;\n"
     "uniform vec2 rc_tex_scale[4];\n"
+    "uniform vec4 rc_border_color[4];\n"
     "vec4 generic_combiner();\n"
     "#endif\n"
     "void main() {\n"
+    "#if defined(VSH_W_DEPTH_EXPERIMENT) && defined(RESIDENT) && !defined(EARLY_TESTS)\n"
+    "  float inv_w_slope = max(abs(dFdx(gl_FragCoord.w)), abs(dFdy(gl_FragCoord.w)));\n"
+    "  float guest_depth = 3.402823e+38;\n"
+    "  if (gl_FragCoord.w > 0.0) {\n"
+    "    float guest_w = 1.0 / gl_FragCoord.w;\n"
+    "    guest_depth = guest_w + w_depth_params.w;\n"
+    "    if (w_depth_params.z != 0.0) guest_depth += w_depth_params.z * inv_w_slope * guest_w * guest_w;\n"
+    "    if (isnan(guest_depth)) guest_depth = 3.402823e+38;\n"
+    "  }\n"
+    "  if (w_depth_cull != 0 && (guest_depth < w_depth_params.x || guest_depth > w_depth_params.y)) discard;\n"
+    "  guest_depth = clamp(guest_depth, w_depth_params.x, w_depth_params.y);\n"
+    "#endif\n"
     "#ifndef RESIDENT\n"
     "  ivec2 location = ivec2(gl_FragCoord.xy);\n"
     "  int old_stencil = 0;\n"
@@ -602,6 +639,13 @@ static const char fragment_source[] =
     "  if (write_depth) imageStore(depth_image, ivec2(gl_FragCoord.xy), vec4(depth));\n"
     "#endif\n"
     "  if (count_fragments) atomicCounterIncrement(passed_pixels);\n"
+    "#endif\n"
+    "#if defined(VSH_W_DEPTH_EXPERIMENT) && defined(RESIDENT) && !defined(EARLY_TESTS)\n"
+    "#ifdef VSH_W_DEPTH_QUANTIZE\n"
+    "  gl_FragDepth = uintBitsToFloat(floatBitsToUint(floor(clamp(guest_depth, 0.0, 16777215.0)) / 16777216.0) + 1u);\n"
+    "#else\n"
+    "  gl_FragDepth = clamp(guest_depth * (1.0 / 16777215.0), 0.0, 1.0);\n"
+    "#endif\n"
     "#endif\n"
     "  frag = shaded;\n"
     "}\n";
@@ -1166,6 +1210,77 @@ static uint64_t target_guest_hash(const ColorTarget *t)
                       t->valid.left | (uint64_t)t->valid.right << 16);
 }
 
+/* Fast guest-RAM fingerprint sampled when a ColorTarget first becomes dirty.
+ * While color writes stay deferred on the GPU, untouched guest RAM keeps this
+ * exact fingerprint; if the guest CPU repurposes the buffer (e.g. via an
+ * internal sub-allocator that does not call MmFreeContiguousMemory), the
+ * fingerprint changes and non-scanout flushes discard instead of overwriting
+ * the newly uploaded guest data. */
+static uint64_t target_dirty_probe_hash(const ColorTarget *t)
+{
+    const Nv2aSurface *surface = &t->surface;
+    Rect r = t->dirty_probe;
+    if (r.right <= r.left || r.top <= r.bottom || !surface->pitch)
+        return 0;
+    const uint8_t *base = (const uint8_t *)((uintptr_t)xbox_GetMemoryOffset() +
+                                            surface->color_va);
+    size_t row_bytes = (size_t)(r.right - r.left) * 4u;
+    size_t span = row_bytes < 64u ? row_bytes : 64u;
+    unsigned rows[3];
+    rows[0] = r.bottom;
+    rows[1] = r.bottom + (r.top - r.bottom) / 2u;
+    rows[2] = r.top - 1u;
+    uint64_t h = ((uint64_t)r.left << 32) | ((uint64_t)r.bottom << 16) | r.top;
+    for (unsigned i = 0; i < 3; i++) {
+        const uint8_t *p = base + (size_t)rows[i] * surface->pitch + (size_t)r.left * 4u;
+        h = hash_bytes(p, span, h);
+    }
+    return h;
+}
+
+static void mark_target_dirty(ColorTarget *t, Rect r)
+{
+    if (t->has_dirty) {
+        rect_union(&t->dirty, r);
+        return;
+    }
+    t->dirty = r;
+    t->dirty_probe = r;
+    t->dirty_guest_hash = target_dirty_probe_hash(t);
+    t->has_dirty = 1;
+}
+
+static void discard_target(ColorTarget *t)
+{
+    t->has_dirty = 0;
+    t->has_valid = 0;
+    t->needs_barrier = 0;
+    t->serial++;
+}
+
+static int target_guest_repurposed(const ColorTarget *t)
+{
+    return t->has_dirty && target_dirty_probe_hash(t) != t->dirty_guest_hash;
+}
+
+void nv2a_gl_discard_range(uint32_t address, uint64_t bytes)
+{
+    for (unsigned k = 0; k < COLOR_TARGETS; k++) {
+        ColorTarget *t = &color_targets[k];
+        if (!t->tex)
+            continue;
+        if (!bytes) {
+            if (t != bound_target)
+                discard_target(t);
+            continue;
+        }
+        if ((t->has_dirty && target_rows_overlap(t, t->dirty, address, bytes)) ||
+            (t->has_valid && target_rows_overlap(t, t->valid, address, bytes)))
+            discard_target(t);
+    }
+    invalidate_textures(address, bytes);
+}
+
 static void bind_read_target(const ColorTarget *t)
 {
     if (t == bound_target) {
@@ -1231,7 +1346,13 @@ static void sync_target(ColorTarget *t)
 static void sync_color(uint32_t address, uint64_t bytes, unsigned reason)
 {
     unsigned n, synced = 0;
+    int check_repurposed = (reason == NV2A_FLUSH_TEXTURE ||
+                            reason == NV2A_FLUSH_TEXTURE_UNKNOWN ||
+                            reason == NV2A_FLUSH_TEXTURE_PALETTE ||
+                            reason == NV2A_FLUSH_VERTEX ||
+                            reason == NV2A_FLUSH_RT_SWITCH);
 
+    nv2a_pb_drain_contig_frees();
     s_trace_scanout = (reason == NV2A_FLUSH_SCANOUT) && scanout_trace_on();
     for (unsigned i = 0; i < COLOR_TARGETS; i++) {
         ColorTarget *t = &color_targets[i];
@@ -1239,6 +1360,14 @@ static void sync_color(uint32_t address, uint64_t bytes, unsigned reason)
             continue;
         if (bytes && !target_rows_overlap(t, t->dirty, address, bytes))
             continue;
+        if (check_repurposed && target_guest_repurposed(t)) {
+            static unsigned repurposed_logs;
+            if (repurposed_logs++ < 8)
+                fprintf(stderr, "[NV2A GL] discarded repurposed ColorTarget va=%08X %ux%u (reason=%u)\n",
+                        t->surface.color_va, t->surface.width, t->surface.height, reason);
+            discard_target(t);
+            continue;
+        }
         sync_target(t);
         synced++;
     }
@@ -1267,6 +1396,7 @@ static int targets_alias(const Nv2aSurface *a, const Nv2aSurface *b)
 static ColorTarget *use_target(const Nv2aSurface *surface)
 {
     ColorTarget *found = NULL, *slot = NULL;
+    nv2a_pb_drain_contig_frees();
     /* Keyed by memory, not by the clip: two clips of one surface share the
      * texture, which is allocated at the surface's full pitch and the
      * largest height the executor allows. */
@@ -1290,12 +1420,10 @@ static ColorTarget *use_target(const Nv2aSurface *surface)
                 if (bound_target == t)
                     bound_target = NULL;
             }
-            if (t->surface.width != surface->width || t->surface.height != surface->height) {
+            if (t->surface.width < surface->width)
                 t->surface.width = surface->width;
+            if (t->surface.height < surface->height)
                 t->surface.height = surface->height;
-                if (bound_target == t)
-                    glViewport(0, 0, surface->width, surface->height);
-            }
             break;
         }
     }
@@ -1305,9 +1433,13 @@ static ColorTarget *use_target(const Nv2aSurface *surface)
             ColorTarget *t = &color_targets[i];
             if (t->tex && targets_alias(&t->surface, surface)) {
                 if (t->has_dirty) {
-                    sync_target(t);
-                    count_flush(color_flush_reason, NV2A_FLUSH_RT_SWITCH,
-                                pending_color.flushes++, "color");
+                    if (target_guest_repurposed(t)) {
+                        discard_target(t);
+                    } else {
+                        sync_target(t);
+                        count_flush(color_flush_reason, NV2A_FLUSH_RT_SWITCH,
+                                    pending_color.flushes++, "color");
+                    }
                 }
                 t->has_valid = 0;
             }
@@ -1321,9 +1453,13 @@ static ColorTarget *use_target(const Nv2aSurface *surface)
                 if (color_targets[i].last_used < slot->last_used)
                     slot = &color_targets[i];
             if (slot->has_dirty) {
-                sync_target(slot);
-                count_flush(color_flush_reason, NV2A_FLUSH_RT_SWITCH,
-                            pending_color.flushes++, "color");
+                if (target_guest_repurposed(slot)) {
+                    discard_target(slot);
+                } else {
+                    sync_target(slot);
+                    count_flush(color_flush_reason, NV2A_FLUSH_RT_SWITCH,
+                                pending_color.flushes++, "color");
+                }
             }
         }
         if (!slot->tex) {
@@ -1366,7 +1502,7 @@ static ColorTarget *use_target(const Nv2aSurface *surface)
         glActiveTexture(GL_TEXTURE0);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
                                found->tex, 0);
-        glViewport(0, 0, found->surface.width, found->surface.height);
+        glViewport(0, 0, (GLsizei)found->tex_w, (GLsizei)found->tex_h);
         bound_target = found;
     }
     /* Guest RAM under a clean target may have changed since it was read
@@ -1714,6 +1850,10 @@ static int copy_deferred_color_view(const Nv2aTexture *texture, GLuint dest,
         if (!t->tex || !t->has_dirty || surface->bytes_per_pixel != 4 ||
             !target_rows_overlap(t, t->dirty, texture->offset, bytes))
             continue;
+        if (target_guest_repurposed(t)) {
+            discard_target(t);
+            continue;
+        }
         base = surface->color_va & 0x03FFFFFFu;
         if (!surface->pitch || surface->pitch % 4u || at < base ||
             (texture->height > 1 && texture->pitch != surface->pitch) ||
@@ -1759,7 +1899,13 @@ static int copy_deferred_color_view(const Nv2aTexture *texture, GLuint dest,
             Rect uploads[4];
             unsigned nu = missing_rectangles(view_in_target,
                                              target->has_valid ? &target->valid : NULL, uploads);
-            if (nu && stream_tex_ring()) {
+            static int force_stage_copy = -1;
+            static int stage_copy_fix = -1;
+            if (force_stage_copy < 0)
+                force_stage_copy = getenv("RECOMP_NV2A_FORCE_STAGE_COPY") != NULL;
+            if (stage_copy_fix < 0)
+                stage_copy_fix = getenv("RECOMP_NV2A_STAGE_COPY_FIX") != NULL;
+            if ((nu || force_stage_copy) && stream_tex_ring()) {
                 /* Upload the guest's new texels into the staged texture and
                  * sample that. Writing them into target->tex instead means a
                  * glTexSubImage2D into a texture an in-flight command buffer
@@ -1780,6 +1926,30 @@ static int copy_deferred_color_view(const Nv2aTexture *texture, GLuint dest,
                 glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, view_in_target.right,
                                 view_in_target.top, GL_RGBA, GL_UNSIGNED_BYTE, src_base);
                 glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+                /* The CPU image can be stale inside the resident region.
+                 * Preserve newer GPU-rendered pixels after filling the rest
+                 * from guest memory, just as the snapshot path below does. */
+                if ((stage_copy_fix || force_stage_copy) && target->has_valid) {
+                    Rect valid = target->valid;
+                    if (valid.right > view_in_target.right) valid.right = view_in_target.right;
+                    if (valid.top > view_in_target.top) valid.top = view_in_target.top;
+                    if (valid.left < valid.right && valid.bottom < valid.top) {
+                        bind_read_target(target);
+                        glCopyTexSubImage2D(GL_TEXTURE_2D, 0, valid.left, valid.bottom,
+                                            valid.left, valid.bottom,
+                                            valid.right - valid.left, valid.top - valid.bottom);
+                        glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
+                        static int stage_copy_trace = -1;
+                        static unsigned stage_copy_reports;
+                        if (stage_copy_trace < 0)
+                            stage_copy_trace = getenv("RECOMP_NV2A_STAGE_COPY_TRACE") != NULL;
+                        if (stage_copy_trace && stage_copy_reports++ < 16)
+                            fprintf(stderr, "[STAGECOPY] target=%08x valid=%u,%u-%u,%u "
+                                            "view=%ux%u\n", target->surface.color_va,
+                                    valid.left, valid.bottom, valid.right, valid.top,
+                                    view_in_target.right, view_in_target.top);
+                    }
+                }
                 bind_sampled_color(dest, unit, stage, filter, texture);
                 direct_other++;
                 return 1;
@@ -2355,6 +2525,7 @@ static int upload_source_texture(const Nv2aAccelTexture *input, unsigned stage,
             return 0;
         bytes += 5u * (size_t)texture->face_stride;
     }
+    nv2a_pb_drain_contig_frees();
     unsigned rot = stream_tex_ring() ? source_tex_rot[stage]++ % SOURCE_TEX_RING : 0;
     GLuint dest = source_textures[stage][rot];
     if (faces == 1 &&
@@ -2362,6 +2533,18 @@ static int upload_source_texture(const Nv2aAccelTexture *input, unsigned stage,
                                  draw_surface, draw_writes_color))
         return 1;
     bind_sampler(unit, 0);
+    {
+        /* NV2A cannot render into S3TC, palettized, YUV, or cubemap textures.
+         * Any overlapping dirty ColorTarget is stale memory repurposed by the
+         * guest CPU or its internal sub-allocator; discard it instead of
+         * reading old render-target pixels back over the new texture data. */
+        int non_renderable = (faces == 6) ||
+                             texture->color == 0x0B || texture->color == 0x0C ||
+                             texture->color == 0x0E || texture->color == 0x0F ||
+                             texture->color == 0x24 || texture->color == 0x25;
+        if (non_renderable && bytes && color_range_hits_pending(texture->offset, bytes))
+            nv2a_gl_discard_range(texture->offset, bytes);
+    }
     if (!bytes || color_range_hits_pending(texture->offset, bytes)) {
         sync_color(texture->offset, bytes,
                    bytes ? NV2A_FLUSH_TEXTURE : NV2A_FLUSH_TEXTURE_UNKNOWN);
@@ -2381,7 +2564,7 @@ static int upload_source_texture(const Nv2aAccelTexture *input, unsigned stage,
                            (texture->palette & 0xFC000000u) != 0x80000000u) ||
                           (texture->palette & 0x03FFFFFFu) > 0x04000000u - 1024u))
         return 0;
-    if (texture_requests++ && (texture_requests - 1) % 4096 == 0)
+    if (texture_requests++ && (texture_requests - 1) % 4096 == 0 && gl_stats_verbose())
         fprintf(stderr, "[NV2A GL] texture cache hits=%llu uploads=%llu live=%u "
                         "hashed=%llu MB lookup=%.1f ms decode=%.1f ms\n",
                 (unsigned long long)texture_hits, (unsigned long long)texture_uploads,
@@ -2412,9 +2595,11 @@ static int upload_source_texture(const Nv2aAccelTexture *input, unsigned stage,
         if (hash_all < 0)
             hash_all = getenv("RECOMP_NV2A_HASH_ALL") != NULL;
         int is_linear_2d = (faces == 1) &&
-                           (texture->color == 0x11 || texture->color == 0x12 ||
+                           (texture->color == 0x10 || texture->color == 0x11 ||
+                            texture->color == 0x12 || texture->color == 0x13 ||
                             texture->color == 0x1C || texture->color == 0x1E ||
                             texture->color == 0x1D || texture->color == 0x1F ||
+                            texture->color == 0x24 || texture->color == 0x25 ||
                             texture->color == 0x2E || texture->color == 0x2F ||
                             texture->color == 0x3F || texture->color == 0x40);
         int static_fresh = !hash_all && entry && entry->epoch != 0 &&
@@ -3246,14 +3431,29 @@ static char *generate_combiner(const Nv2aCombinerProgram *cp)
         case 0:
             emit(&out, "  rT%u = vec4(0.0, 0.0, 0.0, 1.0);\n", st);
             break;
-        case 1: case 2:
-            emit(&out, "  { float q = tc[%u].w != 0.0 ? tc[%u].w : 1.0;\n"
-                       "    rT%u = texture(%s, tc[%u].xy / q * rc_tex_scale[%u]).%s; }\n",
-                 st, st, st, stage_samplers[st], st, st,
-                 tex_nobgra_diag() ? "rgba" : "bgra");
+        case 1: case 2: {
+            unsigned bm = (cp->border_mask >> (st * 2u)) & 3u;
+            const char *swz = tex_nobgra_diag() ? "rgba" : "bgra";
+            if (bm) {
+                emit(&out, "  { float q = tc[%u].w != 0.0 ? tc[%u].w : 1.0;\n"
+                           "    vec2 _uv = tc[%u].xy / q * rc_tex_scale[%u];\n"
+                           "    vec4 _tx = texture(%s, _uv).%s;\n"
+                           "    bool _oob = %s;\n"
+                           "    rT%u = _oob ? rc_border_color[%u] : _tx; }\n",
+                     st, st, st, st, stage_samplers[st], swz,
+                     bm == 3 ? "(_uv.x < 0.0 || _uv.x > 1.0 || _uv.y < 0.0 || _uv.y > 1.0)"
+                     : bm == 1 ? "(_uv.x < 0.0 || _uv.x > 1.0)"
+                               : "(_uv.y < 0.0 || _uv.y > 1.0)",
+                     st, st);
+            } else {
+                emit(&out, "  { float q = tc[%u].w != 0.0 ? tc[%u].w : 1.0;\n"
+                           "    rT%u = texture(%s, tc[%u].xy / q * rc_tex_scale[%u]).%s; }\n",
+                     st, st, st, stage_samplers[st], st, st, swz);
+            }
             if (tex_opaque_diag())
                 emit(&out, "  rT%u.a = 1.0;\n", st);
             break;
+        }
         case 3:
             /* The hardware ignores the fourth texture-coordinate component for
              * cubemaps, and Riddick sets it to zero: dividing by w here samples
@@ -3293,10 +3493,24 @@ static char *generate_combiner(const Nv2aCombinerProgram *cp)
         case 32:
             emit(&out, "  rT%u = vec4(1.0);\n", st);
             break;
-        case 33:
-            emit(&out, "  rT%u = texture(%s, tc[%u].xy * rc_tex_scale[%u]).bgra;\n",
-                 st, stage_samplers[st], st, st);
+        case 33: {
+            unsigned bm = (cp->border_mask >> (st * 2u)) & 3u;
+            if (bm) {
+                emit(&out, "  { vec2 _uv = tc[%u].xy * rc_tex_scale[%u];\n"
+                           "    vec4 _tx = texture(%s, _uv).bgra;\n"
+                           "    bool _oob = %s;\n"
+                           "    rT%u = _oob ? rc_border_color[%u] : _tx; }\n",
+                     st, st, stage_samplers[st],
+                     bm == 3 ? "(_uv.x < 0.0 || _uv.x > 1.0 || _uv.y < 0.0 || _uv.y > 1.0)"
+                     : bm == 1 ? "(_uv.x < 0.0 || _uv.x > 1.0)"
+                               : "(_uv.y < 0.0 || _uv.y > 1.0)",
+                     st, st);
+            } else {
+                emit(&out, "  rT%u = texture(%s, tc[%u].xy * rc_tex_scale[%u]).bgra;\n",
+                     st, stage_samplers[st], st, st);
+            }
             break;
+        }
         case 34:
             if (st == 3) {
                 emit(&out, "  dot3 = dot(tc[3].xyz, _dm%u(rT%u));\n"
@@ -3470,10 +3684,12 @@ typedef struct {
     int valid, variant;
     Nv2aCombiner key;            /* factors zeroed: they are uniforms */
     uint8_t stage_mode[4];
+    uint8_t border_mask;
     uint32_t clip_plane_mode;
     struct DrawProgram draw;
-    GLint c0, c1, final_c0, final_c1, fog_color, tex_scale;
+    GLint c0, c1, final_c0, final_c1, fog_color, tex_scale, border_color;
     float last_c0[8][4], last_c1[8][4], last_final[2][4], last_fog[4], last_scale[4][2];
+    float last_border[4][4];
     int uniforms_set;
     uint64_t last_used;
 } GenericProgram;
@@ -3533,6 +3749,7 @@ static struct DrawProgram *generic_program(int variant, const Nv2aCombinerProgra
             continue;
         }
         if (g->variant == variant && g->clip_plane_mode == clip &&
+            g->border_mask == cp->border_mask &&
             !memcmp(g->stage_mode, cp->stage_mode, 4) && !memcmp(&g->key, &key, sizeof key)) {
             slot = g;
             break;
@@ -3543,6 +3760,7 @@ static struct DrawProgram *generic_program(int variant, const Nv2aCombinerProgra
     if (!slot)
         slot = oldest;
     if (!slot->valid || slot->variant != variant || slot->clip_plane_mode != clip ||
+        slot->border_mask != cp->border_mask ||
         memcmp(slot->stage_mode, cp->stage_mode, 4) || memcmp(&slot->key, &key, sizeof key)) {
         if (slot->valid) {
             if (active_program == slot->draw.id)
@@ -3564,6 +3782,7 @@ static struct DrawProgram *generic_program(int variant, const Nv2aCombinerProgra
             slot->variant = variant;
             slot->key = key;
             slot->clip_plane_mode = clip;
+            slot->border_mask = cp->border_mask;
             memcpy(slot->stage_mode, cp->stage_mode, 4);
             slot->last_used = ++generic_clock;
             return NULL;
@@ -3577,6 +3796,7 @@ static struct DrawProgram *generic_program(int variant, const Nv2aCombinerProgra
         slot->variant = variant;
         slot->key = key;
         slot->clip_plane_mode = clip;
+        slot->border_mask = cp->border_mask;
         memcpy(slot->stage_mode, cp->stage_mode, 4);
         slot->c0 = glGetUniformLocation(id, "rc_c0");
         slot->c1 = glGetUniformLocation(id, "rc_c1");
@@ -3584,6 +3804,7 @@ static struct DrawProgram *generic_program(int variant, const Nv2aCombinerProgra
         slot->final_c1 = glGetUniformLocation(id, "rc_final_c1");
         slot->fog_color = glGetUniformLocation(id, "rc_fog_color");
         slot->tex_scale = glGetUniformLocation(id, "rc_tex_scale");
+        slot->border_color = glGetUniformLocation(id, "rc_border_color");
         if (++generic_compiled <= 4 || generic_compiled % 32 == 0)
             fprintf(stderr, "[NV2A GL] combiner programs compiled=%u\n", generic_compiled);
     }
@@ -3618,6 +3839,11 @@ static struct DrawProgram *generic_program(int variant, const Nv2aCombinerProgra
     if (!slot->uniforms_set || memcmp(cp->tex_scale, slot->last_scale, sizeof slot->last_scale)) {
         glUniform2fv(slot->tex_scale, 4, &cp->tex_scale[0][0]);
         memcpy(slot->last_scale, cp->tex_scale, sizeof slot->last_scale);
+    }
+    if (cp->border_mask && slot->border_color >= 0 &&
+        (!slot->uniforms_set || memcmp(cp->border_color, slot->last_border, sizeof slot->last_border))) {
+        glUniform4fv(slot->border_color, 4, &cp->border_color[0][0]);
+        memcpy(slot->last_border, cp->border_color, sizeof slot->last_border);
     }
     slot->uniforms_set = 1;
     return &slot->draw;
@@ -3849,6 +4075,16 @@ static void apply_resident_ds_state(int depth_on, int stencil_on, const Nv2aRend
 {
     if (depth_on || stencil_on) {
         GLenum dfunc = state->depth_test_enable ? state->depth_func : GL_ALWAYS;
+        static int diag_depth_always = -1;
+        static int diag_equal_lequal = -1;
+        if (diag_depth_always < 0)
+            diag_depth_always = getenv("RECOMP_NV2A_DIAG_DEPTH_ALWAYS") != NULL;
+        if (diag_equal_lequal < 0)
+            diag_equal_lequal = getenv("RECOMP_NV2A_DIAG_EQUAL_LEQUAL") != NULL;
+        if (diag_depth_always)
+            dfunc = GL_ALWAYS;
+        else if (diag_equal_lequal && dfunc == GL_EQUAL)
+            dfunc = GL_LEQUAL;
         int dmask = state->depth_write ? 1 : 0;
         if (!ds_state_valid || !ds_depth_en) {
             glEnable(GL_DEPTH_TEST);
@@ -4055,11 +4291,7 @@ unsigned nv2a_gl_clear(const Nv2aSurface *surface, unsigned flags, uint32_t argb
         scissor_raw(r);
         glClear(GL_COLOR_BUFFER_BIT);
         scissor_off();
-        if (target->has_dirty)
-            rect_union(&target->dirty, r);
-        else
-            target->dirty = r;
-        target->has_dirty = 1;
+        mark_target_dirty(target, r);
         target->needs_barrier = 1;
         target->serial++;
         handled |= flags & 0xF0u;
@@ -4228,11 +4460,12 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
         [DRAW_STENCIL_WRITE_MASK] = 0, [DRAW_STENCIL_FAIL] = 0,
         [DRAW_STENCIL_ZFAIL] = 0, [DRAW_STENCIL_ZPASS] = 0, [DRAW_STENCIL_RESIDENT] = 0,
     };
+    unsigned vp_w = target->tex_w, vp_h = target->tex_h;
     use_program(program->id);
-    if (program->width != width || program->height != height) {
-        glUniform2f(program->surface_size, width, height);
-        program->width = width;
-        program->height = height;
+    if (program->width != vp_w || program->height != vp_h) {
+        glUniform2f(program->surface_size, (float)vp_w, (float)vp_h);
+        program->width = vp_w;
+        program->height = vp_h;
     }
     for (unsigned i = 0; i < DRAW_UNIFORMS; i++)
         if (program->locations[i] >= 0 && program->values[i] != values[i]) {
@@ -4271,10 +4504,7 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
                           (GLintptr)(visibility_slot * sizeof(uint32_t)), sizeof(uint32_t));
     }
 #endif
-    if (state->clip_x || state->clip_y)
-        set_scissor(state->clip_x, state->clip_y, width, height);
-    else if (scissor_on)
-        scissor_off();
+    set_scissor_clip(state->clip_x, state->clip_y, width, height, vp_w, vp_h);
     {
         /* Append to a streaming buffer; orphan it when full. */
         enum { RING_BYTES = 64 << 20 };
@@ -4315,23 +4545,19 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
 #else
         (void)visibility_slot;
 #endif
-        if (++visibility_submitted % 1024 == 0)
+        if (++visibility_submitted % 1024 == 0 && gl_stats_verbose())
             fprintf(stderr, "[NV2A GL] visibility batches=%u maps=%u\n",
                     visibility_submitted, visibility_collections);
         *passed_pixels = 0;
     }
     if (write_color) {
-        if (target->has_dirty)
-            rect_union(&target->dirty, draw);
-        else
-            target->dirty = draw;
-        target->has_dirty = 1;
+        mark_target_dirty(target, draw);
         target->serial++;
         pending_color.draws++;
     }
     if (dt && (state->depth_write || (stencil_on && (state->stencil_write_mask & 255))))
         dirty_depth(dt, draw);
-    if (++resident_draws % 8192 == 0)
+    if (++resident_draws % 8192 == 0 && gl_stats_verbose())
         fprintf(stderr, "[NV2A GL] resident draws=%u declined=%u depth exports=%u seeds=%u\n",
                 resident_draws, resident_declined, depth_exports, depth_seeds);
     return 1;
@@ -4860,11 +5086,12 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
         [DRAW_STENCIL_ZPASS] = state->stencil_zpass,
         [DRAW_STENCIL_RESIDENT] = write_stencil || stencil_resident,
     };
+    unsigned vp_w = target->tex_w, vp_h = target->tex_h;
     use_program(program->id);
-    if (program->width != width || program->height != height) {
-        glUniform2f(program->surface_size, width, height);
-        program->width = width;
-        program->height = height;
+    if (program->width != vp_w || program->height != vp_h) {
+        glUniform2f(program->surface_size, (float)vp_w, (float)vp_h);
+        program->width = vp_w;
+        program->height = vp_h;
     }
     for (unsigned i = 0; i < DRAW_UNIFORMS; i++) {
         if (program->locations[i] >= 0 && program->values[i] != values[i]) {
@@ -4980,7 +5207,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
         glStencilOp(state->stencil_fail, state->stencil_zfail, state->stencil_zpass);
         glStencilMask(write_stencil ? (state->stencil_write_mask & 255) : 0);
     }
-    set_scissor(state->clip_x, state->clip_y, width, height);
+    set_scissor_clip(state->clip_x, state->clip_y, width, height, vp_w, vp_h);
     if ((write_depth && !fixed_depth) || (write_stencil && !stencil_hw)) {
         /* Why a draw took the ordered image path: it is the slow one. */
         static unsigned logged, ordered;
@@ -5151,11 +5378,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
                    readback + row * row_size, row_size);
     if (defer_write) {
         Rect draw = {x, y, x + draw_width, y + draw_height};
-        if (target->has_dirty)
-            rect_union(&target->dirty, draw);
-        else
-            target->dirty = draw;
-        target->has_dirty = 1;
+        mark_target_dirty(target, draw);
         target->serial++;
         if (++pending_color.draws % 1024 == 0) {
             fprintf(stderr, "[NV2A GL] color upload pixels=%llu full-surface=%llu\n",
@@ -5212,8 +5435,11 @@ enum {
     VSH_CACHE_SLOTS = 128,
     PSH_CACHE_SLOTS = 256,
     VSH_PROG_SLOTS  = 512,
-    VSH_VBO_RING    = 64 << 20,
-    VSH_EBO_RING    = 16 << 20,
+    VSH_VBO_POOL    = 3,
+    VSH_EBO_POOL    = 4,
+    VSH_UBO_POOL    = 4,
+    VSH_VBO_RING    = 32 << 20,
+    VSH_EBO_RING    = 4 << 20,
     VSH_UBO_RING    = 4 << 20,
     VSH_MAX_SLICE   = 8192
 };
@@ -5234,8 +5460,10 @@ typedef struct {
     uint32_t     id;
     int          variant;
     int          has_combiner;
+    int          w_depth;
     Nv2aCombiner key;
     uint8_t      stage_mode[4];
+    uint8_t      border_mask;
     uint32_t     clip_plane_mode;
     GLuint       fs;
     uint64_t     last_used;
@@ -5246,14 +5474,18 @@ typedef struct {
     uint32_t           vsh_id;
     uint32_t           psh_id;
     struct DrawProgram draw;
-    GLint c0, c1, final_c0, final_c1, fog_color, tex_scale;
+    GLint c0, c1, final_c0, final_c1, fog_color, tex_scale, border_color;
     GLint aa_scale, clip_z_offset, clip_near_z;
     GLint fog_enable, fog_mode, fog_param;
     GLint vsh_tex_scale, cube_stage2;
+    GLint w_depth_params, w_depth_cull;
     float last_c0[8][4], last_c1[8][4], last_final[2][4], last_fog[4], last_scale[4][2];
+    float last_border[4][4];
     int   uniforms_set;
     float last_aa[2], last_clip_z, last_fog_param[2], last_vsh_scale[4][2];
     int   last_clip_en, last_fog_en, last_cube2, vsh_uniforms_set;
+    float last_w_depth_params[4];
+    int   last_w_depth_cull, w_depth_uniforms_set;
     GLint last_fog_mode;
     uint64_t last_used;
 } VshLinkedProgram;
@@ -5261,17 +5493,47 @@ typedef struct {
 static VshShaderEntry   vsh_shaders[VSH_CACHE_SLOTS];
 static PshShaderEntry   psh_shaders[PSH_CACHE_SLOTS];
 static VshLinkedProgram vsh_programs[VSH_PROG_SLOTS];
+enum { PSH_HINT_SLOTS = 256, VSH_PROG_HINT_SLOTS = 1024,
+       VSH_VBO_CACHE_SLOTS = 4096, VSH_VBO_CACHE_MAX_BYTES = 1 << 20 };
+static VshShaderEntry   *vsh_shader_mru;
+static PshShaderEntry   *psh_hint[PSH_HINT_SLOTS];
+static VshLinkedProgram *vsh_prog_hint[VSH_PROG_HINT_SLOTS];
+typedef struct {
+    uint32_t addr;
+    uint32_t bytes;
+    uint32_t ring_gen;
+    uint32_t pad;
+    uint64_t hash;
+    size_t   vbo_off;
+} VshVboCacheEntry;
+static VshVboCacheEntry vsh_vbo_cache[VSH_VBO_CACHE_SLOTS];
+static uint32_t vsh_vbo_gen = 1;
+static unsigned vsh_vbo_victim;
+static uint64_t vsh_vbo_hits, vsh_vbo_misses;
+typedef struct {
+    size_t   off;
+    uint32_t stride;
+    uint32_t vbo_gen;
+    uint8_t  type;
+    uint8_t  size;
+    uint8_t  valid;
+} VshAttribState;
+static VshAttribState vsh_attr_state[16];
 static uint32_t vsh_next_id = 1, psh_next_id = 1;
 static uint64_t vsh_clock, psh_clock, vsh_prog_clock;
 static unsigned vsh_verified_ok, vsh_verified_fail, vsh_draws_ok;
 static unsigned vsh_skip_sparse, vsh_skip_bad_attr, vsh_skip_prog;
 
 static int    vsh_gl_ready;
-static GLuint vsh_vao, vsh_vbo, vsh_ebo, vsh_ubo;
+static GLuint vsh_vao;
+static GLuint vsh_vbo[VSH_VBO_POOL], vsh_ebo[VSH_EBO_POOL], vsh_ubo[VSH_UBO_POOL];
+static GLsync vsh_vbo_fence[VSH_VBO_POOL], vsh_ebo_fence[VSH_EBO_POOL], vsh_ubo_fence[VSH_UBO_POOL];
+static unsigned vsh_vbo_idx, vsh_ebo_idx, vsh_ubo_idx;
 static GLuint vsh_tf_fbo, vsh_tf_tex, vsh_tf_buf, vsh_tf_ebo;
-static size_t vsh_vbo_used = VSH_VBO_RING;
-static size_t vsh_ebo_used = VSH_EBO_RING;
-static size_t vsh_ubo_used = VSH_UBO_RING;
+static size_t vsh_vbo_used;
+static size_t vsh_ebo_used;
+static size_t vsh_ubo_used;
+static int    vsh_ubo_bound;
 static GLint  vsh_ubo_align = 256;
 static uint32_t vsh_last_const_rev = 0xFFFFFFFFu;
 static uint16_t vsh_enabled_attribs;
@@ -5281,12 +5543,38 @@ static void vsh_gl_init(void)
     if (vsh_gl_ready)
         return;
     glGenVertexArrays(1, &vsh_vao);
-    glGenBuffers(1, &vsh_vbo);
-    glGenBuffers(1, &vsh_ebo);
-    glGenBuffers(1, &vsh_ubo);
+    glGenBuffers(VSH_VBO_POOL, vsh_vbo);
+    glGenBuffers(VSH_EBO_POOL, vsh_ebo);
+    glGenBuffers(VSH_UBO_POOL, vsh_ubo);
     glGetIntegerv(GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, &vsh_ubo_align);
     if (vsh_ubo_align < 16)
         vsh_ubo_align = 16;
+
+    /* Pre-allocate multi-buffered pools once and rotate with GLsync fences
+     * instead of calling glBufferData(..., NULL, GL_STREAM_DRAW) mid-frame:
+     * Apple's OpenGL-on-Metal driver can discard/corrupt earlier in-flight
+     * draws in the same render pass when a bound UBO/VBO/EBO is re-orphaned. */
+    glBindVertexArray(vsh_vao);
+    for (unsigned i = 0; i < VSH_VBO_POOL; i++) {
+        glBindBuffer(GL_ARRAY_BUFFER, vsh_vbo[i]);
+        glBufferData(GL_ARRAY_BUFFER, VSH_VBO_RING, NULL, GL_DYNAMIC_DRAW);
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, vsh_vbo[0]);
+    for (unsigned i = 0; i < VSH_EBO_POOL; i++) {
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, vsh_ebo[i]);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, VSH_EBO_RING, NULL, GL_DYNAMIC_DRAW);
+    }
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, vsh_ebo[0]);
+    for (unsigned i = 0; i < VSH_UBO_POOL; i++) {
+        glBindBuffer(GL_UNIFORM_BUFFER, vsh_ubo[i]);
+        glBufferData(GL_UNIFORM_BUFFER, VSH_UBO_RING, NULL, GL_DYNAMIC_DRAW);
+    }
+    glBindBuffer(GL_UNIFORM_BUFFER, vsh_ubo[0]);
+    glBindVertexArray(vertex_array);
+    glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer);
+    vsh_vbo_idx = vsh_ebo_idx = vsh_ubo_idx = 0;
+    vsh_vbo_used = vsh_ebo_used = vsh_ubo_used = 0;
+    vsh_ubo_bound = 0;
 
     /* Dedicated complete 1x1 FBO for Transform Feedback verification:
      * surfaceless CGL default FBO 0 returns 0x506 under GL_RASTERIZER_DISCARD. */
@@ -5400,39 +5688,50 @@ static void vsh_upload_constants(void)
     const size_t bytes = NV2A_VSH_CONSTANTS * 4 * sizeof(float);
     size_t step = (bytes + (size_t)vsh_ubo_align - 1u) & ~((size_t)vsh_ubo_align - 1u);
 
-    if (rev == vsh_last_const_rev && vsh_ubo_used <= VSH_UBO_RING)
+    if (rev == vsh_last_const_rev && vsh_ubo_bound)
         return;
-    glBindBuffer(GL_UNIFORM_BUFFER, vsh_ubo);
     if (vsh_ubo_used + step > VSH_UBO_RING) {
-        glBufferData(GL_UNIFORM_BUFFER, VSH_UBO_RING, NULL, GL_STREAM_DRAW);
+        if (vsh_ubo_fence[vsh_ubo_idx])
+            glDeleteSync(vsh_ubo_fence[vsh_ubo_idx]);
+        vsh_ubo_fence[vsh_ubo_idx] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+        vsh_ubo_idx = (vsh_ubo_idx + 1u) % VSH_UBO_POOL;
+        if (vsh_ubo_fence[vsh_ubo_idx]) {
+            glClientWaitSync(vsh_ubo_fence[vsh_ubo_idx], GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000ULL);
+            glDeleteSync(vsh_ubo_fence[vsh_ubo_idx]);
+            vsh_ubo_fence[vsh_ubo_idx] = NULL;
+        }
         vsh_ubo_used = 0;
     }
+    GLuint ubo = vsh_ubo[vsh_ubo_idx];
+    glBindBuffer(GL_UNIFORM_BUFFER, ubo);
     if (diag_no_unsync()) {
         glBufferSubData(GL_UNIFORM_BUFFER, (GLintptr)vsh_ubo_used, (GLsizeiptr)bytes,
                         nv2a_vsh_constants_ptr());
-        glBindBufferRange(GL_UNIFORM_BUFFER, 0, vsh_ubo, (GLintptr)vsh_ubo_used, (GLsizeiptr)bytes);
-        vsh_ubo_used += step;
-        vsh_last_const_rev = rev;
-        return;
-    }
-    void *map = glMapBufferRange(GL_UNIFORM_BUFFER, (GLintptr)vsh_ubo_used, (GLsizeiptr)bytes,
-                                 GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT |
-                                 GL_MAP_INVALIDATE_RANGE_BIT);
-    if (map) {
-        memcpy(map, nv2a_vsh_constants_ptr(), bytes);
-        glUnmapBuffer(GL_UNIFORM_BUFFER);
-        glBindBufferRange(GL_UNIFORM_BUFFER, 0, vsh_ubo, (GLintptr)vsh_ubo_used, (GLsizeiptr)bytes);
-        vsh_ubo_used += step;
     } else {
-        glBufferData(GL_UNIFORM_BUFFER, (GLsizeiptr)bytes, nv2a_vsh_constants_ptr(), GL_STREAM_DRAW);
-        glBindBufferRange(GL_UNIFORM_BUFFER, 0, vsh_ubo, 0, (GLsizeiptr)bytes);
-        vsh_ubo_used = VSH_UBO_RING;
+        void *map = glMapBufferRange(GL_UNIFORM_BUFFER, (GLintptr)vsh_ubo_used, (GLsizeiptr)bytes,
+                                     GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
+        if (map) {
+            memcpy(map, nv2a_vsh_constants_ptr(), bytes);
+            glUnmapBuffer(GL_UNIFORM_BUFFER);
+        } else {
+            glBufferSubData(GL_UNIFORM_BUFFER, (GLintptr)vsh_ubo_used, (GLsizeiptr)bytes,
+                            nv2a_vsh_constants_ptr());
+        }
     }
+    glBindBufferRange(GL_UNIFORM_BUFFER, 0, ubo, (GLintptr)vsh_ubo_used, (GLsizeiptr)bytes);
+    vsh_ubo_used += step;
+    vsh_ubo_bound = 1;
     vsh_last_const_rev = rev;
 }
 
 static VshShaderEntry *vsh_get_shader(const Nv2aVshProgramInfo *prog, uint16_t packed11_mask)
 {
+    if (vsh_shader_mru && vsh_shader_mru->valid &&
+        vsh_shader_mru->hash == prog->hash &&
+        vsh_shader_mru->packed11_mask == packed11_mask) {
+        vsh_shader_mru->last_used = ++vsh_clock;
+        return vsh_shader_mru;
+    }
     VshShaderEntry *slot = NULL, *oldest = &vsh_shaders[0];
     for (unsigned i = 0; i < VSH_CACHE_SLOTS; i++) {
         VshShaderEntry *e = &vsh_shaders[i];
@@ -5443,6 +5742,7 @@ static VshShaderEntry *vsh_get_shader(const Nv2aVshProgramInfo *prog, uint16_t p
         }
         if (e->hash == prog->hash && e->packed11_mask == packed11_mask) {
             e->last_used = ++vsh_clock;
+            vsh_shader_mru = e;
             return e;
         }
         if (e->last_used < oldest->last_used)
@@ -5450,6 +5750,8 @@ static VshShaderEntry *vsh_get_shader(const Nv2aVshProgramInfo *prog, uint16_t p
     }
     if (!slot)
         slot = oldest;
+    if (vsh_shader_mru == slot)
+        vsh_shader_mru = NULL;
     if (slot->valid && slot->draw_vs)
         glDeleteShader(slot->draw_vs);
     memset(slot, 0, sizeof *slot);
@@ -5485,6 +5787,7 @@ static VshShaderEntry *vsh_get_shader(const Nv2aVshProgramInfo *prog, uint16_t p
     free(src);
     slot->draw_vs = vs;
     slot->verified = 0;
+    vsh_shader_mru = slot;
     return slot;
 }
 
@@ -5584,7 +5887,7 @@ static int vsh_verify_entry(VshShaderEntry *entry, const Nv2aVshProgramInfo *pro
 
     glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER, 0, 0);
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, vsh_ebo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, vsh_ebo[vsh_ebo_idx]);
     if (active_program == tf_prog)
         active_program = 0;
     glDeleteProgram(tf_prog);
@@ -5653,11 +5956,12 @@ static int vsh_verify_entry(VshShaderEntry *entry, const Nv2aVshProgramInfo *pro
     return 1;
 }
 
-static PshShaderEntry *vsh_get_psh(int variant, const Nv2aCombinerProgram *cp)
+static PshShaderEntry *vsh_get_psh(int variant, const Nv2aCombinerProgram *cp, int w_depth)
 {
     Nv2aCombiner key;
-    uint32_t clip = 0;
+    uint32_t clip = 0, m4 = 0;
     uint8_t modes[4] = {0, 0, 0, 0};
+    uint8_t bmask = cp ? cp->border_mask : 0u;
     int has_cp = cp != NULL;
     PshShaderEntry *slot = NULL, *oldest = &psh_shaders[0];
 
@@ -5668,6 +5972,21 @@ static PshShaderEntry *vsh_get_psh(int variant, const Nv2aCombinerProgram *cp)
         generic_key(cp, &key, &clip);
         memcpy(modes, cp->stage_mode, 4);
     }
+    memcpy(&m4, modes, 4);
+    unsigned hidx = (((unsigned)variant * 131u) ^ ((unsigned)has_cp << 6) ^
+                     ((unsigned)w_depth << 7) ^ ((unsigned)bmask * 53u) ^
+                     (clip * 17u) ^ (m4 * 2654435761u) ^
+                     (key.control * 31u) ^ (key.final0 * 13u) ^ key.final1 ^
+                     key.color_icw[0] ^ key.color_ocw[0]) & (PSH_HINT_SLOTS - 1u);
+    PshShaderEntry *hint = psh_hint[hidx];
+    if (hint && hint->valid && hint->variant == variant &&
+        hint->has_combiner == has_cp && hint->w_depth == w_depth &&
+        hint->border_mask == bmask &&
+        hint->clip_plane_mode == clip && !memcmp(hint->stage_mode, modes, 4) &&
+        !memcmp(&hint->key, &key, sizeof key)) {
+        hint->last_used = ++psh_clock;
+        return hint;
+    }
     for (unsigned i = 0; i < PSH_CACHE_SLOTS; i++) {
         PshShaderEntry *e = &psh_shaders[i];
         if (!e->valid) {
@@ -5675,10 +5994,12 @@ static PshShaderEntry *vsh_get_psh(int variant, const Nv2aCombinerProgram *cp)
                 slot = e;
             continue;
         }
-        if (e->variant == variant && e->has_combiner == has_cp &&
+        if (e->variant == variant && e->has_combiner == has_cp && e->w_depth == w_depth &&
+            e->border_mask == bmask &&
             e->clip_plane_mode == clip && !memcmp(e->stage_mode, modes, 4) &&
             !memcmp(&e->key, &key, sizeof key)) {
             e->last_used = ++psh_clock;
+            psh_hint[hidx] = e;
             return e;
         }
         if (e->last_used < oldest->last_used)
@@ -5693,6 +6014,8 @@ static PshShaderEntry *vsh_get_psh(int variant, const Nv2aCombinerProgram *cp)
     slot->id = psh_next_id++;
     slot->variant = variant;
     slot->has_combiner = has_cp;
+    slot->w_depth = w_depth;
+    slot->border_mask = bmask;
     slot->key = key;
     slot->clip_plane_mode = clip;
     memcpy(slot->stage_mode, modes, 4);
@@ -5701,11 +6024,17 @@ static PshShaderEntry *vsh_get_psh(int variant, const Nv2aCombinerProgram *cp)
     char *func = has_cp ? generate_combiner(cp) : NULL;
     if (has_cp && !func)
         return slot;
-    char prefix[160];
-    snprintf(prefix, sizeof prefix, "%s%s", variant_prefix[variant],
-             has_cp ? "#define GENERIC\n" : "");
+    char prefix[256];
+    /* Perspective W-buffering for 24-bit fixed-point zeta surfaces; unsupported
+     * depth formats stay on the standard Z path. */
+    snprintf(prefix, sizeof prefix, "%s%s%s%s", variant_prefix[variant],
+             has_cp ? "#define GENERIC\n" : "",
+             w_depth ? "#define VSH_W_DEPTH_EXPERIMENT\n" : "",
+             w_depth && getenv("RECOMP_NV2A_W_DEPTH_QUANTIZE") ?
+                 "#define VSH_W_DEPTH_QUANTIZE\n" : "");
     slot->fs = compile_shader_parts(GL_FRAGMENT_SHADER, fragment_source, prefix, func);
     free(func);
+    psh_hint[hidx] = slot;
     return slot;
 }
 
@@ -5715,6 +6044,13 @@ static VshLinkedProgram *vsh_get_linked_program(const VshShaderEntry *vs,
     VshLinkedProgram *slot = NULL, *oldest = &vsh_programs[0];
     if (!vs || !vs->draw_vs || !ps || !ps->fs)
         return NULL;
+    unsigned hidx = ((vs->id * 2654435761u) ^ (ps->id * 40503u)) &
+                    (VSH_PROG_HINT_SLOTS - 1u);
+    VshLinkedProgram *hint = vsh_prog_hint[hidx];
+    if (hint && hint->valid && hint->vsh_id == vs->id && hint->psh_id == ps->id) {
+        hint->last_used = ++vsh_prog_clock;
+        return hint;
+    }
     for (unsigned i = 0; i < VSH_PROG_SLOTS; i++) {
         VshLinkedProgram *e = &vsh_programs[i];
         if (!e->valid) {
@@ -5724,6 +6060,7 @@ static VshLinkedProgram *vsh_get_linked_program(const VshShaderEntry *vs,
         }
         if (e->vsh_id == vs->id && e->psh_id == ps->id) {
             e->last_used = ++vsh_prog_clock;
+            vsh_prog_hint[hidx] = e;
             return e;
         }
         if (e->last_used < oldest->last_used)
@@ -5731,6 +6068,12 @@ static VshLinkedProgram *vsh_get_linked_program(const VshShaderEntry *vs,
     }
     if (!slot)
         slot = oldest;
+    if (slot->valid) {
+        unsigned old_hidx = ((slot->vsh_id * 2654435761u) ^ (slot->psh_id * 40503u)) &
+                            (VSH_PROG_HINT_SLOTS - 1u);
+        if (vsh_prog_hint[old_hidx] == slot)
+            vsh_prog_hint[old_hidx] = NULL;
+    }
     if (slot->valid && slot->draw.id) {
         if (active_program == slot->draw.id)
             active_program = 0;
@@ -5753,6 +6096,7 @@ static VshLinkedProgram *vsh_get_linked_program(const VshShaderEntry *vs,
         glGetProgramInfoLog(id, sizeof log, NULL, log);
         fprintf(stderr, "[NV2A VSH] program link failed: %s\n", log);
         glDeleteProgram(id);
+        slot->valid = 0;
         return NULL;
     }
     setup_program(&slot->draw, id);
@@ -5765,6 +6109,7 @@ static VshLinkedProgram *vsh_get_linked_program(const VshShaderEntry *vs,
     slot->final_c1 = glGetUniformLocation(id, "rc_final_c1");
     slot->fog_color = glGetUniformLocation(id, "rc_fog_color");
     slot->tex_scale = glGetUniformLocation(id, "rc_tex_scale");
+    slot->border_color = glGetUniformLocation(id, "rc_border_color");
     slot->aa_scale = glGetUniformLocation(id, "vsh_aa_scale");
     slot->clip_z_offset = glGetUniformLocation(id, "vsh_clip_z_offset");
     slot->clip_near_z = glGetUniformLocation(id, "vsh_clip_near_z");
@@ -5773,26 +6118,42 @@ static VshLinkedProgram *vsh_get_linked_program(const VshShaderEntry *vs,
     slot->fog_param = glGetUniformLocation(id, "vsh_fog_param");
     slot->vsh_tex_scale = glGetUniformLocation(id, "vsh_tex_scale");
     slot->cube_stage2 = glGetUniformLocation(id, "vsh_cube_stage2");
+    slot->w_depth_params = glGetUniformLocation(id, "w_depth_params");
+    slot->w_depth_cull = glGetUniformLocation(id, "w_depth_cull");
+    vsh_prog_hint[hidx] = slot;
     return slot;
 }
 
-static size_t vsh_vbo_alloc(size_t bytes, const void *src)
+static void vsh_vbo_orphan(void)
+{
+    if (vsh_vbo_fence[vsh_vbo_idx])
+        glDeleteSync(vsh_vbo_fence[vsh_vbo_idx]);
+    vsh_vbo_fence[vsh_vbo_idx] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+    vsh_vbo_idx = (vsh_vbo_idx + 1u) % VSH_VBO_POOL;
+    if (vsh_vbo_fence[vsh_vbo_idx]) {
+        glClientWaitSync(vsh_vbo_fence[vsh_vbo_idx], GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000ULL);
+        glDeleteSync(vsh_vbo_fence[vsh_vbo_idx]);
+        vsh_vbo_fence[vsh_vbo_idx] = NULL;
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, vsh_vbo[vsh_vbo_idx]);
+    vsh_vbo_used = 0;
+    if (++vsh_vbo_gen == 0) {
+        memset(vsh_vbo_cache, 0, sizeof vsh_vbo_cache);
+        memset(vsh_attr_state, 0, sizeof vsh_attr_state);
+        vsh_vbo_gen = 1;
+    }
+}
+
+static size_t vsh_vbo_alloc_in_ring(size_t bytes, const void *src)
 {
     size_t off = (vsh_vbo_used + 15u) & ~(size_t)15u;
-    if (bytes > VSH_VBO_RING)
-        return (size_t)-1;
-    if (off + bytes > VSH_VBO_RING) {
-        glBufferData(GL_ARRAY_BUFFER, VSH_VBO_RING, NULL, GL_STREAM_DRAW);
-        off = 0;
-    }
     if (diag_no_unsync()) {
         glBufferSubData(GL_ARRAY_BUFFER, (GLintptr)off, (GLsizeiptr)bytes, src);
         vsh_vbo_used = off + bytes;
         return off;
     }
     void *map = glMapBufferRange(GL_ARRAY_BUFFER, (GLintptr)off, (GLsizeiptr)bytes,
-                                 GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT |
-                                 GL_MAP_INVALIDATE_RANGE_BIT);
+                                 GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
     if (!map) {
         glBufferSubData(GL_ARRAY_BUFFER, (GLintptr)off, (GLsizeiptr)bytes, src);
     } else {
@@ -5801,6 +6162,16 @@ static size_t vsh_vbo_alloc(size_t bytes, const void *src)
     }
     vsh_vbo_used = off + bytes;
     return off;
+}
+
+static size_t vsh_vbo_alloc(size_t bytes, const void *src)
+{
+    size_t off = (vsh_vbo_used + 15u) & ~(size_t)15u;
+    if (bytes > VSH_VBO_RING)
+        return (size_t)-1;
+    if (off + bytes > VSH_VBO_RING)
+        vsh_vbo_orphan();
+    return vsh_vbo_alloc_in_ring(bytes, src);
 }
 
 int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
@@ -5955,8 +6326,8 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
     /* Upload vertex streams and bind VAO before oracle verification (if needed) or draw. */
     if (!cur_vao_is_vsh) {
         glBindVertexArray(vsh_vao);
-        glBindBuffer(GL_ARRAY_BUFFER, vsh_vbo);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, vsh_ebo);
+        glBindBuffer(GL_ARRAY_BUFFER, vsh_vbo[vsh_vbo_idx]);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, vsh_ebo[vsh_ebo_idx]);
         cur_vao_is_vsh = 1;
     }
     size_t inline_vbo_off = 0;
@@ -5967,13 +6338,76 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
             return 0;
     } else {
         const uint8_t *mem = (const uint8_t *)xbox_GetMemoryOffset();
+        size_t g_bytes[16], miss_bytes = 0, total_bytes = 0;
+        uint32_t g_phys[16];
+        uint64_t g_hash[16];
+        const uint8_t *g_src[16];
+        int g_hit[16];
+
         for (unsigned g = 0; g < ngroups; g++) {
             size_t bytes = (size_t)(hi - lo) * groups[g].stride +
                            (size_t)(groups[g].max_end - groups[g].min_off);
-            const uint8_t *src = mem + (size_t)groups[g].min_off + (size_t)lo * groups[g].stride;
-            groups[g].vbo_off = vsh_vbo_alloc(bytes, src);
-            if (groups[g].vbo_off == (size_t)-1)
+            if (bytes > VSH_VBO_RING)
                 return 0;
+            uint32_t phys = (groups[g].min_off + lo * groups[g].stride) & 0x03FFFFFFu;
+            const uint8_t *src = mem + (size_t)groups[g].min_off + (size_t)lo * groups[g].stride;
+            g_bytes[g] = bytes;
+            g_phys[g] = phys;
+            g_src[g] = src;
+            g_hit[g] = 0;
+            total_bytes += (bytes + 15u) & ~(size_t)15u;
+            if (bytes <= VSH_VBO_CACHE_MAX_BYTES) {
+                uint64_t h = hash_bytes(src, bytes, 0);
+                unsigned slot = ((phys * 2654435761u) ^ ((uint32_t)bytes * 40503u)) &
+                                (VSH_VBO_CACHE_SLOTS - 1u);
+                VshVboCacheEntry *c0 = &vsh_vbo_cache[slot];
+                VshVboCacheEntry *c1 = &vsh_vbo_cache[slot ^ 1u];
+                g_hash[g] = h;
+                if (c0->ring_gen == vsh_vbo_gen && c0->addr == phys &&
+                    c0->bytes == bytes && c0->hash == h) {
+                    groups[g].vbo_off = c0->vbo_off;
+                    g_hit[g] = 1;
+                    vsh_vbo_hits++;
+                } else if (c1->ring_gen == vsh_vbo_gen && c1->addr == phys &&
+                           c1->bytes == bytes && c1->hash == h) {
+                    groups[g].vbo_off = c1->vbo_off;
+                    g_hit[g] = 1;
+                    vsh_vbo_hits++;
+                }
+            }
+            if (!g_hit[g])
+                miss_bytes += (bytes + 15u) & ~(size_t)15u;
+        }
+        if (total_bytes > VSH_VBO_RING)
+            return 0;
+        if (miss_bytes > 0) {
+            size_t aligned = (vsh_vbo_used + 15u) & ~(size_t)15u;
+            if (aligned + miss_bytes > VSH_VBO_RING) {
+                vsh_vbo_orphan();
+                for (unsigned g = 0; g < ngroups; g++)
+                    g_hit[g] = 0;
+            }
+            for (unsigned g = 0; g < ngroups; g++) {
+                if (g_hit[g])
+                    continue;
+                size_t vbo_off = vsh_vbo_alloc_in_ring(g_bytes[g], g_src[g]);
+                groups[g].vbo_off = vbo_off;
+                vsh_vbo_misses++;
+                if (g_bytes[g] <= VSH_VBO_CACHE_MAX_BYTES) {
+                    unsigned slot = ((g_phys[g] * 2654435761u) ^ ((uint32_t)g_bytes[g] * 40503u)) &
+                                    (VSH_VBO_CACHE_SLOTS - 1u);
+                    VshVboCacheEntry *c0 = &vsh_vbo_cache[slot];
+                    VshVboCacheEntry *c1 = &vsh_vbo_cache[slot ^ 1u];
+                    VshVboCacheEntry *dst = (c0->ring_gen != vsh_vbo_gen) ? c0 :
+                                            (c1->ring_gen != vsh_vbo_gen) ? c1 :
+                                            ((vsh_vbo_victim++ & 1u) ? c1 : c0);
+                    dst->addr = g_phys[g];
+                    dst->bytes = (uint32_t)g_bytes[g];
+                    dst->ring_gen = vsh_vbo_gen;
+                    dst->hash = g_hash[g];
+                    dst->vbo_off = vbo_off;
+                }
+            }
         }
     }
 
@@ -5989,33 +6423,43 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
             size_t off = batch->inline_active
                          ? (inline_vbo_off + at->offset)
                          : (groups[attr_group[a]].vbo_off + (at->offset - groups[attr_group[a]].min_off));
-            switch (at->type) {
-            case 0:
-                glVertexAttribPointer(a, GL_BGRA, GL_UNSIGNED_BYTE, GL_TRUE,
-                                      (GLsizei)at->stride, (const void *)(uintptr_t)off);
-                break;
-            case 1:
-                glVertexAttribPointer(a, (GLint)at->size, GL_SHORT, GL_TRUE,
-                                      (GLsizei)at->stride, (const void *)(uintptr_t)off);
-                break;
-            case 2:
-                glVertexAttribPointer(a, (GLint)at->size, GL_FLOAT, GL_FALSE,
-                                      (GLsizei)at->stride, (const void *)(uintptr_t)off);
-                break;
-            case 4:
-                glVertexAttribPointer(a, (GLint)at->size, GL_UNSIGNED_BYTE, GL_TRUE,
-                                      (GLsizei)at->stride, (const void *)(uintptr_t)off);
-                break;
-            case 5:
-                glVertexAttribPointer(a, (GLint)at->size, GL_SHORT, GL_FALSE,
-                                      (GLsizei)at->stride, (const void *)(uintptr_t)off);
-                break;
-            case 6:
-                glVertexAttribIPointer(a, 1, GL_UNSIGNED_INT,
-                                       (GLsizei)at->stride, (const void *)(uintptr_t)off);
-                break;
-            default:
-                break;
+            VshAttribState *st = &vsh_attr_state[a];
+            if (!st->valid || st->vbo_gen != vsh_vbo_gen || st->off != off ||
+                st->stride != at->stride || st->type != at->type || st->size != at->size) {
+                switch (at->type) {
+                case 0:
+                    glVertexAttribPointer(a, GL_BGRA, GL_UNSIGNED_BYTE, GL_TRUE,
+                                          (GLsizei)at->stride, (const void *)(uintptr_t)off);
+                    break;
+                case 1:
+                    glVertexAttribPointer(a, (GLint)at->size, GL_SHORT, GL_TRUE,
+                                          (GLsizei)at->stride, (const void *)(uintptr_t)off);
+                    break;
+                case 2:
+                    glVertexAttribPointer(a, (GLint)at->size, GL_FLOAT, GL_FALSE,
+                                          (GLsizei)at->stride, (const void *)(uintptr_t)off);
+                    break;
+                case 4:
+                    glVertexAttribPointer(a, (GLint)at->size, GL_UNSIGNED_BYTE, GL_TRUE,
+                                          (GLsizei)at->stride, (const void *)(uintptr_t)off);
+                    break;
+                case 5:
+                    glVertexAttribPointer(a, (GLint)at->size, GL_SHORT, GL_FALSE,
+                                          (GLsizei)at->stride, (const void *)(uintptr_t)off);
+                    break;
+                case 6:
+                    glVertexAttribIPointer(a, 1, GL_UNSIGNED_INT,
+                                           (GLsizei)at->stride, (const void *)(uintptr_t)off);
+                    break;
+                default:
+                    break;
+                }
+                st->off = off;
+                st->stride = at->stride;
+                st->vbo_gen = vsh_vbo_gen;
+                st->type = (uint8_t)at->type;
+                st->size = (uint8_t)at->size;
+                st->valid = 1;
             }
         } else {
             if (vsh_enabled_attribs & bit) {
@@ -6076,26 +6520,43 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
     }
 
     int variant = (count_pixels && programs[4].id) ? 4 : 3;
-    PshShaderEntry *ps = vsh_get_psh(variant, combiner);
+    static int w_depth_enabled = -1;
+    if (w_depth_enabled < 0) {
+        const char *e = getenv("RECOMP_NV2A_W_DEPTH");
+        if (!e)
+            e = getenv("RECOMP_NV2A_W_DEPTH_EXPERIMENT");
+        w_depth_enabled = !(e && e[0] == '0');
+    }
+    int w_depth = depth_on && state->depth_perspective && w_depth_enabled &&
+                  !state->depth_float && state->depth_zeta_format == 2;
+    PshShaderEntry *ps = vsh_get_psh(variant, combiner, w_depth);
     VshLinkedProgram *lp = vsh_get_linked_program(vs, ps);
     if (!lp || !lp->draw.id)
         return 0;
 
-    /* Upload expanded triangle indices into EBO ring. */
+    /* Upload expanded triangle indices into EBO pool. */
     uint32_t tri_indices = tri_count * 3u;
     size_t ebo_bytes = (size_t)tri_indices * sizeof(uint16_t);
     if (ebo_bytes > VSH_EBO_RING)
         return 0;
     size_t ebo_off = (vsh_ebo_used + 3u) & ~(size_t)3u;
     if (ebo_off + ebo_bytes > VSH_EBO_RING) {
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER, VSH_EBO_RING, NULL, GL_STREAM_DRAW);
+        if (vsh_ebo_fence[vsh_ebo_idx])
+            glDeleteSync(vsh_ebo_fence[vsh_ebo_idx]);
+        vsh_ebo_fence[vsh_ebo_idx] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+        vsh_ebo_idx = (vsh_ebo_idx + 1u) % VSH_EBO_POOL;
+        if (vsh_ebo_fence[vsh_ebo_idx]) {
+            glClientWaitSync(vsh_ebo_fence[vsh_ebo_idx], GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000ULL);
+            glDeleteSync(vsh_ebo_fence[vsh_ebo_idx]);
+            vsh_ebo_fence[vsh_ebo_idx] = NULL;
+        }
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, vsh_ebo[vsh_ebo_idx]);
         ebo_off = 0;
     }
     uint16_t *ib = diag_no_unsync() ? NULL :
                    (uint16_t *)glMapBufferRange(GL_ELEMENT_ARRAY_BUFFER, (GLintptr)ebo_off,
                                                 (GLsizeiptr)ebo_bytes,
-                                                GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT |
-                                                GL_MAP_INVALIDATE_RANGE_BIT);
+                                                GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
     static uint16_t *ib_tmp;
     static size_t ib_tmp_cap;
     uint16_t *dst_ib = ib;
@@ -6205,13 +6666,15 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
     apply_resident_ds_state(depth_on, stencil_on, state);
     apply_resident_cull_state(state);
 
-    /* Program uniforms. */
+    /* Program uniforms. Keep surface_size at the target's full viewport so
+     * multi-pass GL_EQUAL draws with narrower clip rects clip identically. */
+    unsigned vp_w = target->tex_w, vp_h = target->tex_h;
     struct DrawProgram *program = &lp->draw;
     use_program(program->id);
-    if (program->width != width || program->height != height) {
-        glUniform2f(program->surface_size, (float)width, (float)height);
-        program->width = width;
-        program->height = height;
+    if (program->width != vp_w || program->height != vp_h) {
+        glUniform2f(program->surface_size, (float)vp_w, (float)vp_h);
+        program->width = vp_w;
+        program->height = vp_h;
     }
     const GLint values[DRAW_UNIFORMS] = {
         [DRAW_TEXTURES] = cube_blend ? 5 : (GLint)texture_count, [DRAW_DEPTH_FUNC] = 0,
@@ -6257,6 +6720,11 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
         if (!lp->uniforms_set || memcmp(combiner->tex_scale, lp->last_scale, sizeof lp->last_scale)) {
             if (lp->tex_scale >= 0) glUniform2fv(lp->tex_scale, 4, &combiner->tex_scale[0][0]);
             memcpy(lp->last_scale, combiner->tex_scale, sizeof lp->last_scale);
+        }
+        if (combiner->border_mask && lp->border_color >= 0 &&
+            (!lp->uniforms_set || memcmp(combiner->border_color, lp->last_border, sizeof lp->last_border))) {
+            glUniform4fv(lp->border_color, 4, &combiner->border_color[0][0]);
+            memcpy(lp->last_border, combiner->border_color, sizeof lp->last_border);
         }
         lp->uniforms_set = 1;
     }
@@ -6315,6 +6783,21 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
         lp->vsh_uniforms_set = 1;
     }
 
+    if (w_depth && lp->w_depth_params >= 0) {
+        float params[4] = {state->depth_min, state->depth_max,
+                           state->depth_offset_fill ? state->depth_offset_factor : 0.0f,
+                           state->depth_offset_fill ? state->depth_offset_bias : 0.0f};
+        if (!lp->w_depth_uniforms_set || memcmp(params, lp->last_w_depth_params, sizeof params)) {
+            glUniform4fv(lp->w_depth_params, 1, params);
+            memcpy(lp->last_w_depth_params, params, sizeof params);
+        }
+        if (lp->w_depth_cull >= 0 &&
+            (!lp->w_depth_uniforms_set || (int)state->depth_clip_cull != lp->last_w_depth_cull)) {
+            glUniform1i(lp->w_depth_cull, state->depth_clip_cull != 0);
+            lp->last_w_depth_cull = state->depth_clip_cull != 0;
+        }
+        lp->w_depth_uniforms_set = 1;
+    }
     set_color_mask(state->color_mask);
     if (cube_blend) {
         set_blend_sep(1, GL_DST_ALPHA, GL_ONE, GL_ZERO, GL_SRC_ALPHA);
@@ -6328,10 +6811,7 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
     else
         vis_query_pause();
 
-    if (state->clip_x || state->clip_y)
-        set_scissor(state->clip_x, state->clip_y, width, height);
-    else if (scissor_on)
-        scissor_off();
+    set_scissor_clip(state->clip_x, state->clip_y, width, height, vp_w, vp_h);
 
     if (!cur_clip_dist_on) {
         glEnable(GL_CLIP_DISTANCE0);
@@ -6402,17 +6882,13 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
         glFinish();
 
     if (count_pixels) {
-        if (++visibility_submitted % 1024 == 0)
+        if (++visibility_submitted % 1024 == 0 && gl_stats_verbose())
             fprintf(stderr, "[NV2A GL] visibility batches=%u maps=%u\n",
                     visibility_submitted, visibility_collections);
         *passed_pixels = 0;
     }
     if (write_color) {
-        if (target->has_dirty)
-            rect_union(&target->dirty, draw);
-        else
-            target->dirty = draw;
-        target->has_dirty = 1;
+        mark_target_dirty(target, draw);
         if (!used_self_rt)
             target->needs_barrier = 1;
         target->serial++;
@@ -6421,11 +6897,12 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
     if (dt && (state->depth_write || (stencil_on && (state->stencil_write_mask & 255))))
         dirty_depth(dt, draw);
     vsh_draws_ok++;
-    if (++resident_draws % 8192 == 0)
+    if (++resident_draws % 8192 == 0 && gl_stats_verbose())
         fprintf(stderr, "[NV2A GL] resident draws=%u vsh=%u cube_blend=%u declined=%u depth exports=%u seeds=%u "
-                        "(vsh ok=%u fail=%u sparse=%u attr=%u)\n",
+                        "(vsh ok=%u fail=%u sparse=%u attr=%u vbo=%llu/%llu)\n",
                 resident_draws, vsh_draws_ok, cube_blend_draws, resident_declined, depth_exports, depth_seeds,
-                vsh_verified_ok, vsh_verified_fail, vsh_skip_sparse, vsh_skip_bad_attr);
+                vsh_verified_ok, vsh_verified_fail, vsh_skip_sparse, vsh_skip_bad_attr,
+                (unsigned long long)vsh_vbo_hits, (unsigned long long)(vsh_vbo_hits + vsh_vbo_misses));
     return 1;
 }
 

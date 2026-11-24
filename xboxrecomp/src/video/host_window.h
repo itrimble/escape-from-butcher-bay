@@ -162,10 +162,14 @@ static void host_window_flags(const HostWindow *o, Uint32 *flags, int *w, int *h
         *w = dm.w;
         *h = dm.h;
     }
+#if defined(__APPLE__)
+    *flags |= SDL_WINDOW_RESIZABLE | SDL_WINDOW_FULLSCREEN_DESKTOP;
+#else
     if (o->mode == 1)
         *flags |= SDL_WINDOW_BORDERLESS;
     else
         *flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+#endif
 }
 
 static void host_window_note(const HostWindow *o)
@@ -174,12 +178,32 @@ static void host_window_note(const HostWindow *o)
     fprintf(stderr, "[window] %s %dx%d, vsync on\n", names[o->mode], o->w, o->h);
 }
 
-/* F11 cycles. A windowed resize is written back. Returns 1 if the caller
- * should treat the key as consumed. */
+/* F11 (or Alt+Enter / Cmd+F on macOS) cycles window modes. A windowed resize
+ * is written back. Returns 1 if the caller should treat the key as consumed. */
 static int host_window_event(SDL_Window *win, const SDL_Event *ev, HostWindow *o)
 {
-    if (ev->type == SDL_KEYDOWN && ev->key.keysym.sym == SDLK_F11 && !ev->key.repeat) {
+    int toggle_fs = 0;
+    if (ev->type == SDL_KEYDOWN && !ev->key.repeat) {
+        SDL_Keycode sym = ev->key.keysym.sym;
+        Uint16 mod = ev->key.keysym.mod;
+        if (sym == SDLK_F11)
+            toggle_fs = 1;
+        else if (sym == SDLK_RETURN && (mod & KMOD_ALT))
+            toggle_fs = 1;
+#if defined(__APPLE__)
+        else if (sym == SDLK_f && (mod & KMOD_GUI))
+            toggle_fs = 1;
+#endif
+    }
+    if (toggle_fs) {
+#if defined(__APPLE__)
+        /* On macOS, toggle directly between windowed (0) and native macOS
+         * Fullscreen Space (1 = SDL_WINDOW_FULLSCREEN_DESKTOP), which triggers
+         * Apple Game Mode + Direct scanout without display mode switching. */
+        o->mode = (o->mode == 0) ? 1 : 0;
+#else
         o->mode = (o->mode + 1) % 3;
+#endif
         if (o->mode == 0) {
             SDL_SetWindowFullscreen(win, 0);
             SDL_SetWindowBordered(win, SDL_TRUE);
@@ -188,8 +212,10 @@ static int host_window_event(SDL_Window *win, const SDL_Event *ev, HostWindow *o
             SDL_SetWindowPosition(win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
         } else if (o->mode == 1) {
             SDL_SetWindowFullscreen(win, 0);
+#if !defined(__APPLE__)
             SDL_SetWindowBordered(win, SDL_FALSE);
             SDL_SetWindowResizable(win, SDL_FALSE);
+#endif
             host_window_pin_borderless();
             SDL_SetWindowFullscreen(win, SDL_WINDOW_FULLSCREEN_DESKTOP);
         } else {

@@ -192,6 +192,8 @@ static XBOX_INPUT_STATE g_snap_state[XBOX_MAX_CONTROLLERS];
 static BOOL g_snap_connected[XBOX_MAX_CONTROLLERS];
 static int g_snap_any_open;
 static XBOX_VIBRATION g_rumble_pending[XBOX_MAX_CONTROLLERS];
+static XBOX_VIBRATION g_rumble_last[XBOX_MAX_CONTROLLERS];
+static uint64_t g_rumble_last_ms[XBOX_MAX_CONTROLLERS];
 static int g_rumble_dirty[XBOX_MAX_CONTROLLERS];
 
 /* Set while the framebuffer window's main thread pumps SDL events
@@ -485,11 +487,19 @@ DWORD xbox_InputSetState(DWORD dwPort, const XBOX_VIBRATION *pVibration)
 
     if (SDL_AtomicGet(&g_main_pump)) {
         BOOL connected;
+        uint64_t now_ms = pad_now_ms();
         pthread_mutex_lock(&g_pad_lock);
         connected = g_snap_connected[dwPort];
         if (connected) {
-            g_rumble_pending[dwPort] = *pVibration;
-            g_rumble_dirty[dwPort] = 1;
+            int changed = (pVibration->wLeftMotorSpeed != g_rumble_last[dwPort].wLeftMotorSpeed ||
+                           pVibration->wRightMotorSpeed != g_rumble_last[dwPort].wRightMotorSpeed);
+            int active = (pVibration->wLeftMotorSpeed != 0 || pVibration->wRightMotorSpeed != 0);
+            if (changed || (active && (now_ms - g_rumble_last_ms[dwPort]) >= 400ull)) {
+                g_rumble_pending[dwPort] = *pVibration;
+                g_rumble_last[dwPort] = *pVibration;
+                g_rumble_last_ms[dwPort] = now_ms;
+                g_rumble_dirty[dwPort] = 1;
+            }
         }
         pthread_mutex_unlock(&g_pad_lock);
         return connected ? ERROR_SUCCESS : ERROR_DEVICE_NOT_CONNECTED;

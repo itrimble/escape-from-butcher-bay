@@ -66,6 +66,8 @@ static void load_from_ini(Nv2aRenderConfig *c)
             c->rt_shadow_strength = (float)atof(val);
         } else if (strcmp(key, "hdrOffscreen") == 0 || strcmp(key, "hdr_offscreen") == 0) {
             c->hdr_offscreen = atoi(val) != 0;
+        } else if (strcmp(key, "target4KPresent") == 0 || strcmp(key, "target_4k_present") == 0) {
+            c->target_4k_present = atoi(val) != 0;
         } else if (strcmp(key, "metalDrawableCount") == 0 || strcmp(key, "metal_drawable_count") == 0) {
             c->metal_drawable_count = atoi(val);
         }
@@ -108,7 +110,7 @@ const Nv2aRenderConfig *nv2a_render_config_get(void)
     cfg.shadow_slope_bias = 0.5f;
     cfg.display_gamma = 1.5f;
     cfg.direct_metal_present = 1;
-    cfg.target_4k_present = 1;
+    cfg.target_4k_present = 0;       /* native Retina drawable in windows (e.g. 2560x1440), full 4K in fullscreen */
     cfg.metal_drawable_count = 3;    /* 3 drawables + immediate WindowServer handoff = 0.02ms nextDrawable, 0 drops */
 
     load_from_ini(&cfg);

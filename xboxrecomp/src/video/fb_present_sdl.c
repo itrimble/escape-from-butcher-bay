@@ -385,6 +385,14 @@ int xbox_HostWindowMain(int (*guest_main)(void))
      * window. Set before SDL_Init: that is when the joystick subsystem
      * reads the hint. */
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+#if defined(__APPLE__)
+    /* Enable macOS native Fullscreen Spaces (activates Apple Game Mode,
+     * Direct scanout, and low-latency Bluetooth polling in fullscreen), and
+     * enable PS4/DualSense enhanced HIDAPI mode to avoid 13-48 ms poll spikes. */
+    SDL_SetHint(SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES, "1");
+    SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS4_RUMBLE, "1");
+    SDL_SetHint("SDL_JOYSTICK_ENHANCED_REPORTS", "1");
+#endif
     if (SDL_Init(FBWIN_SDL_SUBSYSTEMS) != 0) {
         fprintf(stderr, "  [FBWIN] SDL video unavailable (%s); running headless\n",
                 SDL_GetError());

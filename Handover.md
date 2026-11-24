@@ -53,7 +53,15 @@ an A/B fallback (`RECOMP_NV2A_BACKEND=gl`).
   `RECOMP_PRESENT_VSYNC=0` default on Metal while the guest stays strictly
   VBlank-paced at 60.00 Hz, zero per-frame `waitUntilCompleted()`), executing
   PreScale+RT Composite → `MTLFXSpatialScaler` → CAS + CRT-to-sRGB gamma lift →
-  aspect-fit present. Decoupling presentation from the SDL main thread lets
+  aspect-fit present. Windowed mode defaults to native Retina backing resolution
+  (`RECOMP_TARGET_4K=0`, e.g., `1920×1080 → 2560×1440` MetalFX in a `1280×720`
+  window, cutting WindowServer compositing load ~55%) while fullscreen
+  automatically scales up to full `3840×2160` 4K (`RECOMP_TARGET_4K=1` forces
+  4K supersampling in smaller windows). `F11`, `Alt+Enter`, or `Cmd+F` toggles
+  macOS Fullscreen Space (`SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES=1`, activating
+  Game Mode + Direct scanout), and `SDL_HINT_JOYSTICK_HIDAPI_PS4_RUMBLE=1` +
+  rumble deduplication eliminate PS4 HIDAPI poll spikes and redundant Bluetooth
+  output traffic. Decoupling presentation from the SDL main thread lets
   `fb_present_sdl.c` and `xboxrecomp/src/input/xinput_device.c` poll controller
   and keyboard state at <= 2 ms (500 Hz+) with throttled hotplug rescans,
   eliminating main-thread `nextDrawable` input starvation and CoreAnimation

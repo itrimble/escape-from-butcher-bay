@@ -267,8 +267,7 @@ static void configure_layer_size(CAMetalLayer *layer, int draw_w, int draw_h, fl
         uint32_t w4k = 0, h4k = 0;
         nv2a_render_config_output_4k_size(cfg, &w4k, &h4k);
         if (target_w < w4k || target_h < h4k) {
-            /* Keep window aspect ratio while raising backing resolution up to 4K ceiling
-             * so MTLFXSpatialScaler always outputs crisp 4K detail even in a windowed Retina view. */
+            /* Optional forced 4K supersampling even in smaller windows (RECOMP_TARGET_4K=1). */
             double sx = (double)w4k / (double)target_w;
             double sy = (double)h4k / (double)target_h;
             double s = (sx < sy) ? sx : sy;
@@ -278,8 +277,17 @@ static void configure_layer_size(CAMetalLayer *layer, int draw_w, int draw_h, fl
             }
         }
     }
-    if (target_w > 3840u) target_w = 3840u;
-    if (target_h > 2160u) target_h = 2160u;
+    /* Clamp proportionally to 4K ceiling (3840x2160) so fullscreen Retina displays
+     * (e.g. 4608x2592) hit exact 4K while preserving aspect ratio cleanly. */
+    if (target_w > 3840u || target_h > 2160u) {
+        double sx = 3840.0 / (double)target_w;
+        double sy = 2160.0 / (double)target_h;
+        double s = (sx < sy) ? sx : sy;
+        target_w = (uint32_t)(target_w * s + 0.5);
+        target_h = (uint32_t)(target_h * s + 0.5);
+    }
+    if (target_w < 1u) target_w = 1u;
+    if (target_h < 1u) target_h = 1u;
 
     layer.contentsScale = (scale > 0.5f) ? scale : 2.0f;
     layer.drawableSize = CGSizeMake((CGFloat)target_w, (CGFloat)target_h);

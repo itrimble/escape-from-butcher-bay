@@ -69,11 +69,15 @@ an A/B fallback (`RECOMP_NV2A_BACKEND=gl`).
   `nextDrawable` avg `0.02 ms`, locked `59.94–60.00 fps` with `0` steady-state
   dropped frames; see `pipeline/metal-lat-d3-vsync0-20261123.log`). `host_window_save()`
   now preserves renderer keys in `settings.ini` across window resizes.
-- **Widescreen 480p & macOS Game Mode (`xboxrecomp/src/kernel/{kernel_xbox.c,kernel_hal.c}`, `tools/mac/Info.plist`)**:
+- **Widescreen 480p & macOS Game Mode (`xboxrecomp/src/kernel/{kernel_xbox.c,kernel_hal.c}`, `src/main.c`, `tools/mac/{Info.plist,make-mac-app.sh}`)**:
   Both `ExQueryNonVolatileSetting(XC_VIDEO)` and `AvSendTVEncoderOption(AV_OPTION_QUERY_AVPACK)`
   report `XC_VIDEO_FLAGS_WIDESCREEN | XC_VIDEO_FLAGS_HDTV_480p` when
-  `RECOMP_WIDESCREEN=1`. `tools/mac/Info.plist` enables macOS Game Mode
-  (`LSApplicationCategoryType = public.app-category.games`, `LSSupportsGameMode = true`).
+  `RECOMP_WIDESCREEN=1`. `tools/mac/Info.plist` sets `CFBundleExecutable = EscapeFromButcherBay`
+  (direct arm64 Mach-O bundle, with `--metal-hud`, log redirection, and project-root
+  discovery built into `macos_bundle_bootstrap()` in `src/main.c`) alongside
+  `LSApplicationCategoryType = public.app-category.games`, `LSSupportsGameMode = true`,
+  `CFBundleInfoDictionaryVersion = 6.0`, and `CFBundleSupportedPlatforms = [MacOSX]`,
+  verified to activate macOS Game Mode (`xcrun gamepolicyctl game-mode status` → `Game mode is on`).
 
 **Verification Evidence (2026-11-23):**
 - **Build & Probes**: Clean zero-warning build in `/tmp/efbb-mac-build/EscapeFromButcherBay`,

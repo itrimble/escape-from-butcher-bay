@@ -10,6 +10,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <fcntl.h>
+#include <limits.h>
+#include <mach-o/dyld.h>
+#include <sys/stat.h>
+#endif
 
 #include <xbox/xboxrecomp.h>
 #include "video_player.h"
@@ -147,6 +153,85 @@ static int boot_and_run(void)
     return 0;
 }
 
+#ifdef __APPLE__
+/* Native .app bundle bootstrap so CFBundleExecutable is the real arm64 Mach-O
+ * binary (required for macOS Game Mode / gamepolicyd bundle identification)
+ * instead of a shell-script wrapper. Handles --metal-hud flags, log redirection
+ * when launched from Finder/open, and locating game_files/default.xbe. */
+static void macos_bundle_bootstrap(int argc, char **argv)
+{
+    char exe_path[PATH_MAX];
+    uint32_t exe_sz = sizeof exe_path;
+    int in_bundle = 0;
+
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--metal-hud") == 0) {
+            setenv("MTL_HUD_ENABLED", "1", 0);
+        } else if (strcmp(argv[i], "--metal-hud-log") == 0) {
+            setenv("MTL_HUD_ENABLED", "1", 0);
+            setenv("MTL_HUD_LOGGING_ENABLED", "1", 0);
+        }
+    }
+
+    if (_NSGetExecutablePath(exe_path, &exe_sz) == 0 &&
+        strstr(exe_path, ".app/Contents/MacOS/") != NULL)
+        in_bundle = 1;
+
+    const char *home = getenv("HOME");
+    const char *data_env = getenv("BUTCHER_BAY_DATA");
+    char data_dir[PATH_MAX];
+    if (data_env && *data_env) {
+        snprintf(data_dir, sizeof data_dir, "%s", data_env);
+    } else if (home && *home) {
+        snprintf(data_dir, sizeof data_dir,
+                 "%s/Library/Application Support/ButcherBayRecomp", home);
+    } else {
+        data_dir[0] = '\0';
+    }
+
+    if (data_dir[0]) {
+        char hud_marker[PATH_MAX];
+        snprintf(hud_marker, sizeof hud_marker, "%s/metal-hud", data_dir);
+        if (access(hud_marker, F_OK) == 0)
+            setenv("MTL_HUD_ENABLED", "1", 0);
+    }
+
+    if (in_bundle && !isatty(STDOUT_FILENO) && data_dir[0]) {
+        char log_dir[PATH_MAX], log_path[PATH_MAX];
+        mkdir(data_dir, 0755);
+        snprintf(log_dir, sizeof log_dir, "%s/logs", data_dir);
+        mkdir(log_dir, 0755);
+        snprintf(log_path, sizeof log_path, "%s/ButcherBay-latest.log", log_dir);
+        int fd = open(log_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (fd >= 0) {
+            dup2(fd, STDOUT_FILENO);
+            dup2(fd, STDERR_FILENO);
+            if (fd > STDERR_FILENO)
+                close(fd);
+            setvbuf(stdout, NULL, _IONBF, 0);
+            setvbuf(stderr, NULL, _IONBF, 0);
+        }
+    }
+
+    if (access(GAME_XBE, R_OK) != 0) {
+        static const char *const roots[] = {
+            "/Users/ian/projects/escape-from-butcher-bay",
+            "/Volumes/nas/projects/escape-from-butcher-bay",
+            "/tmp/efbb",
+            NULL
+        };
+        for (int i = 0; roots[i]; i++) {
+            char probe[PATH_MAX];
+            snprintf(probe, sizeof probe, "%s/%s", roots[i], GAME_XBE);
+            if (access(probe, R_OK) == 0) {
+                if (chdir(roots[i]) == 0)
+                    break;
+            }
+        }
+    }
+}
+#endif
+
 int main(int argc, char **argv)
 {
     static const uint16_t title[] = {
@@ -154,6 +239,10 @@ int main(int argc, char **argv)
         'B','u','t','c','h','e','r',' ','B','a','y', 0
     };
     struct sigaction sa;
+
+#ifdef __APPLE__
+    macos_bundle_bootstrap(argc, argv);
+#endif
 
     if (argc == 2 && strcmp(argv[1], "--probe-gpu") == 0) {
         const Nv2aRenderConfig *cfg = nv2a_render_config_get();

@@ -5,17 +5,23 @@
     <key>CFBundleDisplayName</key>
     <string>Butcher Bay Recompiled</string>
     <key>CFBundleExecutable</key>
-    <string>launch</string>
+    <string>EscapeFromButcherBay</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>local.ian.butcher-bay-recomp</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
     <key>CFBundleName</key>
     <string>Escape from Butcher Bay</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
     <string>0.1</string>
+    <key>CFBundleSupportedPlatforms</key>
+    <array>
+        <string>MacOSX</string>
+    </array>
     <key>CFBundleVersion</key>
     <string>1</string>
     <key>LSApplicationCategoryType</key>

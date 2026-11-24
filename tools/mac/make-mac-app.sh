@@ -28,9 +28,8 @@ APP="$STAGE/$NAME"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$HERE/Info.plist" "$APP/Contents/Info.plist"
 cp "$HERE/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
-cp "$HERE/launch" "$APP/Contents/MacOS/launch"
 cp "$BIN" "$APP/Contents/MacOS/EscapeFromButcherBay"
-chmod +x "$APP/Contents/MacOS/launch" "$APP/Contents/MacOS/EscapeFromButcherBay"
+chmod +x "$APP/Contents/MacOS/EscapeFromButcherBay"
 xattr -cr "$APP" || true
 codesign --force --sign - "$APP"
 codesign --verify --strict "$APP"
@@ -49,6 +48,7 @@ install_one() {
         echo "removed $dest (signature did not survive the copy)"
         return 1
     fi
+    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$dest" 2>/dev/null || true
     echo "installed $dest"
     return 0
 }

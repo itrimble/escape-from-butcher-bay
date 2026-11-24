@@ -1,0 +1,58 @@
+/* Runtime configuration and feature flags for the native macOS Metal NV2A
+ * renderer, 4K MetalFX upscaler, post-processing, and hybrid RT shadow pass.
+ *
+ * Values load once from settings.ini (if present) and can be overridden by
+ * environment variables for rapid A/B benchmarking. */
+#ifndef NV2A_RENDER_CONFIG_H
+#define NV2A_RENDER_CONFIG_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct {
+    int   use_metal;                /* 1 = Metal backend (default on macOS), 0 = CGL OpenGL */
+    int   widescreen;               /* 1 = 16:9 Hor+ (1920x1080 -> 3840x2160), 0 = 4:3 (1920x1440 -> 2880x2160) */
+    int   internal_scale;           /* 1..3; guest 640x480 scaled strictly <= 2048px wide */
+    int   msaa_sample_count;        /* 1 or 4 */
+    int   max_anisotropy;           /* 1..16 (default 16) */
+    float lod_bias;                 /* negative LOD bias for crisp MetalFX input (default -0.35) */
+    int   hdr_offscreen;            /* 1 = RGBA16Float offscreen color targets, 0 = BGRA8Unorm */
+    int   enable_metalfx_spatial;   /* 1 = MTLFXSpatialScaler to 4K drawable */
+    int   enable_cas;               /* 1 = Contrast Adaptive Sharpening */
+    float cas_sharpness;            /* 0.0..1.0 (default 0.55) */
+    int   enable_procedural_detail; /* 1 = distance-faded surface/world micro-detail */
+    float detail_strength;          /* micro-detail contrast amplitude (default 0.045) */
+    float detail_scale;             /* spatial frequency multiplier (default 2.5) */
+    float detail_fade_near;         /* eye-space distance where detail begins fading (default 4.0) */
+    float detail_fade_far;          /* eye-space distance where detail reaches zero (default 28.0) */
+    int   enable_hybrid_rt_shadows; /* 1 = Metal BLAS/TLAS compute shadow pass (when supported) */
+    float rt_shadow_strength;       /* 0.0..1.0 compositing strength (default 0.65) */
+    float shadow_depth_bias;        /* constant depth bias for shadow-volume draws */
+    float shadow_slope_bias;        /* slope-scaled depth bias for shadow-volume draws */
+    float display_gamma;            /* CRT-to-sRGB display gamma lift (default 1.5) */
+    int   direct_metal_present;     /* 1 = direct CAMetalLayer presenter, 0 = SDL readback path */
+    int   target_4k_present;        /* 1 = lock drawableSize up to 3840x2160 / 2880x2160 */
+} Nv2aRenderConfig;
+
+const Nv2aRenderConfig *nv2a_render_config_get(void);
+void nv2a_render_config_log(const Nv2aRenderConfig *cfg);
+
+/* Compute the host internal render resolution for a guest surface, enforcing
+ * Starbreeze's 2048px width ceiling while scaling 640x480 to 1920x1080 (16:9)
+ * or 1920x1440 (4:3). */
+void nv2a_render_config_target_size(const Nv2aRenderConfig *cfg,
+                                    uint32_t guest_w, uint32_t guest_h,
+                                    uint32_t *out_w, uint32_t *out_h);
+
+/* Target 4K output dimensions for MTLFXSpatialScaler / CAMetalLayer. */
+void nv2a_render_config_output_4k_size(const Nv2aRenderConfig *cfg,
+                                       uint32_t *out_w, uint32_t *out_h);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* NV2A_RENDER_CONFIG_H */

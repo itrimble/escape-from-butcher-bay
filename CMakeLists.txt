@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 project(EscapeFromButcherBay C)
+if(APPLE)
+    enable_language(OBJCXX)
+endif()
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -107,6 +110,7 @@ list(APPEND RECOMP_GEN_SOURCES "${PFB_OUTPUT}")
 
 add_executable(EscapeFromButcherBay
     src/main.c
+    src/nv2a_render_config.c
     src/recomp_manual.c
     src/recomp_ui.c
     src/recomp_missing_entries.c
@@ -150,4 +154,33 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "Darwin")
             endif()
         endif()
     endif()
+endif()
+
+# Native macOS Metal NV2A backend + 4K MTLFXSpatialScaler + triple-buffered CAMetalLayer
+# + optional Hybrid Metal Ray-Traced Shadow Pass.
+if(APPLE)
+    target_sources(EscapeFromButcherBay PRIVATE
+        src/nv2a_vsh_msl.c
+        src/nv2a_combiner_msl.c
+        src/nv2a_metal.mm
+        src/nv2a_metal_rt.mm
+        src/metal_present.mm
+    )
+    set_property(SOURCE src/main.c APPEND PROPERTY
+        COMPILE_DEFINITIONS HAVE_NV2A_METAL)
+    set_property(SOURCE src/nv2a_metal.mm APPEND PROPERTY
+        COMPILE_DEFINITIONS HAVE_NV2A_METAL_RT)
+    set_property(SOURCE src/main.c src/nv2a_vsh_msl.c src/nv2a_combiner_msl.c
+        src/nv2a_metal.mm src/nv2a_metal_rt.mm src/metal_present.mm APPEND PROPERTY
+        INCLUDE_DIRECTORIES "${XBOXRECOMP_DIR}/src/kernel")
+    set_property(SOURCE src/nv2a_render_config.c src/nv2a_vsh_msl.c
+        src/nv2a_combiner_msl.c APPEND PROPERTY COMPILE_OPTIONS -g -O2)
+    set_property(SOURCE src/nv2a_metal.mm src/nv2a_metal_rt.mm src/metal_present.mm APPEND PROPERTY
+        COMPILE_OPTIONS -g -O2 -std=c++17 -fobjc-arc)
+    target_link_libraries(EscapeFromButcherBay PRIVATE
+        "-framework Metal"
+        "-framework MetalFX"
+        "-framework QuartzCore"
+        "-framework Cocoa"
+    )
 endif()

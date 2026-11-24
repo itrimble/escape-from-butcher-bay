@@ -13,6 +13,12 @@
 
 #include <xbox/xboxrecomp.h>
 #include "video_player.h"
+#include "nv2a_render_config.h"
+
+#ifdef HAVE_NV2A_METAL
+#include "nv2a_metal.h"
+#include "metal_present.h"
+#endif
 
 #ifdef HAVE_NV2A_GL
 #include "nv2a_backend.h"
@@ -28,6 +34,7 @@ uint32_t nv2a_gl_read_visibility(int discard);
 int nv2a_gl_submit_visibility_report(uint32_t guest_va, uint64_t stamp, uint32_t cpu_count);
 void nv2a_gl_poll_visibility(int wait_all);
 void nv2a_gl_sync_surfaces(uint32_t address, uint64_t bytes, unsigned attachments);
+void nv2a_gl_discard_range(uint32_t address, uint64_t bytes);
 int nv2a_gl_probe(void);
 void nv2a_gl_guest_write(uint32_t address, uint64_t bytes);
 unsigned nv2a_gl_clear(const Nv2aSurface *surface, unsigned flags, uint32_t argb,
@@ -149,10 +156,15 @@ int main(int argc, char **argv)
     struct sigaction sa;
 
     if (argc == 2 && strcmp(argv[1], "--probe-gpu") == 0) {
+        const Nv2aRenderConfig *cfg = nv2a_render_config_get();
+#ifdef HAVE_NV2A_METAL
+        if (cfg->use_metal)
+            return nv2a_metal_probe();
+#endif
 #ifdef HAVE_NV2A_GL
         return nv2a_gl_probe();
 #else
-        fprintf(stderr, "[NV2A GL] this build has no GLES backend\n");
+        fprintf(stderr, "[NV2A] this build has no GPU backend\n");
         return 1;
 #endif
     }
@@ -187,55 +199,87 @@ int main(int argc, char **argv)
     /* Four workers were faster than two or six on the six-core host. */
     if (sysconf(_SC_NPROCESSORS_ONLN) == 6)
         setenv("RECOMP_RASTER_THREADS", "4", 0);
-#ifdef HAVE_NV2A_GL
-    /* The measured resident path. Overwrite 0 so a caller can still turn
-     * any of them off. macOS has no EGL default, so a desktop launch has
-     * to ask for the GPU path itself. */
+#if defined(HAVE_NV2A_METAL) || defined(HAVE_NV2A_GL)
+    const Nv2aRenderConfig *rcfg = nv2a_render_config_get();
+    if (rcfg->widescreen)
+        setenv("RECOMP_WIDESCREEN", "1", 0);
+    else
+        setenv("RECOMP_WIDESCREEN", "0", 1);
 #ifdef __APPLE__
-    /* Apple's Metal HUD, the same overlay the Game Porting Toolkit shows.
-     * The framebuffer window's SDL renderer creates a Metal device, so
-     * MTL_HUD_ENABLED alone brings the overlay up; this switch means a Finder
-     * launch can ask for it without a shell. An explicit MTL_HUD_ENABLED in
-     * the environment always wins, so `MTL_HUD_ENABLED=1` keeps working. */
     {
         const char *hud = getenv("EFBB_METAL_HUD");
         if (hud && hud[0] != '0')
             setenv("MTL_HUD_ENABLED", "1", 0);
     }
-    setenv("RECOMP_NV2A_GL", "1", 0);
-    /* The video path leaves the guest CPU busy enough that a 43 ms audio
-     * queue (512 x 4) runs dry: 377 underruns and audible static on the intro
-     * in a windowed run. 1024 x 4 is 85 ms queued and measured 10 underruns
-     * on the same scene. Overridable with RECOMP_AUDIO_BUF_SAMPLES. */
     setenv("RECOMP_AUDIO_BUF_SAMPLES", "1024", 0);
     setenv("RECOMP_NV2A_DEFER_COLOR", "1", 0);
     setenv("RECOMP_NV2A_DEFER_VISIBILITY", "1", 0);
     setenv("RECOMP_NV2A_FIXED_DEPTH", "1", 0);
     setenv("RECOMP_NV2A_GPU_STENCIL", "1", 0);
 #endif
-    const char *renderer = getenv("RECOMP_NV2A_GL");
-    if (renderer && strcmp(renderer, "1") == 0) {
-        nv2a_backend_register_flat_draw(nv2a_gl_draw_flat);
+    int metal_registered = 0;
+#ifdef HAVE_NV2A_METAL
+    if (rcfg->use_metal) {
+        nv2a_backend_register_flat_draw(nv2a_metal_draw_flat);
         {
             const char *vsh_env = getenv("RECOMP_NV2A_GPU_VSH");
             if (!vsh_env || vsh_env[0] != '0')
-                nv2a_backend_register_vsh_draw(nv2a_gl_draw_vsh);
+                nv2a_backend_register_vsh_draw(nv2a_metal_draw_vsh);
         }
-        nv2a_backend_register_write_hook(nv2a_gl_guest_write);
-        if (getenv("RECOMP_NV2A_DEFER_COLOR"))
-            nv2a_backend_register_accel_clear(nv2a_gl_clear);
-        if (getenv("RECOMP_NV2A_DEFER_VISIBILITY")) {
-            nv2a_backend_register_visibility_read(nv2a_gl_read_visibility);
-#ifdef __APPLE__
-            if (!getenv("RECOMP_NV2A_SYNC_VISIBILITY"))
-                nv2a_backend_register_visibility_report(nv2a_gl_submit_visibility_report,
-                                                        nv2a_gl_poll_visibility);
-#endif
+        nv2a_backend_register_write_hook(nv2a_metal_guest_write);
+        nv2a_backend_register_accel_clear(nv2a_metal_clear);
+        nv2a_backend_register_visibility_read(nv2a_metal_read_visibility);
+        if (!getenv("RECOMP_NV2A_SYNC_VISIBILITY"))
+            nv2a_backend_register_visibility_report(nv2a_metal_submit_visibility_report,
+                                                    nv2a_metal_poll_visibility);
+        nv2a_backend_register_surface_sync(nv2a_metal_sync_surfaces);
+        nv2a_backend_register_discard_hook(nv2a_metal_discard_range);
+        if (rcfg->direct_metal_present) {
+            XboxMetalPresentHook hook = {
+                .attach_layer = metal_present_attach_layer,
+                .resize       = metal_present_resize,
+                .detach       = metal_present_detach,
+                .tick         = metal_present_tick,
+                .get_stats    = metal_present_get_stats,
+            };
+            xbox_HostWindowRegisterMetalHook(&hook);
         }
-        if (getenv("RECOMP_NV2A_DEFER_COLOR"))
-            nv2a_backend_register_surface_sync(nv2a_gl_sync_surfaces);
-        fprintf(stderr, "[NV2A GL] enabled for eligible batches\n");
+        metal_registered = 1;
+        fprintf(stderr, "[NV2A METAL] native Metal backend enabled (RECOMP_NV2A_BACKEND=gl for OpenGL fallback)\n");
     }
+#endif
+#ifdef HAVE_NV2A_GL
+    if (!metal_registered) {
+#ifdef __APPLE__
+        setenv("RECOMP_NV2A_GL", "1", 0);
+#endif
+        const char *renderer = getenv("RECOMP_NV2A_GL");
+        if (renderer && strcmp(renderer, "1") == 0) {
+            nv2a_backend_register_flat_draw(nv2a_gl_draw_flat);
+            {
+                const char *vsh_env = getenv("RECOMP_NV2A_GPU_VSH");
+                if (!vsh_env || vsh_env[0] != '0')
+                    nv2a_backend_register_vsh_draw(nv2a_gl_draw_vsh);
+            }
+            nv2a_backend_register_write_hook(nv2a_gl_guest_write);
+            if (getenv("RECOMP_NV2A_DEFER_COLOR"))
+                nv2a_backend_register_accel_clear(nv2a_gl_clear);
+            if (getenv("RECOMP_NV2A_DEFER_VISIBILITY")) {
+                nv2a_backend_register_visibility_read(nv2a_gl_read_visibility);
+#ifdef __APPLE__
+                if (!getenv("RECOMP_NV2A_SYNC_VISIBILITY"))
+                    nv2a_backend_register_visibility_report(nv2a_gl_submit_visibility_report,
+                                                            nv2a_gl_poll_visibility);
+#endif
+            }
+            if (getenv("RECOMP_NV2A_DEFER_COLOR")) {
+                nv2a_backend_register_surface_sync(nv2a_gl_sync_surfaces);
+                nv2a_backend_register_discard_hook(nv2a_gl_discard_range);
+            }
+            fprintf(stderr, "[NV2A GL] enabled for eligible batches\n");
+        }
+    }
+#endif
 #endif
     xbox_FramebufferWindowSetTitle(title, 23);
     return xbox_HostWindowMain(boot_and_run);

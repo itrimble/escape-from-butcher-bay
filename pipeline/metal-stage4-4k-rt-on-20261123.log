@@ -1,0 +1,2524 @@
+[NV2A METAL] native Metal backend enabled (RECOMP_NV2A_BACKEND=gl for OpenGL fallback)
+[METAL PRESENT] CAMetalLayer attached: 3840x2160 (scale=2.0, triple-buffered, vsync=on, device=Apple M4 Max)
+  [FBWIN] direct CAMetalLayer window open (2560x1440 drawable, vsync on); guest runs on a pthread
+[window] windowed 1280x720, vsync on
+=== Escape from Butcher Bay ===
+XBE loaded: 5533696 bytes
+xbox_MemoryLayoutInit: mapped 65536 KB at 0x0x300000000 (offset +12884901888 from Xbox base)
+  XBE header: 4096 bytes at 0x300010000 (Xbox VA 0x00010000)
+  XBE sections: 15 (headers at file offset 0x00000370)
+  [ 0] .text        VA=0x00011000 vsize=4404812  raw=0x00001000 rsize=4404812 
+  [ 1] XONLINE      VA=0x00444660 vsize=94584    raw=0x00435000 rsize=94584   
+  [ 2] XNET         VA=0x0045B7E0 vsize=72128    raw=0x0044D000 rsize=72128   
+  [ 3] D3DX         VA=0x0046D1A0 vsize=8536     raw=0x0045F000 rsize=8528     (BSS)
+  [ 4] XMV          VA=0x0046F300 vsize=162412   raw=0x00462000 rsize=162396   (BSS)
+  [ 5] DSOUND       VA=0x00496D80 vsize=121484   raw=0x0048A000 rsize=120868   (BSS)
+  [ 6] D3D          VA=0x004B4820 vsize=75660    raw=0x004A8000 rsize=61112    (BSS)
+  [ 7] XGRPH        VA=0x004C6FC0 vsize=128908   raw=0x004B7000 rsize=128896   (BSS)
+  [ 8] XPP          VA=0x004E6760 vsize=31764    raw=0x004D7000 rsize=31764   
+  [ 9] .rdata       VA=0x004EE380 vsize=297280   raw=0x004DF000 rsize=297264   (BSS)
+  [10] .data        VA=0x00536CC0 vsize=266960   raw=0x00528000 rsize=67660    (BSS)
+  [11] XON_RD       VA=0x00577FA0 vsize=4972     raw=0x00539000 rsize=4972    
+  [12] DOLBY        VA=0x00579320 vsize=29056    raw=0x0053B000 rsize=29036    (BSS)
+  [13] $$XTIMAGE    VA=0x005804A0 vsize=10240    raw=0x00543000 rsize=10240   
+  [14] .XTLID       VA=0x00582CA0 vsize=1424     raw=0x00546000 rsize=1424    
+  Loaded 15/15 sections (5495684 bytes total)
+  Toolkit region: 0x00700000 (image ends 0x00583230)
+  Kernel thunks: 143 entries at Xbox VA 0x004EE380
+  Stack: 8192 KB at Xbox VA 0x00780000 (ESP = 0x00F7FFF0)
+  TLS: 164-byte block at 0x00770000, fs:[4] = 0x007700A4 (index will be -41)
+  TIB: fake TIB at VA 0x4000, TLS at 0x00760000, RW data at 0x00700000
+  Contiguous window: 64 MB at Xbox VA 0x80000000
+  NV2A register aperture: 16 MB at Xbox VA 0xFD000000 (zeroed, no register semantics)
+  APU: 0xFE800000..0xFE830000 trapped for MMIO (GP/EP DSP memory left as RAM)
+  AC97: bus-master writes trapped at 0xFEC00000 (POSIX; channel reset completes on write)
+  AC97: codec reported ready at 0xFEC00130 (DirectSound will initialise)
+  MCPX device aperture: 8 MB at Xbox VA 0xFE800000 (APU/AC97/USB/NIC, zeroed)
+  Flash ROM aperture: 1 MB at Xbox VA 0xFF000000 (zeroed, not a real BIOS image)
+  NV2A busy-bit ack: 6 register(s) acknowledged
+  Kernel: fake PE header at Xbox VA 0x80010000 (native 0x380010000)
+  Heap: 48 MB at Xbox VA 0x00F80000-0x04000000
+  RAM mirror: 28/28 views mapped (covers 1856 MB)
+  Extended VMA: reserved 191 MB at 0x374000000, guest 0x74000000..0x7FFE0000
+  Tiled aperture alias verified (tiled 0xF0000000 == contiguous 0x80000000)
+  Tiled aperture: 64 MB at Xbox VA 0xF0000000 (aliases the contiguous window)
+xbox_MemoryLayoutInit: complete
+[NV2A] GPU batches drawn=0 gpu_vsh=0 declined=0 small=0 depth=0 stencil=0 query=0 surface=0 clip=0 swz=0 mask=0 bpp=0 size=0 combiners=0 textured=0 varying=0 drawn_textured=0 dual=0 depth_written=0 triple=0 cube=0 stencil_tested=0 stencil_written=0 generic=0
+[NV2A] combiner rejects aniso=0 cube_mis=0 multi_cube=0 size=0 cube_fmt=0 palette=0 border=0 disabled=0
+[NV2A] stage modes:
+[GPU] surface 0x00000000 pitch 0 clip 0x0+0+0 clears 0 | 0 unhandled methods (0 distinct)
+[GPU] draws 0 (0 with coordinates), 0 indices; x 0.0..0.0  y 0.0..0.0
+[GPU] brightest pixel written 0x00000000
+[GPU] 0 pixels written; draw surface 0x00000000 -> 0x80000000, clear surface 0x00000000 -> 0x80000000
+[GPU] rasterised 0 triangles; 0 batches skipped as not screen-space, 0 triangles fully off-surface
+[GPU] vertex programs: 0 batches, 0 vertices; 0 triangles dropped behind the eye
+[GPU]   of the rest: 0 degenerate/NaN, 0 off-surface, 0 drawn; pixels 0 written, 0 depth-failed; x 0..0 y 0..0 z 0..0
+[GPU]   blend pairs (src/dst):
+[GPU]   program attribute formats (slot:type/size):
+[GPU] batches: 0 textured, 0 with no texcoords, 0 with texcoords but no usable stage
+[APU] DSP GP/EP initialized (STUBBED - passthrough mode)
+[PB] 0 pushbuffer calls followed
+  [NV2A] PCRTC_START = 0x00000000
+[SDL2] audio initialized: driver dummy (48000 Hz stereo 16-bit, 4 x 1024-sample buffers, 85.3 ms queued max) [silent: no device output]
+[APU] Using SDL2 audio backend (pacing: 2048..4096 samples queued)
+[APU] MCPX APU initialized (standalone)
+[APU]   RAM pointer: 0x300000000
+[APU]   MMIO base: 0xFE800000 (512KB)
+[APU]   VP: 256 max voices, 32 samples/frame
+[BOOT] emulated APU up
+  Kernel thunk bridge: resolving 143 entries at 0x004EE380
+  Kernel data exports: initialized at Xbox VA 0x00740000
+  Kernel thunk bridge: 143/143 resolved (143 bridged, 0 stub)
+  Synthetic VA range: 0xFE000000-0xFE000238
+  OHCI: two controllers at 0xFED00000 and 0xFED08000, 4 ports each, one device on HC0 port 1
+  [HEAP] #1: size=292 align=16 → 0x00F80000..0x00F80124 (used 292/50855936)
+Entry point: 0x0041FB8A
+  [KERNEL] #1: ordinal 255 (slot 107) esp=0x00F7FF9C ret=0x0041EBB7
+  [KERNEL] PsCreateSystemThreadEx #1: routine=0x0041EAE0 ctx1=0x0041FB16 ctx2=0x00000000
+  [HEAP] #2: size=176 align=16 → 0x00F80130..0x00F801E0 (used 480/50855936)
+  [KERNEL] PsCreateSystemThreadEx: 164-byte TLS at 0x00F80130, fs:[4] = 0x00F801D4
+  [KERNEL] #2: ordinal 277 (slot 0) esp=0x00F7FF40 ret=0x0041E891
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #3: ordinal 294 (slot 1) esp=0x00F7FF40 ret=0x0041E8B4
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #4: ordinal 47 (slot 65) esp=0x00F7FF00 ret=0x0042438F
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #5: ordinal 107 (slot 50) esp=0x00F7FEE8 ret=0x00424C39
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #6: ordinal 113 (slot 49) esp=0x00F7FEEC ret=0x00424C46
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #7: ordinal 24 (slot 3) esp=0x00F7FEC4 ret=0x00423BC7
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #8: ordinal 301 (slot 4) esp=0x00F7FED4 ret=0x00423BCE
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #9: ordinal 149 (slot 131) esp=0x00F7FEE0 ret=0x00424C0E
+  [KERNEL] → returned 0x00000000
+  [HEAP] #3: size=292 align=16 → 0x00F801E0..0x00F80304 (used 772/50855936)
+  [KERNEL] #10: ordinal 184 (slot 87) esp=0x00F7FE50 ret=0x00422642
+  [KERNEL] NtAllocateVirtualMemory: base=0x00000000 size=1048576 type=0x2000 prot=0x4
+  [KERNEL] NtAllocateVirtualMemory (extended VMA): base=0x74000000 size=1048576 status=0x00000000
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #11: ordinal 184 (slot 87) esp=0x00F7FE50 ret=0x0042267B
+  [KERNEL] NtAllocateVirtualMemory: base=0x74000000 size=4096 type=0x1000 prot=0x4
+  [KERNEL] NtAllocateVirtualMemory (extended VMA): base=0x74000000 size=4096 status=0x00000000
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #12: ordinal 291 (slot 2) esp=0x00F7FE60 ret=0x00422783
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #13: ordinal 202 (slot 11) esp=0x00F7FEA8 ret=0x00423E4A
+  [PATH] \Device\Harddisk0\partition1\ -> partition image
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #14: ordinal 218 (slot 109) esp=0x00F7FEAC ret=0x00423E65
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #15: ordinal 187 (slot 10) esp=0x00F7FEBC ret=0x00423E70
+  [KERNEL] NtClose: handle=0x48000001
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #16: ordinal 67 (slot 5) esp=0x00F7FF00 ret=0x0042440E
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #17: ordinal 190 (slot 6) esp=0x00F7FC18 ret=0x00423FB8
+  [FILE] \Device\Harddisk0\partition1\TDATA (disp 3 opts 0x4021 from 0x00423FB8) -> 0x00000000
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #18: ordinal 187 (slot 10) esp=0x00F7FC38 ret=0x00423FC8
+  [KERNEL] NtClose: handle=0x48000001
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #19: ordinal 289 (slot 7) esp=0x00F7FC34 ret=0x00424038
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #20: ordinal 190 (slot 6) esp=0x00F7FC18 ret=0x00424075
+  [FILE] \Device\Harddisk0\partition1\TDATA\56550026 (disp 3 opts 0x4021 from 0x00424075) -> 0x00000000
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #21: ordinal 187 (slot 10) esp=0x00F7FC38 ret=0x00424288
+  [KERNEL] NtClose: handle=0x48000001
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #22: ordinal 67 (slot 5) esp=0x00F7FC34 ret=0x0042429A
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #23: ordinal 190 (slot 6) esp=0x00F7FC18 ret=0x00423FB8
+  [FILE] \Device\Harddisk0\partition1\UDATA (disp 3 opts 0x4021 from 0x00423FB8) -> 0x00000000
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #24: ordinal 187 (slot 10) esp=0x00F7FC38 ret=0x00423FC8
+  [KERNEL] NtClose: handle=0x48000001
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #25: ordinal 289 (slot 7) esp=0x00F7FC34 ret=0x00424038
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #26: ordinal 190 (slot 6) esp=0x00F7FC18 ret=0x00424075
+  [FILE] \Device\Harddisk0\partition1\UDATA\56550026 (disp 3 opts 0x4021 from 0x00424075) -> 0x00000000
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #27: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B5C
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #28: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #29: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #30: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #31: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #32: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #33: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #34: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #35: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #36: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #37: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #38: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #39: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #40: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #41: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #42: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #43: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #44: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #45: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #46: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #47: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #48: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #49: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #50: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #51: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #52: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #53: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #54: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #55: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #56: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #57: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #58: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B5C
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #59: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #60: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #61: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #62: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #63: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #64: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #65: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #66: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #67: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #68: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #69: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #70: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #71: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #72: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #73: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #74: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #75: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #76: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #77: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #78: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #79: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #80: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #81: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #82: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #83: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #84: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #85: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #86: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000001
+  [KERNEL] #87: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B5C
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #88: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #89: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #90: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #91: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #92: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #93: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #94: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #95: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #96: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #97: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #98: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #99: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #100: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #101: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #102: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #103: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #104: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #105: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #106: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #107: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #108: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #109: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #110: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #111: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #112: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #113: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #114: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #115: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #116: ordinal 289 (slot 7) esp=0x00F7FC0C ret=0x00424B78
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #117: ordinal 279 (slot 133) esp=0x00F7FC08 ret=0x00424B88
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #118: ordinal 289 (slot 7) esp=0x00F7FC34 ret=0x0042412E
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #119: ordinal 190 (slot 6) esp=0x00F7FC18 ret=0x0042415E
+  [FILE] \Device\Harddisk0\partition1\UDATA\56550026\TitleMeta.xbx (disp 3 opts 0x22 from 0x0042415E) -> 0x00000000
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #120: ordinal 211 (slot 94) esp=0x00F7FC28 ret=0x00424180
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #121: ordinal 187 (slot 10) esp=0x00F7FC38 ret=0x0042422D
+  [KERNEL] NtClose: handle=0x48000002
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #122: ordinal 289 (slot 7) esp=0x00F7FBBC ret=0x00423EC5
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #123: ordinal 190 (slot 6) esp=0x00F7FBA0 ret=0x00423EF5
+  [FILE] \Device\Harddisk0\partition1\UDATA\56550026\TitleImage.xbx (disp 3 opts 0x22 from 0x00423EF5) -> 0x00000000
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #124: ordinal 211 (slot 94) esp=0x00F7FBB0 ret=0x00423F12
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #125: ordinal 187 (slot 10) esp=0x00F7FBC0 ret=0x00423F5E
+  [KERNEL] NtClose: handle=0x48000002
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #126: ordinal 187 (slot 10) esp=0x00F7FC38 ret=0x00424288
+  [KERNEL] NtClose: handle=0x48000001
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #127: ordinal 67 (slot 5) esp=0x00F7FC34 ret=0x0042429A
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #128: ordinal 202 (slot 11) esp=0x00F7FB80 ret=0x0041F6AF
+  [PATH] \Device\Harddisk0\partition0 -> partition image
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #129: ordinal 219 (slot 27) esp=0x00F7FB78 ret=0x0041F6E4
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #130: ordinal 236 (slot 28) esp=0x00F7FB70 ret=0x0041F8A4
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #131: ordinal 187 (slot 10) esp=0x00F7FB94 ret=0x0041F8AF
+  [KERNEL] NtClose: handle=0x48000001
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #132: ordinal 289 (slot 7) esp=0x00F7FDD4 ret=0x0041F930
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #133: ordinal 289 (slot 7) esp=0x00F7FDD4 ret=0x0041F93D
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #134: ordinal 202 (slot 11) esp=0x00F7FD40 ret=0x00424514
+  [PATH] \Device\Harddisk0\Partition5 -> partition image
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #135: ordinal 196 (slot 112) esp=0x00F7FD28 ret=0x00424546
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #136: ordinal 196 (slot 112) esp=0x00F7FD28 ret=0x00424582
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #137: ordinal 277 (slot 0) esp=0x00F7FB7C ret=0x0042287A
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #138: ordinal 184 (slot 87) esp=0x00F7FB14 ret=0x004214F5
+  [KERNEL] NtAllocateVirtualMemory: base=0x74001000 size=8192 type=0x1000 prot=0x4
+  [KERNEL] NtAllocateVirtualMemory (extended VMA): base=0x74001000 size=8192 status=0x00000000
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #139: ordinal 294 (slot 1) esp=0x00F7FB7C ret=0x00422E2B
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #140: ordinal 128 (slot 53) esp=0x00F7FD4C ret=0x0042469C
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #141: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x004246C4
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #142: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #143: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #144: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #145: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #146: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #147: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #148: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #149: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #150: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #151: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #152: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #153: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #154: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #155: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #156: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #157: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #158: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #159: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #160: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #161: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #162: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #163: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #164: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #165: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x00424759
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #166: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x004247A7
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #167: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x004247A7
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #168: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x004247A7
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #169: ordinal 236 (slot 28) esp=0x00F7FD30 ret=0x004247A7
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #170: ordinal 277 (slot 0) esp=0x00F7FCAC ret=0x0042300B
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #171: ordinal 294 (slot 1) esp=0x00F7FCA8 ret=0x00423193
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #172: ordinal 200 (slot 17) esp=0x00F7FD28 ret=0x004247E1
+  [FILE] NtFsControlFile(0x90020) - stub
+  [KERNEL] → returned 0xC00000BB
+  [KERNEL] #173: ordinal 187 (slot 10) esp=0x00F7FD4C ret=0x004247EA
+  [KERNEL] NtClose: handle=0x48000001
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #174: ordinal 202 (slot 11) esp=0x00F7FD84 ret=0x00423E4A
+  [PATH] \Device\Harddisk0\Partition5\ -> partition image
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #175: ordinal 218 (slot 109) esp=0x00F7FD88 ret=0x00423E65
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #176: ordinal 187 (slot 10) esp=0x00F7FD98 ret=0x00423E70
+  [KERNEL] NtClose: handle=0x48000001
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #177: ordinal 67 (slot 5) esp=0x00F7FDD4 ret=0x0041F999
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #178: ordinal 24 (slot 3) esp=0x00F7FEE4 ret=0x0041D3E5
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #179: ordinal 203 (slot 117) esp=0x00F7EC70 ret=0x0042014C
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #180: ordinal 215 (slot 116) esp=0x00F7EC68 ret=0x00420174
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #181: ordinal 187 (slot 10) esp=0x00F7EC70 ret=0x0042017F
+  [KERNEL] NtClose: handle=0xDEAD0001
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #182: ordinal 289 (slot 7) esp=0x00F7E9CC ret=0x0041E2E5
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #183: ordinal 190 (slot 6) esp=0x00F7E9B4 ret=0x0041E3A2
+  [FILE] t:\$u\contentmeta.xbx (disp 1) -> 0xC000003A FAILED (win32 err=3 ERROR_PATH_NOT_FOUND)
+  [KERNEL] → returned 0xC000003A
+  [KERNEL] #184: ordinal 301 (slot 4) esp=0x00F7E9CC ret=0x0041F294
+  [KERNEL] → returned 0x00000003
+  [KERNEL] #185: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #186: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #187: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #188: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #189: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #190: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #191: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #192: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #193: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #194: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #195: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #196: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #197: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #198: ordinal 291 (slot 2) esp=0x00F7FEE8 ret=0x0041A852
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #199: ordinal 277 (slot 0) esp=0x00F7FD78 ret=0x0042287A
+  [KERNEL] → returned 0x00000000
+  [KERNEL] #200: ordinal 294 (slot 1) esp=0x00F7FD78 ret=0x00422E2B
+  [KERNEL] → returned 0x00000000
+  [HEAP] #4: size=52 align=4096 → 0x00F81000..0x00F81034 (used 4148/50855936)
+  [HEAP] #5: size=308 align=4096 → 0x00F82000..0x00F82134 (used 8500/50855936)
+  [HEAP] #6: size=4096 align=4096 → 0x00F83000..0x00F84000 (used 16384/50855936)
+  [CONTIG] t=0.0s alloc 0x81000000 19868 KB: in use 19868 KB, peak 19868 KB, high-water 36252 KB (allocs=1 frees=0)
+  [HEAP] #7: size=4096 align=4096 → 0x00F84000..0x00F85000 (used 20480/50855936)
+  [HEAP] #8: size=4096 align=4096 → 0x00F85000..0x00F86000 (used 24576/50855936)
+  [CONTIG] t=0.0s alloc 0x80001000 64 KB: in use 19932 KB, peak 19932 KB, high-water 36252 KB (allocs=2 frees=0)
+  [CONTIG] t=0.0s alloc 0x80011000 64 KB: in use 19996 KB, peak 19996 KB, high-water 36252 KB (allocs=3 frees=0)
+  [CONTIG] t=0.0s alloc 0x80021000 8 KB: in use 20004 KB, peak 20004 KB, high-water 36252 KB (allocs=4 frees=0)
+  [CONTIG] t=0.0s alloc 0x80023000 8 KB: in use 20012 KB, peak 20012 KB, high-water 36252 KB (allocs=5 frees=0)
+  [HEAP] #9: size=4096 align=4096 → 0x00F86000..0x00F87000 (used 28672/50855936)
+  [FILE] D:\EnvironmentXbox.cfg (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [HEAP] #10: size=4096 align=4096 → 0x00F87000..0x00F88000 (used 32768/50855936)
+  [HEAP] #11: size=4096 align=4096 → 0x00F88000..0x00F89000 (used 36864/50855936)
+  [BRIDGE] NtCreateEvent: handle_ptr=0x00F7EEF4 type=1 init=0 → status=0x00000000 handle=0x5A000024
+  [KERNEL] PsCreateSystemThreadEx #2: routine=0x0041EAE0 ctx1=0x002F3AA0 ctx2=0x74044944
+  [HEAP] #12: size=524288 align=4096 → 0x00F89000..0x01009000 (used 561152/50855936)
+  [CONTIG] t=0.0s alloc 0x80025000 4 KB: in use 20016 KB, peak 20016 KB, high-water 36252 KB (allocs=6 frees=0)
+  [KERNEL] PsCreateSystemThreadEx: spawned worker 0x0041EAE0 (ctx=0x002F3AA0, stack top 0x01008FF0)
+  [BRIDGE] NtCreateEvent: handle_ptr=0x00F7EEF4 type=1 init=0 → status=0x00000000 handle=0x5A00002C
+  [KERNEL] PsCreateSystemThreadEx #3: routine=0x0041EAE0 ctx1=0x002F3AA0 ctx2=0x740449A4
+  [HEAP] #13: size=524288 align=4096 → 0x01009000..0x01089000 (used 1085440/50855936)
+  [KERNEL] PsCreateSystemThreadEx: spawned worker 0x0041EAE0 (ctx=0x002F3AA0, stack top 0x01088FF0)
+  [BRIDGE] NtCreateEvent: handle_ptr=0x00F7EF10 type=1 init=0 → status=0x00000000 handle=0x5A000034
+  [KERNEL] PsCreateSystemThreadEx #4: routine=0x0041EAE0 ctx1=0x002F3AA0 ctx2=0x74044930
+  [HEAP] #14: size=524288 align=4096 → 0x01089000..0x01109000 (used 1609728/50855936)
+  [KERNEL] PsCreateSystemThreadEx: spawned worker 0x0041EAE0 (ctx=0x002F3AA0, stack top 0x01108FF0)
+[POLL] stream=00F87F34 ebx=00000000 +30=00F86F34 +60=00F88F70 +70=00000000 +74=00000000 +78=00000800 b86=00
+[POLL]   io=00F88F70 off=00000000:00000000 +14=00F88F70 +34=740048F0 +38=00000800 +40=00000001 +4C=00000000
+  [HEAP] #15: size=292 align=16 → 0x01109000..0x01109124 (used 1610020/50855936)
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000006 handle=0x5a000034 timeout=finite
+  [HEAP] #16: size=292 align=16 → 0x01109130..0x01109254 (used 1610324/50855936)
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000002 handle=0x5a000024 timeout=finite
+  [HEAP] #17: size=292 align=16 → 0x01109260..0x01109384 (used 1610628/50855936)
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000004 handle=0x5a00002c timeout=finite
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000006 handle=0x5a000034 timeout=finite
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000006 handle=0x5a000034 timeout=finite
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000006 handle=0x5a000034 timeout=finite
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000006 handle=0x5a000034 timeout=finite
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000006 handle=0x5a000034 timeout=finite
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000006 handle=0x5a000034 timeout=finite
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000006 handle=0x5a000034 timeout=finite
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000006 handle=0x5a000034 timeout=finite
+  [CS] thread 1008 waiting on guest lock 0x740047C8 (held by thread 0)
+  [CS] enters=3635 leaves=3634 (outstanding 1)
+  [CS]     guest 0x00435E90
+  [CS]     guest 0x002FDF01
+  [CS]     guest 0x004F2614
+  [CS]     guest 0x00435EB0
+  [CS]     guest 0x0002D111
+  [CS]     guest 0x004F2614
+  [CS]     guest 0x00439A00
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x00416A74
+  [CS] thread 1008 acquired 0x740047C8
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000006 handle=0x5a000034 timeout=finite
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [CS] thread 1006 waiting on guest lock 0x740044A8 (held by thread 0)
+  [CS] enters=3931 leaves=3930 (outstanding 1)
+  [CS]     guest 0x004F2648
+  [CS]     guest 0x00435EB0
+  [CS]     guest 0x0002CB76
+  [CS]     guest 0x004F2648
+  [CS]     guest 0x00439A10
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x00416A74
+  [CS]     guest 0x004EF490
+  [CS]     guest 0x002F3AA0
+  [CS] thread 1006 acquired 0x740044A8
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000004 handle=0x5a00002c timeout=finite
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000002 handle=0x5a000024 timeout=finite
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000006 handle=0x5a000034 timeout=finite
+  [FILE] D:\Config_Xbox_1.mpp (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[POLL] stream=00F87F34 ebx=00000000 +30=00F86F34 +60=00F88F70 +70=00000000 +74=00000000 +78=00001000 b86=00
+[POLL]   io=00F88F70 off=00000000:00000000 +14=00000000 +34=74049010 +38=00001000 +40=00000001 +4C=0000043D
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000002 handle=0x5a000024 timeout=finite
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000006 handle=0x5a000034 timeout=finite
+  [HEAP] #18: size=4096 align=4096 → 0x0110A000..0x0110B000 (used 1617920/50855936)
+  [FILE] D:\Content\Feedback\Feedback.xrg (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[POLL] stream=00F87F34 ebx=00000000 +30=00F86F34 +60=00F88F70 +70=00000000 +74=00000000 +78=0000F000 b86=00
+[POLL]   io=00F88F70 off=00000000:00000000 +14=00000000 +34=74057ED0 +38=0000F000 +40=00000001 +4C=000008FC
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000002 handle=0x5a000024 timeout=finite
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000006 handle=0x5a000034 timeout=finite
+[XPP HLE] XInitDevices(count=2) -> direct XInput active (OHCI bypassed)
+  PAD: live input from /tmp/efbb-metal-rt-on/pad
+  [BRIDGE] NtCreateEvent: handle_ptr=0x00F7F114 type=1 init=0 → status=0x00000000 handle=0x5A000020
+  [KERNEL] PsCreateSystemThreadEx #5: routine=0x0041EAE0 ctx1=0x002F3AA0 ctx2=0x740AA160
+  [HEAP] #19: size=524288 align=4096 → 0x0110B000..0x0118B000 (used 2142208/50855936)
+  [KERNEL] PsCreateSystemThreadEx: spawned worker 0x0041EAE0 (ctx=0x002F3AA0, stack top 0x0118AFF0)
+  [HEAP] #20: size=292 align=16 → 0x0118B000..0x0118B124 (used 2142500/50855936)
+  [KERNEL] NtWaitForSingleObjectEx: token=0x48000001 handle=0x5a000020 timeout=finite
+  [HEAP] #21: size=48 align=16 → 0x0118B130..0x0118B160 (used 2142560/50855936)
+  [HEAP] #22: size=184 align=16 → 0x0118B160..0x0118B218 (used 2142744/50855936)
+  [HEAP] #23: size=1348 align=16 → 0x0118B220..0x0118B764 (used 2144100/50855936)
+  [HEAP] #24: size=32 align=16 → 0x0118B770..0x0118B790 (used 2144144/50855936)
+  [CONTIG] t=1.1s alloc 0x80026000 8 KB: in use 20024 KB, peak 20024 KB, high-water 36252 KB (allocs=7 frees=0)
+  [CONTIG] t=1.1s alloc 0x80028000 24 KB: in use 20048 KB, peak 20048 KB, high-water 36252 KB (allocs=8 frees=0)
+  [CONTIG] t=1.1s alloc 0x8002E000 4 KB: in use 20052 KB, peak 20052 KB, high-water 36252 KB (allocs=9 frees=0)
+  [CONTIG] t=1.1s alloc 0x80030000 32 KB: in use 20084 KB, peak 20084 KB, high-water 36252 KB (allocs=10 frees=0)
+  [CONTIG] t=1.1s alloc 0x80038000 20 KB: in use 20104 KB, peak 20104 KB, high-water 36252 KB (allocs=11 frees=0)
+  [CONTIG] t=1.1s alloc 0x80040000 16 KB: in use 20120 KB, peak 20120 KB, high-water 36252 KB (allocs=12 frees=0)
+  [CONTIG] t=1.1s alloc 0x80044000 64 KB: in use 20184 KB, peak 20184 KB, high-water 36252 KB (allocs=13 frees=0)
+  [CONTIG] t=1.1s alloc 0x80054000 8 KB: in use 20192 KB, peak 20192 KB, high-water 36252 KB (allocs=14 frees=0)
+  [CONTIG] t=1.1s alloc 0x80058000 8 KB: in use 20200 KB, peak 20200 KB, high-water 36252 KB (allocs=15 frees=0)
+  [CONTIG] t=1.1s alloc 0x8005C000 4 KB: in use 20204 KB, peak 20204 KB, high-water 36252 KB (allocs=16 frees=0)
+  [KERNEL] KeConnectInterrupt: vector 6 -> routine 0x004A1099 context 0x0118B240
+[APU] started by the title (SECTL=0000000F FECTL=0000100F)
+[APU] DSP doorbell ack: auto (GP scratch page 0 + 0x810, from GPSADDR)
+[APU] DSP doorbell: GP scratch SGE table 0x00074000 maps page 0x00068000 (win); doorbell at physical 0x00068810
+  [HEAP] #25: size=40964 align=16 → 0x0118B790..0x01195794 (used 2185108/50855936)
+  [KERNEL] KeConnectInterrupt: vector 5 -> routine 0x0049B6F2 context 0x0118B224
+  [HEAP] #26: size=292 align=16 → 0x011957A0..0x011958C4 (used 2185412/50855936)
+  [FILE] D:\XBox\DSPEffect.bin (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[POLL] stream=00F87F34 ebx=00000000 +30=00F86F34 +60=00F88F70 +70=00000000 +74=00000000 +78=00004000 b86=00
+[POLL]   io=00F88F70 off=00000000:00000000 +14=00000000 +34=740B2B90 +38=00004000 +40=00000001 +4C=0000EEA6
+  [HEAP] #27: size=380928 align=16 → 0x011958D0..0x011F28D0 (used 2566352/50855936)
+[APU] DSP doorbell (auto): command 0x00000003 acknowledged
+[APU] interrupt delivered to 0x0049B6F2 -> claimed
+  [KERNEL] PsCreateSystemThreadEx #6: routine=0x0041EAE0 ctx1=0x002F3AA0 ctx2=0x740AA114
+  [HEAP] #28: size=524288 align=4096 → 0x011F3000..0x01273000 (used 3092480/50855936)
+  [KERNEL] PsCreateSystemThreadEx: spawned worker 0x0041EAE0 (ctx=0x002F3AA0, stack top 0x01272FF0)
+  [HEAP] #29: size=292 align=16 → 0x01273000..0x01273124 (used 3092772/50855936)
+[POLL] other delay ret=0041E85A outer=004073B8 esi=740AA114
+  [KERNEL] PsCreateSystemThreadEx #7: routine=0x0041EAE0 ctx1=0x002F3AA0 ctx2=0x740AA150
+  [HEAP] #30: size=524288 align=4096 → 0x01274000..0x012F4000 (used 3620864/50855936)
+  [KERNEL] PsCreateSystemThreadEx: spawned worker 0x0041EAE0 (ctx=0x002F3AA0, stack top 0x012F3FF0)
+  [HEAP] #31: size=292 align=16 → 0x012F4000..0x012F4124 (used 3621156/50855936)
+[POLL] other delay ret=0041E85A outer=0040614C esi=740AA150
+  [HEAP] #32: size=1048624 align=4096 → 0x012F5000..0x013F5030 (used 4673584/50855936)
+  [PATH] \Device\Harddisk0\partition0 -> partition image
+  [KERNEL] KeConnectInterrupt: vector 0 -> routine 0x00466889 context 0x013F5030
+  [PATH] \Device\Harddisk0\partition0 -> partition image
+  [FILE] \Device\Harddisk0\partition1\CACHE\LocalCache00.bin (disp 3 opts 0x68 from 0x00452ECF) -> 0x00000000
+  [FILE] D:\ExtraContent\Offline01\info.xrg (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[POLL] stream=00F87F34 ebx=00000000 +30=00F86F34 +60=00F88F70 +70=00000000 +74=00000000 +78=00004800 b86=00
+[POLL]   io=00F88F70 off=00000000:00000000 +14=00000000 +34=740B2B90 +38=00004800 +40=00000001 +4C=00003F6C
+  [FILE] D:\Content\PB.xrg (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[POLL] stream=00F87F34 ebx=00000000 +30=00F86F34 +60=00F88F70 +70=00000000 +74=00000000 +78=00000800 b86=00
+[POLL]   io=00F88F70 off=00000000:00000000 +14=00000000 +34=740B2EC0 +38=00000800 +40=00000001 +4C=000043EC
+  [FILE] D:\Content\User.cfg (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[POLL] stream=00F87F34 ebx=00000000 +30=00F86F34 +60=00F88F70 +70=00000000 +74=00000000 +78=00000800 b86=00
+[POLL]   io=00F88F70 off=00000000:00000000 +14=00000000 +34=740B2EC0 +38=00000800 +40=00000001 +4C=000002C6
+  [FILE] D:\Content\Registry\StringTable_Eng.XCR (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[POLL] stream=00F87F34 ebx=00000000 +30=00F86F34 +60=00F88F70 +70=00000000 +74=00000000 +78=00000800 b86=00
+[POLL]   io=00F88F70 off=00000000:00000000 +14=00000000 +34=740B2EC0 +38=00000800 +40=00000001 +4C=0000005E
+  [BRIDGE] NtCreateEvent: handle_ptr=0x00F7EFF0 type=1 init=0 → status=0x00000000 handle=0x5A00005C
+  [KERNEL] PsCreateSystemThreadEx #8: routine=0x0041EAE0 ctx1=0x002F3AA0 ctx2=0x74036740
+  [KERNEL] PsCreateSystemThreadEx: spawned worker 0x0041EAE0 (ctx=0x002F3AA0, stack top 0x01484FF0)
+  [FILE] T:\$c\ (disp 1) -> 0xC0000034 FAILED (win32 err=2 ERROR_FILE_NOT_FOUND)
+  [FILE] D:\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[APU] interrupt delivered to 0x0049B6F2 -> claimed
+  [FILE] D:\ExtraContent\Offline01\Textures\Offline01.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[POLL] other delay ret=0041E85A outer=0040614C esi=740AA150
+  [CS] thread 1004 waiting on guest lock 0x74000610 (held by thread 0)
+  [CS] enters=71336 leaves=71335 (outstanding 1)
+  [CS]     guest 0x00427ED3
+  [CS]     guest 0x002F7176
+  [CS]     guest 0x0042302C
+  [CS]     guest 0x0042317B
+  [CS]     guest 0x002F7176
+  [CS]     guest 0x0042302C
+  [CS]     guest 0x00423193
+  [CS]     guest 0x0042317B
+  [CS]     guest 0x0042317B
+  [CS]     guest 0x0042302C
+  [CS] thread 1004 acquired 0x74000610
+  [FILE] D:\Content\Waves_XBox\DVD0.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Waves_XBox\DVD1.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Waves_XBox\LevelStreamedShared.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\ExtraContent\Offline01\Surfaces\ (disp 1) -> 0xC0000034 FAILED (win32 err=2 ERROR_FILE_NOT_FOUND)
+[APU] interrupt delivered to 0x0049B6F2 -> claimed
+  [FILE] D:\Content\Surfaces\CompiledSurfaces.xsu (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[APU] DSP doorbell (auto): command 0x00000002 acknowledged
+  [FILE] D:\Content\FONTS\MINIFONT2.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[PRESENT] reset #1 enter ready=00000000/00000000 free=00000000/00000000 vblank=00000000/00000000 display=00000000 target=00000000
+  [CONTIG] t=1.2s alloc 0x801C0000 1200 KB: in use 22776 KB, peak 22776 KB, high-water 36252 KB (allocs=27 frees=0)
+  [CONTIG] t=1.2s alloc 0x80418000 1200 KB: in use 25176 KB, peak 25176 KB, high-water 36252 KB (allocs=29 frees=0)
+[PRESENT] reset #1 leave ready=00000000/00000000 free=74220ECC/74220F00 vblank=00000000/00000000 display=00000000 target=74220E98
+  [KERNEL] KeConnectInterrupt: vector 3 -> routine 0x004BD190 context 0x004C5528
+  [PORT] outb 0x80C0 = 0x1 (ignored)
+[SEM] rebinding target 8003F000 -> live 8003E000 (device=004C3900)
+[SEM] va=8003E000 before=00000003 param=00000005 after=00000005 device=004C3900 put=0000000D live=8003E000 at_live=00000003
+[SEM] va=8003E000 before=00000005 param=00000007 after=00000007 device=004C3900 put=0000000D live=8003E000 at_live=00000005
+[SEM] va=8003E000 before=00000007 param=00000009 after=00000009 device=004C3900 put=0000000D live=8003E000 at_live=00000007
+[SEM] va=8003E000 before=00000009 param=0000000B after=0000000B device=004C3900 put=0000000D live=8003E000 at_live=00000009
+  [KERNEL] event 0x004C56BC built by the title: host event created (notification)
+  [NV2A] vblank -> ISR claimed it
+  [AV] SetDisplayMode mode=0x88070701 format=0x00000012 pitch=2560 fb=0x00094000
+  [FILE] D:\XBOX\VP.xrg (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\XBOX\VPDefines.xrg (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[SEM] va=8003E000 before=0000000B param=0000000D after=0000000D device=004C3900 put=0000000F live=8003E000 at_live=0000000B
+[SEM] va=8003E000 before=0000000D param=0000000F after=0000000F device=004C3900 put=00000011 live=8003E000 at_live=0000000D
+[SEM] va=8003E000 before=0000000F param=00000011 after=00000011 device=004C3900 put=00000013 live=8003E000 at_live=0000000F
+[SEM] va=8003E000 before=00000011 param=00000013 after=00000013 device=004C3900 put=00000015 live=8003E000 at_live=00000011
+[SEM] va=8003E000 before=00000013 param=00000015 after=00000015 device=004C3900 put=00000017 live=8003E000 at_live=00000013
+[SEM] va=8003E000 before=00000015 param=00000017 after=00000017 device=004C3900 put=00000019 live=8003E000 at_live=00000015
+[SEM] va=8003E000 before=00000017 param=00000019 after=00000019 device=004C3900 put=0000001B live=8003E000 at_live=00000017
+[SEM] va=8003E000 before=00000019 param=0000001B after=0000001B device=004C3900 put=0000001D live=8003E000 at_live=00000019
+[SEM] va=8003E000 before=0000001B param=0000001D after=0000001D device=004C3900 put=0000001F live=8003E000 at_live=0000001B
+[SEM] va=8003E000 before=0000001D param=0000001F after=0000001F device=004C3900 put=00000021 live=8003E000 at_live=0000001D
+[SEM] va=8003E000 before=0000001F param=00000021 after=00000021 device=004C3900 put=00000023 live=8003E000 at_live=0000001F
+[SEM] va=8003E000 before=00000021 param=00000023 after=00000023 device=004C3900 put=00000025 live=8003E000 at_live=00000021
+  [CONTIG] t=1.2s alloc 0x80704000 1200 KB: in use 28172 KB, peak 28172 KB, high-water 36252 KB (allocs=32 frees=0)
+[SEM] va=8003E000 before=00000023 param=00000025 after=00000025 device=004C3900 put=00000027 live=8003E000 at_live=00000023
+[SEM] va=8003E000 before=00000025 param=00000027 after=00000027 device=004C3900 put=00000029 live=8003E000 at_live=00000025
+[SEM] va=8003E000 before=00000027 param=00000029 after=00000029 device=004C3900 put=0000002B live=8003E000 at_live=00000027
+[SEM] va=8003E000 before=00000029 param=0000002B after=0000002B device=004C3900 put=0000002D live=8003E000 at_live=00000029
+[SEM] va=8003E000 before=0000002B param=0000002D after=0000002D device=004C3900 put=0000002F live=8003E000 at_live=0000002B
+[SEM] va=8003E000 before=0000002D param=0000002F after=0000002F device=004C3900 put=00000031 live=8003E000 at_live=0000002D
+[SEM] va=8003E000 before=0000002F param=00000031 after=00000031 device=004C3900 put=00000033 live=8003E000 at_live=0000002F
+[SEM] va=8003E000 before=00000031 param=00000033 after=00000033 device=004C3900 put=00000035 live=8003E000 at_live=00000031
+  [FILE] D:\XBOX\All.xvp (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\GUI\CubeWnd.XCR (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [NV2A] vblank -> ISR claimed it
+[PRESENT] serialized vblank retirement active
+  [CS] thread 1004 waiting on guest lock 0x740047C8 (held by thread 0)
+  [CS] enters=107860 leaves=107859 (outstanding 1)
+  [CS]     guest 0x004EF758
+  [CS]     guest 0x00422F81
+  [CS]     guest 0x00435E90
+  [CS]     guest 0x002FF158
+  [CS]     guest 0x00300237
+  [CS]     guest 0x002FF6A2
+  [CS]     guest 0x003DC861
+  [CS]     guest 0x00422F81
+  [CS]     guest 0x004336F8
+  [CS]     guest 0x003000C8
+  [CS] thread 1004 acquired 0x740047C8
+  [FILE] D:\Content\FONTS\TEXT.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [CS] thread 1006 waiting on guest lock 0x740047C8 (held by thread 0)
+  [CS] enters=108343 leaves=108342 (outstanding 1)
+  [CS]     guest 0x00435E90
+  [CS]     guest 0x002FDF01
+  [CS]     guest 0x00435EB0
+  [CS]     guest 0x0002CB76
+  [CS]     guest 0x004F2648
+  [CS]     guest 0x00439A10
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x00416A74
+  [CS]     guest 0x004EF490
+  [CS] thread 1006 acquired 0x740047C8
+  [FILE] D:\Content\FONTS\HEADINGS.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [CS] thread 1006 waiting on guest lock 0x740047C8 (held by thread 0)
+  [CS] enters=108765 leaves=108764 (outstanding 1)
+  [CS]     guest 0x00435E90
+  [CS]     guest 0x002FDF01
+  [CS]     guest 0x00435EB0
+  [CS]     guest 0x0002CB76
+  [CS]     guest 0x004F2648
+  [CS]     guest 0x00439A10
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x00416A74
+  [CS]     guest 0x004EF490
+  [CS] thread 1006 acquired 0x740047C8
+  [CS] thread 1008 waiting on guest lock 0x740044A8 (held by thread 0)
+  [CS] enters=108898 leaves=108897 (outstanding 1)
+  [CS]     guest 0x004F2614
+  [CS]     guest 0x00435EB0
+  [CS]     guest 0x0002D111
+  [CS]     guest 0x004F2614
+  [CS]     guest 0x00439A00
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x00416A74
+  [CS]     guest 0x004EF490
+  [CS]     guest 0x002F3AA0
+  [CS] thread 1008 acquired 0x740044A8
+  [NV2A] vblank -> ISR claimed it
+  [FILE] D:\Content\FONTS\HEADINGS.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [CS] thread 1006 waiting on guest lock 0x740047C8 (held by thread 0)
+  [CS] enters=109148 leaves=109147 (outstanding 1)
+  [CS]     guest 0x00435E90
+  [CS]     guest 0x002FDF01
+  [CS]     guest 0x00435EB0
+  [CS]     guest 0x0002CB76
+  [CS]     guest 0x004F2648
+  [CS]     guest 0x00439A10
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x00416A74
+  [CS]     guest 0x004EF490
+  [CS] thread 1006 acquired 0x740047C8
+  [FILE] D:\Content\FONTS\HEADINGS.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[NV2A METAL] initialized device='Apple M4 Max' raytracing=YES metalfx=YES depth_resolve=YES
+[NV2A CFG] backend=metal aspect=16:9 internal=1920x1080 (scale=3x) output=3840x2160 msaa=4x aniso=16x lod_bias=-0.35 hdr=1 metalfx=1 cas=1(0.55) detail=1(0.045) rt=1(0.38) shadow_bias=(1.5,0.5)
+[NV2A METAL RT] Hybrid Metal Ray-Traced Shadow Pass ready (BLAS cache=256, max instances=256, half-res + 3x3 bilateral)
+  [FILE] D:\Content\FONTS\HEADINGS.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\FONTS\HEADINGS.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\FONTS\HEADINGS.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\FONTS\HEADINGS.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\FONTS\HEADINGS.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\FONTS\HEADINGS.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\FONTS\HEADINGS.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\FONTS\HEADINGS.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] PsCreateSystemThreadEx #9: routine=0x0041EAE0 ctx1=0x002F3AA0 ctx2=0x74274E60
+  [KERNEL] PsCreateSystemThreadEx: spawned worker 0x0041EAE0 (ctx=0x002F3AA0, stack top 0x01505FF0)
+  [KERNEL] PsCreateSystemThreadEx #10: routine=0x0041EAE0 ctx1=0x002F3AA0 ctx2=0x74274D68
+  [KERNEL] PsCreateSystemThreadEx: out of thread stacks, running worker 0x0041EAE0 inline
+  [FILE] D:\Content\Waves_Xbox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_Xbox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[PB] present callback 0x00241C00 arg 0x00000001
+[PRESENT] serialized pushbuffer callback active
+  [NV2A] PCRTC_START = 0x001C0000
+[PB] scanout 801C0000 pitch 2560 draws 10
+[METAL PRESENT] MTLFXSpatialScaler ready: 1920x1080 -> 3840x2160 (BGRA8Unorm, perceptual)
+  [FILE] D:\Content\Fonts\Text.xfc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Fonts\Text.xfc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Fonts\Headings.xfc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Fonts\Headings.xfc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Fonts\MiniFont2.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Fonts\MiniFont2.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Waves_Xbox\LevelStreamedShared.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_Xbox\LevelStreamedShared.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\I1_Abbott.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\I1_Abbott.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\I1_Pigsville.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\I1_Pigsville.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\I1_Showers.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\I1_Showers.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Aquila.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Aquila.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Arrival.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Arrival.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Infirmary.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Infirmary.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_MainFrame.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_MainFrame.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Nightvision.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Nightvision.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Pit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Pit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_PopeJoe.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_PopeJoe.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_PrisonArea.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_PrisonArea.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Riot.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Riot.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_TheDream.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_TheDream.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Cellcrash.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Cellcrash.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Courtyard.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Courtyard.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Diner.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Diner.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_FuelTransport.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_FuelTransport.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Hangar.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Hangar.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Lair.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Lair.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Entrance.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Entrance.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Exit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Exit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Lower.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Lower.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Rift.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Rift.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Upper.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Upper.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_PrisonExit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_PrisonExit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Rail.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Rail.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_t17.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_t17.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_t17_base.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_t17_base.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_t19.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_t19.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Transport.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Transport.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_WorkPass.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_WorkPass.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_CorpOffice.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_CorpOffice.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_CryoPyramids.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_CryoPyramids.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_FinalBattle.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_FinalBattle.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_PowerShutDown.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_PowerShutDown.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_RecArea.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_RecArea.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Waves_Xbox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_Xbox (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\Waves_Xbox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_Xbox\GUI.xwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [CS] thread 1007 waiting on guest lock 0x740044A8 (held by thread 0)
+  [CS] enters=112551 leaves=112549 (outstanding 2)
+  [CS]     guest 0x00435EB0
+  [CS]     guest 0x0002CB76
+  [CS]     guest 0x004F2648
+  [CS]     guest 0x00439A10
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x00416A74
+  [CS]     guest 0x004EF490
+  [CS]     guest 0x002F3AA0
+  [CS] thread 1007 acquired 0x740044A8
+  [CS] thread 1007 waiting on guest lock 0x740047C8 (held by thread 0)
+  [CS] enters=112639 leaves=112637 (outstanding 2)
+  [CS]     guest 0x00020000
+  [CS]     guest 0x00435E90
+  [CS]     guest 0x002FDF01
+  [CS]     guest 0x00435EB0
+  [CS]     guest 0x0002CB76
+  [CS]     guest 0x004F2648
+  [CS]     guest 0x00439A10
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x00416A74
+  [CS] thread 1007 acquired 0x740047C8
+  [CS] thread 1007 waiting on guest lock 0x00F87E24 (held by thread 0)
+  [CS] enters=112722 leaves=112716 (outstanding 6)
+  [CS]     guest 0x00435E90
+  [CS]     guest 0x002FDF01
+  [CS] thread 1014 waiting on guest lock 0x740047C8 (held by thread 0)
+  [CS]   holder thread 1007 took it at guest 0x002FFF12 (depth 1)
+  [CS] enters=112722 leaves=112716 (outstanding 6)
+  [CS] thread 1006 waiting on guest lock 0x740047C8 (held by thread 0)
+  [CS]   holder thread 1007 took it at guest 0x002FFF12 (depth 1)
+  [CS] enters=112722 leaves=112716 (outstanding 6)
+  [CS]     guest 0x00020000
+  [CS]     guest 0x00435E90
+  [CS]     guest 0x002FDF01
+  [CS]     guest 0x00435EB0
+  [CS]     guest 0x0002CB76
+  [CS]     guest 0x004F2648
+  [CS]     guest 0x00439A10
+  [CS]     guest 0x00435E90
+  [CS]     guest 0x002FF90E
+  [CS]     guest 0x002FD26E
+  [CS]     guest 0x002FA38B
+  [CS]     guest 0x0043BBA8
+  [CS]     guest 0x002F9F43
+  [CS]     guest 0x0051174C
+  [CS]     guest 0x0043BBDB
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x00416A74
+  [CS]     guest 0x00435EB0
+  [CS]     guest 0x0002CB76
+  [CS]     guest 0x004F2648
+  [CS]     guest 0x00439A10
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x00416A74
+  [CS]     guest 0x004EF490
+  [CS] thread 1007 acquired 0x00F87E24
+  [CS] thread 1014 acquired 0x740047C8
+  [CS] thread 1006 acquired 0x740047C8
+  [CS] thread 1007 waiting on guest lock 0x740047C8 (held by thread 0)
+  [CS] enters=112816 leaves=112813 (outstanding 3)
+  [CS]     guest 0x00020000
+  [CS]     guest 0x00435E90
+  [CS]     guest 0x002FDF01
+  [CS]     guest 0x00435EB0
+  [CS]     guest 0x0002CB76
+  [CS]     guest 0x004F2648
+  [CS]     guest 0x00439A10
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x00416A74
+  [CS] thread 1007 acquired 0x740047C8
+  [CS] thread 1006 waiting on guest lock 0x740047C8 (held by thread 0)
+  [CS] enters=112822 leaves=112820 (outstanding 2)
+  [CS]     guest 0x00020000
+  [CS]     guest 0x00435E90
+  [CS]     guest 0x002FDF01
+  [CS]     guest 0x00435EB0
+  [CS]     guest 0x0002CB76
+  [CS]     guest 0x004F2648
+  [CS]     guest 0x00439A10
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x00416A74
+  [CS] thread 1006 acquired 0x740047C8
+  [CS] thread 1006 waiting on guest lock 0x740044A8 (held by thread 0)
+  [CS] enters=112994 leaves=112992 (outstanding 2)
+  [CS]     guest 0x00435EB0
+  [CS]     guest 0x0002CB76
+  [CS]     guest 0x004F2648
+  [CS]     guest 0x00439A10
+  [CS]     guest 0x002F3AAD
+  [CS]     guest 0x0041EB52
+  [CS]     guest 0x00416A74
+  [CS]     guest 0x004EF490
+  [CS]     guest 0x002F3AA0
+  [CS] thread 1006 acquired 0x740044A8
+  [KERNEL] summary: 241220 total calls, latest ordinal 277 (slot 0) esp=0x0118AE84
+  [KERNEL]   ordinal 294 x116094
+  [KERNEL]   ordinal 277 x116073
+  [KERNEL]   ordinal  99 x1105
+  [KERNEL]   ordinal 301 x798
+  [KERNEL]   ordinal  24 x753
+  [KERNEL]   ordinal 128 x745
+  [FBWIN] presented 1.00 fps, guest 2.00 fps, fresh 1.00 fps
+  [FILE] Z:\FileCache\Content\Waves_Xbox\GUI.xwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/Waves_Xbox/GUI.xwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/Waves_Xbox/GUI.xwc
+  [FILE] Z:\FileCache\Content\Waves_Xbox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\GUI.xtc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/GUI.xtc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/GUI.xtc
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Fonts\Text.xfc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Fonts (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\Fonts\Text.xfc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Fonts\Text.xfc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Fonts\Text.xfc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/Fonts/Text.xfc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/Fonts/Text.xfc
+  [FILE] Z:\FileCache\Content\Fonts\Text.xfc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Fonts\Headings.xfc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Fonts (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\Fonts\Headings.xfc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Fonts\Headings.xfc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [KERNEL] summary: 271364 total calls, latest ordinal 277 (slot 0) esp=0x01505E40
+  [KERNEL]   ordinal 294 x130013
+  [KERNEL]   ordinal 277 x129978
+  [KERNEL]   ordinal  99 x1445
+  [KERNEL]   ordinal 301 x807
+  [KERNEL]   ordinal  24 x753
+  [KERNEL]   ordinal 128 x745
+  [FILE] Z:\FileCache\Content\Fonts\Headings.xfc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/Fonts/Headings.xfc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/Fonts/Headings.xfc
+  [FILE] Z:\FileCache\Content\Fonts\Headings.xfc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Fonts\MiniFont2.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Fonts (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\Fonts\MiniFont2.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Fonts\MiniFont2.XFC.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Fonts\MiniFont2.XFC.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/Fonts/MiniFont2.XFC.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/Fonts/MiniFont2.XFC
+  [FILE] Z:\FileCache\Content\Fonts\MiniFont2.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Waves_Xbox\LevelStreamedShared.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_Xbox (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\Waves_Xbox\LevelStreamedShared.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_Xbox\LevelStreamedShared.xwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [KERNEL] summary: 309879 total calls, latest ordinal 277 (slot 0) esp=0x01505E40
+  [KERNEL]   ordinal 294 x147994
+  [KERNEL]   ordinal 277 x147919
+  [KERNEL]   ordinal  99 x1788
+  [KERNEL]   ordinal 234 x1192
+  [KERNEL]   ordinal 291 x961
+  [KERNEL]   ordinal 205 x954
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [OHCI0] not operational for 6004 ms; controller thread stopping ctl=00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [KERNEL] summary: 356841 total calls, latest ordinal 277 (slot 0) esp=0x01505E40
+  [KERNEL]   ordinal 294 x170061
+  [KERNEL]   ordinal 277 x169913
+  [KERNEL]   ordinal  99 x2142
+  [KERNEL]   ordinal 234 x1785
+  [KERNEL]   ordinal 291 x1461
+  [KERNEL] summary: 356842 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x170061
+  [KERNEL]   ordinal 277 x169913
+  [KERNEL]   ordinal 205 x1454
+  [KERNEL]   ordinal  99 x2142
+  [KERNEL]   ordinal 234 x1785
+  [KERNEL]   ordinal 291 x1462
+  [KERNEL]   ordinal 205 x1455
+  [FILE] Z:\FileCache\Content\Waves_Xbox\LevelStreamedShared.xwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/Waves_Xbox/LevelStreamedShared.xwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/Waves_Xbox/LevelStreamedShared.xwc
+  [FILE] Z:\FileCache\Content\Waves_Xbox\LevelStreamedShared.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\I1_Abbott.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\I1_Abbott.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\I1_Abbott.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\I1_Abbott.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/I1_Abbott.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/I1_Abbott.swwc
+  [FILE] Z:\FileCache\Content\XDF\I1_Abbott.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\I1_Pigsville.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [NV2A] vblank 600: last 600 in 9984 ms, gap 16.7-16.7 ms, ack give-ups 0, late acks 0 (max 0 ms), declined 0
+  [FILE] D:\Content\XDF\I1_Pigsville.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\I1_Pigsville.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [KERNEL] summary: 384199 total calls, latest ordinal 277 (slot 0) esp=0x01505E40
+  [KERNEL]   ordinal 294 x182675
+  [KERNEL]   ordinal 277 x182502
+  [KERNEL]   ordinal  99 x2489
+  [KERNEL]   ordinal 234 x2190
+  [KERNEL]   ordinal 205 x1764
+  [KERNEL]   ordinal 232 x1731
+  [FILE] Z:\FileCache\Content\XDF\I1_Pigsville.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/I1_Pigsville.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/I1_Pigsville.swwc
+  [FILE] Z:\FileCache\Content\XDF\I1_Pigsville.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\I1_Showers.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\I1_Showers.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\I1_Showers.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+[NV2A] GPU batches drawn=10 gpu_vsh=10 declined=0 small=0 depth=0 stencil=0 query=0 surface=0 clip=0 swz=0 mask=0 bpp=0 size=0 combiners=0 textured=0 varying=0 drawn_textured=10 dual=0 depth_written=0 triple=0 cube=0 stencil_tested=0 stencil_written=0 generic=0
+[NV2A] combiner rejects aniso=0 cube_mis=0 multi_cube=0 size=0 cube_fmt=0 palette=0 border=0 disabled=0
+[NV2A] stage modes: m0=30 m1=10
+[PB] callbacks armed=1 delivered=1 discarded=0 failed=0 last arg=00000001
+[PB] present 0.09 fps (1 pcrtc flips), content 0.09 fps
+[GPU] 1.04 fps (1 flips)
+[GPU] surface 0x001C0000 pitch 2560 clip 640x480+0+0 clears 1 | 259 unhandled methods (146 distinct)
+[GPU] draws 10 (10 with coordinates), 2412 indices; x -4487.2..-968.8  y -2039.7..1104.8
+[GPU] brightest pixel written 0x00000000
+[GPU] 0 pixels written; draw surface 0x001C0000 -> 0x801C0000, clear surface 0x001C0000 -> 0x801C0000
+[GPU] rasterised 0 triangles; 0 batches skipped as not screen-space, 0 triangles fully off-surface
+[GPU] vertex programs: 10 batches, 2412 vertices; 0 triangles dropped behind the eye
+[GPU]   of the rest: 0 degenerate/NaN, 0 off-surface, 0 drawn; pixels 0 written, 0 depth-failed; x 0..0 y 0..0 z 0..0
+[GPU]   blend pairs (src/dst):
+[GPU]   program attribute formats (slot:type/size):
+[GPU] batches: 0 textured, 0 with no texcoords, 0 with texcoords but no usable stage
+  [GPU]   0x0100 x24       last=0x00000007 (0.0000)
+  [GPU]   0x0394 x16       last=0x00000000 (0.0000)
+  [GPU]   0x0398 x16       last=0x4B7FFFFF (16777215.0000)
+  [GPU]   0x0290 x6        last=0x00110001 (0.0000)
+  [GPU]   0x038C x5        last=0x00001B02 (0.0000)
+  [GPU]   0x0390 x5        last=0x00001B02 (0.0000)
+  [GPU]   0x1D84 x5        last=0x00000003 (0.0000)
+  [GPU]   0x1D7C x4        last=0xFFFF0000 (nan)
+  [GPU]   0x0184 x3        last=0x00000003 (0.0000)
+  [GPU]   0x0000 x3        last=0x00000012 (0.0000)
+[PB] 0 pushbuffer calls followed
+  [FILE] Z:\FileCache\Content\XDF\I1_Showers.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/I1_Showers.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/I1_Showers.swwc
+  [FILE] Z:\FileCache\Content\XDF\I1_Showers.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Aquila.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Aquila.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Aquila.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 425364 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x201921
+  [KERNEL]   ordinal 277 x201717
+  [KERNEL]   ordinal  99 x2831
+  [KERNEL]   ordinal 234 x2718
+  [KERNEL]   ordinal 205 x2199
+  [KERNEL]   ordinal 232 x2166
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Aquila.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Aquila.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Aquila.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Aquila.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Arrival.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Arrival.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Arrival.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Arrival.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Arrival.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Arrival.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Arrival.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Infirmary.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Infirmary.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Infirmary.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 464958 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x220409
+  [KERNEL]   ordinal 277 x220162
+  [KERNEL]   ordinal 234 x3231
+  [KERNEL]   ordinal  99 x3173
+  [KERNEL]   ordinal 205 x2618
+  [KERNEL]   ordinal 232 x2585
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Infirmary.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Infirmary.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Infirmary.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Infirmary.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Intro.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Intro.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Intro.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Intro.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_MainFrame.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_MainFrame.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_MainFrame.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 499428 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x236437
+  [KERNEL]   ordinal 277 x236156
+  [KERNEL]   ordinal 234 x3702
+  [KERNEL]   ordinal  99 x3523
+  [KERNEL]   ordinal 205 x2994
+  [KERNEL]   ordinal 232 x2961
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa1_MainFrame.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_MainFrame.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_MainFrame.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa1_MainFrame.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Nightvision.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Nightvision.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Nightvision.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Nightvision.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Nightvision.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Nightvision.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Nightvision.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Pit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Pit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Pit.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Pit.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Pit.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Pit.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Pit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_PopeJoe.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_PopeJoe.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_PopeJoe.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 527601 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x249404
+  [KERNEL]   ordinal 277 x249112
+  [KERNEL]   ordinal 234 x4103
+  [KERNEL]   ordinal  99 x3862
+  [KERNEL]   ordinal 205 x3299
+  [KERNEL]   ordinal 232 x3266
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa1_PopeJoe.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_PopeJoe.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_PopeJoe.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa1_PopeJoe.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_PrisonArea.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_PrisonArea.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_PrisonArea.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [NV2A] vblank 1200: last 600 in 10000 ms, gap 16.7-16.7 ms, ack give-ups 0, late acks 0 (max 0 ms), declined 0
+  [KERNEL] summary: 571027 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x269719
+  [KERNEL]   ordinal 277 x269406
+  [KERNEL]   ordinal 234 x4663
+  [KERNEL]   ordinal  99 x4215
+  [KERNEL]   ordinal 205 x3766
+  [KERNEL]   ordinal 232 x3733
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa1_PrisonArea.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_PrisonArea.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_PrisonArea.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa1_PrisonArea.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Riot.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_Riot.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Riot.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+[NV2A] GPU batches drawn=10 gpu_vsh=10 declined=0 small=0 depth=0 stencil=0 query=0 surface=0 clip=0 swz=0 mask=0 bpp=0 size=0 combiners=0 textured=0 varying=0 drawn_textured=10 dual=0 depth_written=0 triple=0 cube=0 stencil_tested=0 stencil_written=0 generic=0
+[NV2A] combiner rejects aniso=0 cube_mis=0 multi_cube=0 size=0 cube_fmt=0 palette=0 border=0 disabled=0
+[NV2A] stage modes: m0=30 m1=10
+[PB] callbacks armed=1 delivered=1 discarded=0 failed=0 last arg=00000001
+[PB] present 0.00 fps (1 pcrtc flips), content 0.00 fps
+[GPU] 0.00 fps (1 flips)
+[GPU] surface 0x001C0000 pitch 2560 clip 640x480+0+0 clears 1 | 259 unhandled methods (146 distinct)
+[GPU] draws 10 (10 with coordinates), 2412 indices; x -4487.2..-968.8  y -2039.7..1104.8
+[GPU] brightest pixel written 0x00000000
+[GPU] 0 pixels written; draw surface 0x001C0000 -> 0x801C0000, clear surface 0x001C0000 -> 0x801C0000
+[GPU] rasterised 0 triangles; 0 batches skipped as not screen-space, 0 triangles fully off-surface
+[GPU] vertex programs: 10 batches, 2412 vertices; 0 triangles dropped behind the eye
+[GPU]   of the rest: 0 degenerate/NaN, 0 off-surface, 0 drawn; pixels 0 written, 0 depth-failed; x 0..0 y 0..0 z 0..0
+[GPU]   blend pairs (src/dst):
+[GPU]   program attribute formats (slot:type/size):
+[GPU] batches: 0 textured, 0 with no texcoords, 0 with texcoords but no usable stage
+  [GPU]   0x0100 x24       last=0x00000007 (0.0000)
+  [GPU]   0x0394 x16       last=0x00000000 (0.0000)
+  [GPU]   0x0398 x16       last=0x4B7FFFFF (16777215.0000)
+  [GPU]   0x0290 x6        last=0x00110001 (0.0000)
+  [GPU]   0x038C x5        last=0x00001B02 (0.0000)
+  [GPU]   0x0390 x5        last=0x00001B02 (0.0000)
+  [GPU]   0x1D84 x5        last=0x00000003 (0.0000)
+  [GPU]   0x1D7C x4        last=0xFFFF0000 (nan)
+  [GPU]   0x0184 x3        last=0x00000003 (0.0000)
+  [GPU]   0x0000 x3        last=0x00000012 (0.0000)
+[PB] 0 pushbuffer calls followed
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Riot.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Riot.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_Riot.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa1_Riot.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_TheDream.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa1_TheDream.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa1_TheDream.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 607141 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x286520
+  [KERNEL]   ordinal 277 x286186
+  [KERNEL]   ordinal 234 x5144
+  [KERNEL]   ordinal  99 x4554
+  [KERNEL]   ordinal 205 x4151
+  [KERNEL]   ordinal 232 x4118
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa1_TheDream.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_TheDream.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa1_TheDream.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa1_TheDream.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Cellcrash.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Cellcrash.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Cellcrash.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Cellcrash.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Cellcrash.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Cellcrash.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Cellcrash.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Courtyard.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Courtyard.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Courtyard.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 645822 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x304561
+  [KERNEL]   ordinal 277 x304217
+  [KERNEL]   ordinal 234 x5647
+  [KERNEL]   ordinal  99 x4895
+  [KERNEL]   ordinal 205 x4561
+  [KERNEL]   ordinal 232 x4528
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Courtyard.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Courtyard.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Courtyard.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Courtyard.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Diner.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Diner.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Diner.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [KERNEL] summary: 683921 total calls, latest ordinal 277 (slot 0) esp=0x0118AE84
+  [KERNEL]   ordinal 294 x322318
+  [KERNEL]   ordinal 277 x321964
+  [KERNEL]   ordinal 234 x6152
+  [KERNEL]   ordinal  99 x5243
+  [KERNEL]   ordinal 205 x4972
+  [KERNEL]   ordinal 232 x4939
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Diner.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Diner.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Diner.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Diner.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_FuelTransport.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_FuelTransport.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_FuelTransport.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa2_FuelTransport.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_FuelTransport.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_FuelTransport.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_FuelTransport.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Hangar.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Hangar.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Hangar.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Hangar.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Hangar.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Hangar.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Hangar.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Intro.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 724184 total calls, latest ordinal 277 (slot 0) esp=0x00F7F9FC
+  [KERNEL]   ordinal 294 x341092
+  [KERNEL]   ordinal 277 x340701
+  [KERNEL]   ordinal 234 x6667
+  [KERNEL]   ordinal  99 x5584
+  [KERNEL]   ordinal 205 x5394
+  [KERNEL]   ordinal 232 x5360
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Intro.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Intro.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Intro.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Lair.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Lair.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Lair.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Lair.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Lair.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Lair.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Lair.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Entrance.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Entrance.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Entrance.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [NV2A] vblank 1800: last 600 in 10000 ms, gap 16.7-16.7 ms, ack give-ups 0, late acks 0 (max 0 ms), declined 0
+  [KERNEL] summary: 757368 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x356490
+  [KERNEL]   ordinal 277 x356079
+  [KERNEL]   ordinal 234 x7124
+  [KERNEL]   ordinal  99 x5933
+  [KERNEL]   ordinal 205 x5756
+  [KERNEL]   ordinal 232 x5721
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Entrance.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_M_Entrance.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_M_Entrance.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Entrance.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Exit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Exit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Exit.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Exit.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_M_Exit.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_M_Exit.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Exit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Lower.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Lower.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Lower.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+[NV2A] GPU batches drawn=10 gpu_vsh=10 declined=0 small=0 depth=0 stencil=0 query=0 surface=0 clip=0 swz=0 mask=0 bpp=0 size=0 combiners=0 textured=0 varying=0 drawn_textured=10 dual=0 depth_written=0 triple=0 cube=0 stencil_tested=0 stencil_written=0 generic=0
+[NV2A] combiner rejects aniso=0 cube_mis=0 multi_cube=0 size=0 cube_fmt=0 palette=0 border=0 disabled=0
+[NV2A] stage modes: m0=30 m1=10
+[PB] callbacks armed=1 delivered=1 discarded=0 failed=0 last arg=00000001
+[PB] present 0.00 fps (1 pcrtc flips), content 0.00 fps
+[GPU] 0.00 fps (1 flips)
+[GPU] surface 0x001C0000 pitch 2560 clip 640x480+0+0 clears 1 | 259 unhandled methods (146 distinct)
+[GPU] draws 10 (10 with coordinates), 2412 indices; x -4487.2..-968.8  y -2039.7..1104.8
+[GPU] brightest pixel written 0x00000000
+[GPU] 0 pixels written; draw surface 0x001C0000 -> 0x801C0000, clear surface 0x001C0000 -> 0x801C0000
+[GPU] rasterised 0 triangles; 0 batches skipped as not screen-space, 0 triangles fully off-surface
+[GPU] vertex programs: 10 batches, 2412 vertices; 0 triangles dropped behind the eye
+[GPU]   of the rest: 0 degenerate/NaN, 0 off-surface, 0 drawn; pixels 0 written, 0 depth-failed; x 0..0 y 0..0 z 0..0
+[GPU]   blend pairs (src/dst):
+[GPU]   program attribute formats (slot:type/size):
+[GPU] batches: 0 textured, 0 with no texcoords, 0 with texcoords but no usable stage
+  [GPU]   0x0100 x24       last=0x00000007 (0.0000)
+  [GPU]   0x0394 x16       last=0x00000000 (0.0000)
+  [GPU]   0x0398 x16       last=0x4B7FFFFF (16777215.0000)
+  [GPU]   0x0290 x6        last=0x00110001 (0.0000)
+  [GPU]   0x038C x5        last=0x00001B02 (0.0000)
+  [GPU]   0x0390 x5        last=0x00001B02 (0.0000)
+  [GPU]   0x1D84 x5        last=0x00000003 (0.0000)
+  [GPU]   0x1D7C x4        last=0xFFFF0000 (nan)
+  [GPU]   0x0184 x3        last=0x00000003 (0.0000)
+  [GPU]   0x0000 x3        last=0x00000012 (0.0000)
+[PB] 0 pushbuffer calls followed
+  [KERNEL] summary: 794839 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x373937
+  [KERNEL]   ordinal 277 x373502
+  [KERNEL]   ordinal 234 x7618
+  [KERNEL]   ordinal  99 x6278
+  [KERNEL]   ordinal 205 x6158
+  [KERNEL]   ordinal 232 x6123
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Lower.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_M_Lower.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_M_Lower.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Lower.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Rift.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Rift.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Rift.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Rift.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_M_Rift.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_M_Rift.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Rift.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Upper.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_M_Upper.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Upper.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Upper.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_M_Upper.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_M_Upper.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_M_Upper.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_PrisonExit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_PrisonExit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_PrisonExit.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 830925 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x390708
+  [KERNEL]   ordinal 277 x390247
+  [KERNEL]   ordinal 234 x8097
+  [KERNEL]   ordinal  99 x6625
+  [KERNEL]   ordinal 205 x6543
+  [KERNEL]   ordinal 232 x6508
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa2_PrisonExit.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_PrisonExit.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_PrisonExit.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_PrisonExit.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Rail.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Rail.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Rail.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Rail.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Rail.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Rail.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Rail.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_t17.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_t17.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_t17.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [KERNEL] summary: 866191 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x407116
+  [KERNEL]   ordinal 277 x406626
+  [KERNEL]   ordinal 234 x8568
+  [KERNEL]   ordinal  99 x6963
+  [KERNEL]   ordinal 205 x6920
+  [KERNEL]   ordinal 232 x6885
+  [FILE] Z:\FileCache\Content\XDF\Pa2_t17.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_t17.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_t17.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_t17.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_t17_base.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_t17_base.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_t17_base.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa2_t17_base.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_t17_base.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_t17_base.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_t17_base.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_t19.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_t19.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_t19.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 902100 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x423817
+  [KERNEL]   ordinal 277 x423298
+  [KERNEL]   ordinal 234 x9049
+  [KERNEL]   ordinal  99 x7309
+  [KERNEL]   ordinal 205 x7306
+  [KERNEL]   ordinal 232 x7271
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa2_t19.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_t19.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_t19.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_t19.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Transport.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_Transport.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Transport.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Transport.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Transport.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_Transport.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_Transport.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_WorkPass.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa2_WorkPass.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa2_WorkPass.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa2_WorkPass.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_WorkPass.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa2_WorkPass.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa2_WorkPass.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_CorpOffice.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_CorpOffice.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_CorpOffice.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [NV2A] vblank 2400: last 600 in 10000 ms, gap 16.7-16.7 ms, ack give-ups 0, late acks 0 (max 0 ms), declined 0
+  [KERNEL] summary: 936262 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x439624
+  [KERNEL]   ordinal 277 x439107
+  [KERNEL]   ordinal 234 x9510
+  [KERNEL]   ordinal 205 x7674
+  [KERNEL]   ordinal  99 x7655
+  [KERNEL]   ordinal 232 x7639
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa3_CorpOffice.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa3_CorpOffice.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa3_CorpOffice.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa3_CorpOffice.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_CryoPyramids.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_CryoPyramids.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_CryoPyramids.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa3_CryoPyramids.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa3_CryoPyramids.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa3_CryoPyramids.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa3_CryoPyramids.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_FinalBattle.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_FinalBattle.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_FinalBattle.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[NV2A] GPU batches drawn=10 gpu_vsh=10 declined=0 small=0 depth=0 stencil=0 query=0 surface=0 clip=0 swz=0 mask=0 bpp=0 size=0 combiners=0 textured=0 varying=0 drawn_textured=10 dual=0 depth_written=0 triple=0 cube=0 stencil_tested=0 stencil_written=0 generic=0
+[NV2A] combiner rejects aniso=0 cube_mis=0 multi_cube=0 size=0 cube_fmt=0 palette=0 border=0 disabled=0
+[NV2A] stage modes: m0=30 m1=10
+[PB] callbacks armed=1 delivered=1 discarded=0 failed=0 last arg=00000001
+[PB] present 0.00 fps (1 pcrtc flips), content 0.00 fps
+[GPU] 0.00 fps (1 flips)
+[GPU] surface 0x001C0000 pitch 2560 clip 640x480+0+0 clears 1 | 259 unhandled methods (146 distinct)
+[GPU] draws 10 (10 with coordinates), 2412 indices; x -4487.2..-968.8  y -2039.7..1104.8
+[GPU] brightest pixel written 0x00000000
+[GPU] 0 pixels written; draw surface 0x001C0000 -> 0x801C0000, clear surface 0x001C0000 -> 0x801C0000
+[GPU] rasterised 0 triangles; 0 batches skipped as not screen-space, 0 triangles fully off-surface
+[GPU] vertex programs: 10 batches, 2412 vertices; 0 triangles dropped behind the eye
+[GPU]   of the rest: 0 degenerate/NaN, 0 off-surface, 0 drawn; pixels 0 written, 0 depth-failed; x 0..0 y 0..0 z 0..0
+[GPU]   blend pairs (src/dst):
+[GPU]   program attribute formats (slot:type/size):
+[GPU] batches: 0 textured, 0 with no texcoords, 0 with texcoords but no usable stage
+  [GPU]   0x0100 x24       last=0x00000007 (0.0000)
+  [GPU]   0x0394 x16       last=0x00000000 (0.0000)
+  [GPU]   0x0398 x16       last=0x4B7FFFFF (16777215.0000)
+  [GPU]   0x0290 x6        last=0x00110001 (0.0000)
+  [GPU]   0x038C x5        last=0x00001B02 (0.0000)
+  [GPU]   0x0390 x5        last=0x00001B02 (0.0000)
+  [GPU]   0x1D84 x5        last=0x00000003 (0.0000)
+  [GPU]   0x1D7C x4        last=0xFFFF0000 (nan)
+  [GPU]   0x0184 x3        last=0x00000003 (0.0000)
+  [GPU]   0x0000 x3        last=0x00000012 (0.0000)
+[PB] 0 pushbuffer calls followed
+  [KERNEL] summary: 969583 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x455073
+  [KERNEL]   ordinal 277 x454529
+  [KERNEL]   ordinal 234 x9973
+  [KERNEL]   ordinal 205 x8042
+  [KERNEL]   ordinal 232 x8007
+  [KERNEL]   ordinal  99 x8005
+  [KERNEL] summary: 969584 total calls, latest ordinal 277 (slot 0) esp=0x01272E98
+  [KERNEL]   ordinal 294 x455073
+  [KERNEL]   ordinal 277 x454529
+  [KERNEL]   ordinal 234 x9973
+  [KERNEL]   ordinal 205 x8042
+  [KERNEL]   ordinal 232 x8007
+  [KERNEL]   ordinal  99 x8005
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa3_FinalBattle.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa3_FinalBattle.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa3_FinalBattle.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa3_FinalBattle.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_Intro.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_Intro.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 1002130 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x470180
+  [KERNEL]   ordinal 277 x469598
+  [KERNEL]   ordinal 234 x10427
+  [KERNEL]   ordinal 205 x8402
+  [KERNEL]   ordinal 232 x8367
+  [KERNEL]   ordinal  99 x8350
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa3_Intro.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa3_Intro.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa3_Intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_PowerShutDown.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_PowerShutDown.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_PowerShutDown.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+  [FILE] Z:\FileCache\Content\XDF\Pa3_PowerShutDown.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa3_PowerShutDown.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa3_PowerShutDown.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa3_PowerShutDown.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_RecArea.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF (disp 2 opts 0x4021 from 0x0041FD02) -> 0x00000000
+  [FILE] D:\Content\XDF\Pa3_RecArea.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_RecArea.swwc.tmp (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\XDF\Pa3_RecArea.swwc.tmp (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 1033610 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x484755
+  [KERNEL]   ordinal 277 x484175
+  [KERNEL]   ordinal 234 x10867
+  [KERNEL]   ordinal 205 x8747
+  [KERNEL]   ordinal 232 x8711
+  [KERNEL]   ordinal  99 x8690
+  [FILE] rename /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa3_RecArea.swwc.tmp -> /tmp/efbb-metal-rt-on/data/xboxrecomp/Cache//FileCache/Content/XDF/Pa3_RecArea.swwc
+  [FILE] Z:\FileCache\Content\XDF\Pa3_RecArea.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] PsTerminateSystemThread: status=0x00000000 (main)
+  [KERNEL] PsTerminateSystemThread: status=0x00000000 (main)
+[PB] present callback 0x00241C00 arg 0x00000002
+  [NV2A] PCRTC_START = 0x002EC000
+[PB] scanout 802EC000 pitch 2560 draws 10
+  [KERNEL] PsTerminateSystemThread: status=0x00000000 (worker)
+  [HEAP] free #1 va=0x01486000 blocks=40
+[CMPXCHG8B] [0055C450] swapped  edx:eax=74220E98:74220E98
+[PB] present callback 0x00241C00 arg 0x00000003
+[PB] present callback 0x00241C00 arg 0x00000004
+  [NV2A] PCRTC_START = 0x00418000
+[CMPXCHG8B] [0055C450] swapped  edx:eax=74220ECC:74220ECC
+[PB] scanout 80418000 pitch 2560 draws 0
+[PB] present callback 0x00241C00 arg 0x00000005
+  [NV2A] PCRTC_START = 0x001C0000
+[PB] scanout 801C0000 pitch 2560 draws 0
+[CMPXCHG8B] [0055C450] swapped  edx:eax=74220F00:74220F00
+[PB] present callback 0x00241C00 arg 0x00000006
+  [NV2A] PCRTC_START = 0x002EC000
+[CMPXCHG8B] [0055C450] swapped  edx:eax=74220E98:74220E98
+[PB] scanout 802EC000 pitch 2560 draws 0
+[PB] present callback 0x00241C00 arg 0x00000007
+  [NV2A] PCRTC_START = 0x00418000
+[PB] scanout 80418000 pitch 2560 draws 0
+[CMPXCHG8B] [0055C450] swapped  edx:eax=74220ECC:74220ECC
+[PB] present callback 0x00241C00 arg 0x00000008
+  [NV2A] PCRTC_START = 0x001C0000
+[CMPXCHG8B] [0055C450] swapped  edx:eax=74220F00:74220F00
+  [NV2A] PCRTC_START = 0x002EC000
+[CMPXCHG8B] [0055C450] swapped  edx:eax=74220E98:74220E98
+  [NV2A] PCRTC_START = 0x00418000
+[CMPXCHG8B] [0055C450] swapped  edx:eax=74220ECC:74220ECC
+  [NV2A] PCRTC_START = 0x001C0000
+  [NV2A] PCRTC_START = 0x002EC000
+  [FBWIN] presented 4.84 fps, guest 0.97 fps, fresh 4.84 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_000.bmp
+  [FILE] D:\Content\Videos\vug_new.xmv (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 55.34 fps, guest 40.78 fps, fresh 55.34 fps
+  [KERNEL] summary: 1064994 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x499223
+  [KERNEL]   ordinal 277 x498643
+  [KERNEL]   ordinal 234 x10969
+  [KERNEL]   ordinal  99 x8783
+  [KERNEL]   ordinal 205 x8755
+  [KERNEL]   ordinal 232 x8719
+[PRESENT] guest drained 1 DPC
+  [FBWIN] presented 53.97 fps, guest 58.88 fps, fresh 53.97 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_001.bmp
+  [FBWIN] presented 57.48 fps, guest 59.46 fps, fresh 57.48 fps
+  [NV2A] vblank 3000: last 600 in 10000 ms, gap 16.7-16.7 ms, ack give-ups 0, late acks 0 (max 0 ms), declined 0
+  [KERNEL] summary: 1095855 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x513260
+  [KERNEL]   ordinal 277 x512680
+  [KERNEL]   ordinal 234 x11071
+  [KERNEL]   ordinal  99 x8866
+  [KERNEL]   ordinal 205 x8760
+  [KERNEL]   ordinal 232 x8724
+  [FBWIN] presented 58.47 fps, guest 60.46 fps, fresh 58.47 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_002.bmp
+[PRESENT] spin retire #1 ready=74220F00 vblank=74220ECC
+  [FBWIN] presented 58.71 fps, guest 57.71 fps, fresh 58.71 fps
+[NV2A] GPU batches drawn=896 gpu_vsh=896 declined=0 small=0 depth=0 stencil=0 query=0 surface=0 clip=0 swz=0 mask=0 bpp=0 size=0 combiners=0 textured=0 varying=0 drawn_textured=896 dual=0 depth_written=0 triple=0 cube=0 stencil_tested=0 stencil_written=0 generic=584
+[NV2A] combiner rejects aniso=0 cube_mis=0 multi_cube=0 size=0 cube_fmt=0 palette=0 border=0 disabled=0
+[NV2A] stage modes: m0=3272 m1=312
+[PB] callbacks armed=325 delivered=325 discarded=0 failed=0 last arg=00000005
+[PB] present 28.79 fps (289 pcrtc flips), content 0.00 fps
+[GPU] 0.00 fps (1 flips)
+[GPU] surface 0x001C0000 pitch 2560 clip 640x480+0+0 clears 325 | 4409 unhandled methods (146 distinct)
+[GPU] draws 896 (896 with coordinates), 10080 indices; x -5439.1..-968.8  y -4079.3..1104.8
+[GPU] brightest pixel written 0x00000000
+[GPU] 0 pixels written; draw surface 0x001C0000 -> 0x801C0000, clear surface 0x001C0000 -> 0x801C0000
+[GPU] rasterised 0 triangles; 0 batches skipped as not screen-space, 0 triangles fully off-surface
+[GPU] vertex programs: 896 batches, 10080 vertices; 0 triangles dropped behind the eye
+[GPU]   of the rest: 0 degenerate/NaN, 0 off-surface, 0 drawn; pixels 0 written, 0 depth-failed; x 0..0 y 0..0 z 0..0
+[GPU]   blend pairs (src/dst):
+[GPU]   program attribute formats (slot:type/size):
+[GPU] batches: 0 textured, 0 with no texcoords, 0 with texcoords but no usable stage
+  [GPU]   0x0394 x1312     last=0x00000000 (0.0000)
+  [GPU]   0x0398 x1312     last=0x4B7FFFFF (16777215.0000)
+  [GPU]   0x0290 x590      last=0x00110001 (0.0000)
+  [GPU]   0x0100 x348      last=0x00000007 (0.0000)
+  [GPU]   0x02C0 x326      last=0x02800000 (0.0000)
+  [GPU]   0x02E0 x326      last=0x01E00000 (0.0000)
+  [GPU]   0x038C x6        last=0x00001B02 (0.0000)
+  [GPU]   0x0390 x6        last=0x00001B02 (0.0000)
+  [GPU]   0x1D84 x5        last=0x00000003 (0.0000)
+  [GPU]   0x1D7C x4        last=0xFFFF0000 (nan)
+[PB] 0 pushbuffer calls followed
+  [KERNEL] summary: 1126606 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x527320
+  [KERNEL]   ordinal 277 x526740
+  [KERNEL]   ordinal 234 x11170
+  [KERNEL]   ordinal  99 x8950
+  [KERNEL]   ordinal 205 x8764
+  [KERNEL]   ordinal 232 x8728
+  [FBWIN] presented 60.28 fps, guest 58.30 fps, fresh 60.28 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_003.bmp
+  [FBWIN] presented 57.54 fps, guest 50.60 fps, fresh 57.54 fps
+  [FILE] D:\Content\Videos\universal_ntsc.xmv (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 1157818 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x541547
+  [KERNEL]   ordinal 277 x540967
+  [KERNEL]   ordinal 234 x11274
+  [KERNEL]   ordinal  99 x9035
+  [KERNEL]   ordinal 205 x8773
+  [KERNEL]   ordinal 232 x8737
+  [FBWIN] presented 58.00 fps, guest 54.00 fps, fresh 58.00 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_004.bmp
+  [FBWIN] presented 59.00 fps, guest 61.00 fps, fresh 59.00 fps
+  [KERNEL] summary: 1186501 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x555380
+  [KERNEL]   ordinal 277 x554799
+  [KERNEL]   ordinal 234 x11374
+  [KERNEL]   ordinal  99 x9119
+  [KERNEL]   ordinal 205 x8776
+  [KERNEL]   ordinal 232 x8740
+  [FBWIN] presented 60.00 fps, guest 60.00 fps, fresh 60.00 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_005.bmp
+  [FBWIN] presented 59.00 fps, guest 60.00 fps, fresh 59.00 fps
+  [KERNEL] summary: 1215477 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x569346
+  [KERNEL]   ordinal 277 x568765
+  [KERNEL]   ordinal 234 x11475
+  [KERNEL]   ordinal  99 x9203
+  [KERNEL]   ordinal 205 x8782
+  [KERNEL]   ordinal 232 x8746
+  [FBWIN] presented 59.00 fps, guest 58.00 fps, fresh 59.00 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_006.bmp
+  [FBWIN] presented 55.45 fps, guest 59.41 fps, fresh 55.45 fps
+  [HEAP] free #2 va=0x01507000 blocks=41
+  [KERNEL] NtFreeVirtualMemory: base=0x01507000 size=1078016 type=0x8000 (decommits=0/0 KB releases=1)
+  [FILE] D:\Content\Videos\tigon.xmv (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [NV2A] vblank 3600: last 600 in 10000 ms, gap 16.7-16.7 ms, ack give-ups 0, late acks 0 (max 0 ms), declined 0
+  [KERNEL] summary: 1244558 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x583251
+  [KERNEL]   ordinal 277 x582671
+  [KERNEL]   ordinal 234 x11577
+  [KERNEL] summary: 1244559 total calls, latest ordinal 277 (slot 0) esp=0x0118AE84
+  [KERNEL]   ordinal  99 x9288
+  [KERNEL]   ordinal 205 x8788
+  [KERNEL]   ordinal 232 x8752
+  [KERNEL]   ordinal 294 x583251
+  [KERNEL]   ordinal 277 x582671
+  [KERNEL]   ordinal 234 x11577
+  [KERNEL]   ordinal  99 x9288
+  [KERNEL]   ordinal 205 x8788
+  [KERNEL]   ordinal 232 x8752
+  [FBWIN] presented 58.88 fps, guest 56.89 fps, fresh 58.88 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_007.bmp
+  [FBWIN] presented 57.77 fps, guest 59.76 fps, fresh 57.77 fps
+[NV2A] GPU batches drawn=2684 gpu_vsh=2684 declined=0 small=0 depth=0 stencil=0 query=0 surface=0 clip=0 swz=0 mask=0 bpp=0 size=0 combiners=0 textured=0 varying=0 drawn_textured=2684 dual=0 depth_written=0 triple=0 cube=0 stencil_tested=0 stencil_written=0 generic=1776
+[NV2A] combiner rejects aniso=0 cube_mis=0 multi_cube=0 size=0 cube_fmt=0 palette=0 border=0 disabled=0
+[NV2A] stage modes: m0=9828 m1=908
+[PB] callbacks armed=921 delivered=921 discarded=0 failed=0 last arg=00000009
+[PB] present 57.62 fps (866 pcrtc flips), content 0.00 fps
+[GPU] 0.00 fps (1 flips)
+[GPU] surface 0x00418000 pitch 2560 clip 640x480+0+0 clears 921 | 12157 unhandled methods (146 distinct)
+[GPU] draws 2684 (2684 with coordinates), 20808 indices; x -5439.1..-968.8  y -4079.3..1104.8
+[GPU] brightest pixel written 0x00000000
+[GPU] 0 pixels written; draw surface 0x00418000 -> 0x80418000, clear surface 0x00418000 -> 0x80418000
+[GPU] rasterised 0 triangles; 0 batches skipped as not screen-space, 0 triangles fully off-surface
+[GPU] vertex programs: 2684 batches, 20808 vertices; 0 triangles dropped behind the eye
+[GPU]   of the rest: 0 degenerate/NaN, 0 off-surface, 0 drawn; pixels 0 written, 0 depth-failed; x 0..0 y 0..0 z 0..0
+[GPU]   blend pairs (src/dst):
+[GPU]   program attribute formats (slot:type/size):
+[GPU] batches: 0 textured, 0 with no texcoords, 0 with texcoords but no usable stage
+  [GPU]   0x0394 x3696     last=0x00000000 (0.0000)
+  [GPU]   0x0398 x3696     last=0x4B7FFFFF (16777215.0000)
+  [GPU]   0x0290 x1782     last=0x00110001 (0.0000)
+  [GPU]   0x0100 x944      last=0x00000007 (0.0000)
+  [GPU]   0x02C0 x922      last=0x02800000 (0.0000)
+  [GPU]   0x02E0 x922      last=0x01E00000 (0.0000)
+  [GPU]   0x038C x6        last=0x00001B02 (0.0000)
+  [GPU]   0x0390 x6        last=0x00001B02 (0.0000)
+  [GPU]   0x1D84 x5        last=0x00000003 (0.0000)
+  [GPU]   0x1D7C x4        last=0xFFFF0000 (nan)
+[PB] 0 pushbuffer calls followed
+  PAD: live "start:500" at t=60379 ms
+  PAD: t=60379 ms step 0 (digital 0x10 analog 0x00)
+  [FILE] D:\Content\Videos\sbz.xmv (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [CONTIG] t=61.4s alloc 0x80A24000 184 KB: in use 30372 KB, peak 30372 KB, high-water 36252 KB (allocs=55 frees=0)
+  [KERNEL] summary: 1276277 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x597587
+  [KERNEL]   ordinal 277 x597006
+  [KERNEL]   ordinal 234 x11681
+  [KERNEL]   ordinal  99 x9382
+  [KERNEL]   ordinal 205 x8797
+  [KERNEL]   ordinal 232 x8761
+  [FBWIN] presented 58.00 fps, guest 56.00 fps, fresh 58.00 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_008.bmp
+  [FBWIN] presented 60.00 fps, guest 60.00 fps, fresh 60.00 fps
+  [KERNEL] summary: 1306913 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x611647
+  [KERNEL]   ordinal 277 x611065
+  [KERNEL]   ordinal 234 x11783
+  [KERNEL]   ordinal  99 x9466
+  [KERNEL]   ordinal 205 x8804
+  [KERNEL]   ordinal 232 x8768
+  [FBWIN] presented 60.00 fps, guest 60.00 fps, fresh 60.00 fps
+[PB] wrap PUT 006E89D8 -> 00544020, jump at 006E8CAC to 00544000
+  PAD: live "a:500" at t=63847 ms
+  PAD: t=63847 ms step 1 (digital 0x00 analog 0x01)
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_009.bmp
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\Waves_XBox\GUI.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\GUI.xtc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\FONTS\MINIFONT2.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\FONTS\TEXT.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\FONTS\TEXT.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\FONTS\TEXT.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\FONTS\TEXT.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\FONTS\TEXT.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\FONTS\TEXT.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\FONTS\TEXT.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\FONTS\TEXT.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\FONTS\TEXT.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] Z:\FileCache\Content\FONTS\TEXT.XFC (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[PB] 2D SRCCOPY 00021000 -> 010C2320: 0054C911
+[PB] 2D SRCCOPY 00021004 -> 010C2320: 0054D179
+[PB] 2D SRCCOPY 00021008 -> 010C2320: 0054D955
+[PB] 2D SRCCOPY 0002100C -> 010C2320: 0054E1BD
+[NV2A METAL RT] frame=1 insts=12 unique_blas=12 mask=960x540 blas_hits=0 blas_builds=12 light_view=(0.16,0.54,0.82)
+  [FBWIN] presented 36.96 fps, guest 35.96 fps, fresh 36.96 fps
+[PB] wrap PUT 006CB554 -> 00544020, jump at 006FC378 to 00544000
+[PB] wrap PUT 006E0648 -> 00544020, jump at 006FC114 to 00544000
+[PB] wrap PUT 006F5FF4 -> 00544020, jump at 006FBC24 to 00544000
+  [KERNEL] summary: 1374584 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x643151
+  [KERNEL]   ordinal 277 x642551
+  [KERNEL]   ordinal 234 x12290
+  [KERNEL]   ordinal  99 x9852
+  [KERNEL]   ordinal 205 x9267
+  [KERNEL]   ordinal 161 x9176
+  [FBWIN] presented 60.00 fps, guest 60.00 fps, fresh 60.00 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_010.bmp
+  [FBWIN] presented 58.00 fps, guest 60.00 fps, fresh 58.00 fps
+  PAD: live "a:500" at t=66864 ms
+  PAD: t=66864 ms step 2 (digital 0x00 analog 0x01)
+  [FILE] U:\00490041004E\SaveMeta.xbx (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] U:\000000000041\SaveMeta.xbx (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 1402456 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x656518
+  [KERNEL]   ordinal 277 x655918
+  [KERNEL]   ordinal 234 x12388
+  [KERNEL]   ordinal  99 x9936
+  [KERNEL]   ordinal 161 x9522
+  [KERNEL]   ordinal 160 x9496
+  [FBWIN] presented 60.00 fps, guest 60.00 fps, fresh 60.00 fps
+[NV2A METAL] shadow_vol #1: dfunc=0x201 wdepth=1 cull=1/0x405/0x900 sfunc=0x207 ops=0x1E00/0x1E00/0x1E03 offset=1(1.00,1.00)
+[NV2A METAL] shadow_vol #2: dfunc=0x201 wdepth=1 cull=1/0x405/0x900 sfunc=0x207 ops=0x1E00/0x1E00/0x1E03 offset=1(1.00,1.00)
+[NV2A METAL] shadow_vol #3: dfunc=0x201 wdepth=1 cull=1/0x404/0x900 sfunc=0x207 ops=0x1E00/0x1E00/0x1E02 offset=1(1.00,1.00)
+[NV2A METAL] shadow_vol #4: dfunc=0x201 wdepth=1 cull=1/0x404/0x900 sfunc=0x207 ops=0x1E00/0x1E00/0x1E02 offset=1(1.00,1.00)
+[NV2A METAL] shadow_vol #5: dfunc=0x201 wdepth=1 cull=1/0x405/0x900 sfunc=0x207 ops=0x1E00/0x1E00/0x1E03 offset=1(1.00,1.00)
+[NV2A METAL] shadow_vol #6: dfunc=0x201 wdepth=1 cull=1/0x405/0x900 sfunc=0x207 ops=0x1E00/0x1E00/0x1E03 offset=1(1.00,1.00)
+[NV2A METAL] shadow_vol #7: dfunc=0x201 wdepth=1 cull=1/0x404/0x900 sfunc=0x207 ops=0x1E00/0x1E00/0x1E02 offset=1(1.00,1.00)
+[NV2A METAL] shadow_vol #8: dfunc=0x201 wdepth=1 cull=1/0x404/0x900 sfunc=0x207 ops=0x1E00/0x1E00/0x1E02 offset=1(1.00,1.00)
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_011.bmp
+  [FBWIN] presented 49.44 fps, guest 59.84 fps, fresh 49.44 fps
+  [NV2A] vblank 4200: last 600 in 10000 ms, gap 16.7-16.7 ms, ack give-ups 0, late acks 0 (max 0 ms), declined 0
+  [KERNEL] summary: 1442177 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x674642
+  [KERNEL]   ordinal 277 x674043
+  [KERNEL]   ordinal 234 x12490
+  [KERNEL]   ordinal 161 x10891
+  [KERNEL]   ordinal 160 x10865
+  [KERNEL]   ordinal  99 x10019
+[NV2A METAL RT] frame=300 insts=6 unique_blas=6 mask=960x540 blas_hits=0 blas_builds=1806 light_view=(-0.41,0.38,-0.83)
+  [FBWIN] presented 61.20 fps, guest 60.22 fps, fresh 61.20 fps
+  PAD: live "start:1500" at t=69865 ms
+  PAD: t=69865 ms step 3 (digital 0x10 analog 0x00)
+  [FILE] U:\00490041004E\SaveMeta.xbx (disp 3 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] U:\00490041004E\SaveMeta.xbx (disp 3 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] U:\00490041004E\_filler000 (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] U:\00490041004E\SaveMeta.xbx (disp 3 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] U:\00490041004E\_profile (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] U:\00490041004E\SaveMeta.xbx (disp 3 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] U:\00490041004E\_profile (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] U:\00490041004E\SaveMeta.xbx (disp 3 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] U:\00490041004E\_profile (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[NV2A] GPU batches drawn=49737 gpu_vsh=49737 declined=0 small=0 depth=11140 stencil=0 query=0 surface=0 clip=0 swz=0 mask=0 bpp=0 size=0 combiners=0 textured=0 varying=0 drawn_textured=48469 dual=7020 depth_written=11140 triple=369 cube=7020 stencil_tested=1636 stencil_written=1268 generic=24318
+[NV2A] combiner rejects aniso=0 cube_mis=0 multi_cube=0 size=0 cube_fmt=0 palette=0 border=0 disabled=0
+[NV2A] stage modes: m0=112831 m1=52968 m3=7020 m14=7019 m17=14038
+[PB] callbacks armed=1497 delivered=1497 discarded=0 failed=0 last arg=00000009
+[PB] present 57.29 fps (1439 pcrtc flips), content 0.00 fps
+[GPU] 0.00 fps (1 flips)
+[GPU] surface 0x001C0000 pitch 2560 clip 640x480+0+0 clears 1498 | 27286 unhandled methods (146 distinct)
+[GPU] draws 49737 (49737 with coordinates), 27274902 indices; x -5439.1..4900.0  y -4079.3..3675.0
+[GPU] brightest pixel written 0x00000000
+[GPU] 0 pixels written; draw surface 0x001C0000 -> 0x801C0000, clear surface 0x001C0000 -> 0x801C0000
+[GPU] rasterised 0 triangles; 0 batches skipped as not screen-space, 0 triangles fully off-surface
+[GPU] vertex programs: 49737 batches, 27274902 vertices; 0 triangles dropped behind the eye
+[GPU]   of the rest: 0 degenerate/NaN, 0 off-surface, 0 drawn; pixels 0 written, 0 depth-failed; x 0..0 y 0..0 z 0..0
+[GPU]   blend pairs (src/dst):
+[GPU]   program attribute formats (slot:type/size):
+[GPU] batches: 0 textured, 0 with no texcoords, 0 with texcoords but no usable stage
+  [GPU]   0x0394 x7845     last=0x00000000 (0.0000)
+  [GPU]   0x0398 x7845     last=0x4B7FFFFF (16777215.0000)
+  [GPU]   0x0290 x2198     last=0x00110001 (0.0000)
+  [GPU]   0x0100 x1520     last=0x00000007 (0.0000)
+  [GPU]   0x02C0 x1499     last=0x02800000 (0.0000)
+  [GPU]   0x02E0 x1499     last=0x01E00000 (0.0000)
+  [GPU]   0x0308 x741      last=0x00000001 (0.0000)
+  [GPU]   0x032C x738      last=0x00000000 (0.0000)
+  [GPU]   0x0374 x386      last=0x00001E00 (0.0000)
+  [GPU]   0x0378 x386      last=0x00001E00 (0.0000)
+[PB] 0 pushbuffer calls followed
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_012.bmp
+  [FBWIN] presented 55.56 fps, guest 59.39 fps, fresh 55.56 fps
+  [KERNEL] summary: 1505731 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x701576
+  [KERNEL]   ordinal 277 x700980
+  [KERNEL]   ordinal 161 x14888
+  [KERNEL]   ordinal 160 x14862
+  [KERNEL]   ordinal 234 x12613
+  [KERNEL]   ordinal  99 x10116
+  [FBWIN] presented 59.52 fps, guest 60.52 fps, fresh 59.52 fps
+  [FBWIN] presented 55.78 fps, guest 59.76 fps, fresh 55.78 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_013.bmp
+  PAD: live "a:500" at t=72881 ms
+  PAD: t=72881 ms step 4 (digital 0x00 analog 0x01)
+  [KERNEL] summary: 1558383 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x724812
+  [KERNEL]   ordinal 277 x724217
+  [KERNEL]   ordinal 161 x17444
+  [KERNEL]   ordinal 160 x17418
+  [KERNEL]   ordinal 234 x12713
+  [KERNEL]   ordinal  99 x10200
+  [FBWIN] presented 54.40 fps, guest 60.34 fps, fresh 54.40 fps
+[NV2A METAL RT] frame=600 insts=6 unique_blas=6 mask=960x540 blas_hits=0 blas_builds=3606 light_view=(-0.41,0.37,-0.84)
+  [FBWIN] presented 60.00 fps, guest 60.00 fps, fresh 60.00 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_014.bmp
+  [KERNEL] summary: 1612254 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x745176
+  [KERNEL]   ordinal 277 x744578
+  [KERNEL]   ordinal 161 x23135
+  [KERNEL]   ordinal 160 x23109
+  [KERNEL]   ordinal 234 x12816
+  [KERNEL]   ordinal  99 x10284
+  [FBWIN] presented 56.00 fps, guest 60.00 fps, fresh 56.00 fps
+  PAD: live "down:250" at t=75913 ms
+  PAD: t=75913 ms step 5 (digital 0x02 analog 0x00)
+  PAD: live "a:500" at t=76465 ms
+  PAD: t=76465 ms step 6 (digital 0x00 analog 0x01)
+  [FILE] U:\00490041004E\_filler000 (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 58.71 fps, guest 59.70 fps, fresh 58.71 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_015.bmp
+  [KERNEL] summary: 1644971 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x760204
+  [KERNEL]   ordinal 277 x759606
+  [KERNEL]   ordinal 161 x23969
+  [KERNEL]   ordinal 160 x23943
+  [KERNEL]   ordinal 234 x13002
+  [KERNEL]   ordinal  99 x10368
+  [FILE] D:\Content\XDF\pa1_intro_Server.XDF (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\pa1_intro_Precache.XDF (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\pa1_intro_Server.XDF (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\pa1_intro_Precache.XDF (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [HEAP] free #3 va=0x01486000 blocks=41
+  [FBWIN] presented 29.62 fps, guest 32.58 fps, fresh 29.62 fps
+  [FILE] U:\00490041004E\_filler000 (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Videos\intro.xmv (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 54.19 fps, guest 54.19 fps, fresh 54.19 fps
+  [NV2A] vblank 4800: last 600 in 10000 ms, gap 16.7-16.7 ms, ack give-ups 0, late acks 0 (max 0 ms), declined 0
+  [KERNEL] summary: 2321134 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x1093254
+  [KERNEL]   ordinal 277 x1092592
+  [KERNEL]   ordinal 161 x25749
+  [KERNEL]   ordinal 160 x25723
+  [KERNEL]   ordinal 234 x13582
+  [KERNEL]   ordinal  99 x10485
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_016.bmp
+  PAD: live "start:1500" at t=79500 ms
+  PAD: t=79500 ms step 7 (digital 0x10 analog 0x00)
+  [FBWIN] presented 58.00 fps, guest 50.00 fps, fresh 58.00 fps
+  [FILE] Z:\FileCache\Content\XDF\pa1_intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[NV2A] GPU batches drawn=89804 gpu_vsh=89804 declined=0 small=0 depth=22213 stencil=0 query=0 surface=0 clip=0 swz=0 mask=0 bpp=0 size=0 combiners=0 textured=0 varying=0 drawn_textured=84686 dual=12787 depth_written=22213 triple=766 cube=12787 stencil_tested=6098 stencil_written=5149 generic=40534
+[NV2A] combiner rejects aniso=0 cube_mis=0 multi_cube=0 size=0 cube_fmt=0 palette=0 border=0 disabled=0
+[NV2A] stage modes: m0=189555 m1=98041 m3=12787 m14=12787 m17=25574
+[PB] callbacks armed=2066 delivered=2066 discarded=0 failed=0 last arg=00000002
+[PB] present 53.70 fps (1977 pcrtc flips), content 0.00 fps
+[GPU] 0.00 fps (1 flips)
+[GPU] surface 0x00418000 pitch 2560 clip 640x480+0+0 clears 2133 | 53985 unhandled methods (146 distinct)
+[GPU] draws 89804 (89804 with coordinates), 73292672 indices; x -5439.1..16384.0  y -9720.0..17664.0
+[GPU] brightest pixel written 0x00000000
+[GPU] 0 pixels written; draw surface 0x00418000 -> 0x80418000, clear surface 0x00418000 -> 0x80418000
+[GPU] rasterised 0 triangles; 0 batches skipped as not screen-space, 0 triangles fully off-surface
+[GPU] vertex programs: 89804 batches, 73292672 vertices; 0 triangles dropped behind the eye
+[GPU]   of the rest: 0 degenerate/NaN, 0 off-surface, 0 drawn; pixels 0 written, 0 depth-failed; x 0..0 y 0..0 z 0..0
+[GPU]   blend pairs (src/dst):
+[GPU]   program attribute formats (slot:type/size):
+[GPU] batches: 0 textured, 0 with no texcoords, 0 with texcoords but no usable stage
+  [GPU]   0x0394 x13249    last=0x00000000 (0.0000)
+  [GPU]   0x0398 x13249    last=0x4B7FFFFF (16777215.0000)
+  [GPU]   0x0290 x2408     last=0x00110001 (0.0000)
+  [GPU]   0x02C0 x2191     last=0x02800000 (0.0000)
+  [GPU]   0x02E0 x2191     last=0x01E00000 (0.0000)
+  [GPU]   0x0100 x2089     last=0x00000007 (0.0000)
+  [GPU]   0x032C x1838     last=0x00000000 (0.0000)
+  [GPU]   0x0374 x1797     last=0x00001E00 (0.0000)
+  [GPU]   0x0378 x1797     last=0x00001E00 (0.0000)
+  [GPU]   0x0364 x1797     last=0x00000203 (0.0000)
+[PB] 0 pushbuffer calls followed
+  [FBWIN] presented 60.00 fps, guest 41.00 fps, fresh 60.00 fps
+  [KERNEL] summary: 2337641 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x1100612
+  [KERNEL]   ordinal 277 x1099950
+  [KERNEL]   ordinal 161 x26379
+  [KERNEL]   ordinal 160 x26353
+  [KERNEL]   ordinal 234 x13689
+  [KERNEL]   ordinal  99 x10571
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_017.bmp
+  [FBWIN] presented 56.00 fps, guest 59.00 fps, fresh 56.00 fps
+[PRESENT] spin retire #2 ready=74220F00 vblank=74220E64
+  PAD: live "a:500" at t=82530 ms
+  PAD: t=82530 ms step 8 (digital 0x00 analog 0x01)
+  [FBWIN] presented 53.87 fps, guest 60.72 fps, fresh 53.87 fps
+  [KERNEL] summary: 2350544 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x1106510
+  [KERNEL]   ordinal 277 x1105848
+  [KERNEL]   ordinal 161 x26711
+  [KERNEL]   ordinal 160 x26685
+  [KERNEL]   ordinal 234 x13789
+  [KERNEL]   ordinal  99 x10654
+  [HEAP] free #4 va=0x01486000 blocks=41
+[PB] low jump 006938C0 -> 00001000 resumes 006938C4..00697C98
+[PB] low jump 0069399C -> 000014BC resumes 006939A0..00697C98
+[PB] low jump 006941B4 -> 00001000 resumes 006941B8..00697C98
+[PB] low jump 006942BC -> 000014BC resumes 006942C0..00697C98
+  [FILE] Z:\FileCache\Content\XDF\pa1_intro.swwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 27.64 fps, guest 41.46 fps, fresh 27.64 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_018.bmp
+  [FBWIN] presented 57.00 fps, guest 60.00 fps, fresh 57.00 fps
+  [KERNEL] summary: 2386901 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x1122761
+  [KERNEL]   ordinal 277 x1122096
+  [KERNEL]   ordinal 161 x28391
+  [KERNEL]   ordinal 160 x28365
+  [KERNEL]   ordinal 234 x13894
+  [KERNEL]   ordinal  99 x10739
+  PAD: live "down:250" at t=85482 ms
+  PAD: t=85482 ms step 9 (digital 0x02 analog 0x00)
+  [FBWIN] presented 60.00 fps, guest 60.00 fps, fresh 60.00 fps
+  PAD: live "a:500" at t=86115 ms
+  PAD: t=86115 ms step 10 (digital 0x00 analog 0x01)
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_019.bmp
+  [HEAP] free #5 va=0x01507000 blocks=41
+  [FBWIN] presented 57.83 fps, guest 58.82 fps, fresh 57.83 fps
+  [FILE] D:\Content\XDF\pa1_thedream_Server.XDF (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\pa1_thedream_Precache.XDF (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\XDF\pa1_thedream_Server.XDF (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] summary: 2606416 total calls, latest ordinal 277 (slot 0) esp=0x00F7E1E8
+  [KERNEL]   ordinal 294 x1229989
+  [KERNEL]   ordinal 277 x1229319
+  [KERNEL]   ordinal 161 x29480
+  [KERNEL]   ordinal 160 x29454
+  [KERNEL]   ordinal 234 x14016
+  [KERNEL]   ordinal  99 x10827
+  [FBWIN] presented 17.77 fps, guest 16.78 fps, fresh 17.77 fps
+  [FILE] D:\Content\XDF\pa1_thedream_Precache.XDF (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] U:\00490041004E\01.Escape (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[CRT 41A0D4 #1] st0=1 st1=0 ret=00425050 caller=0003AAF1
+[CRT 41A0D4 #2] st0=6.28319 st1=0 ret=00425050 caller=0003ABD8
+[CRT 41A0D4 #3] st0=6.28319 st1=0 ret=00425050 caller=0003ABF1
+[CRT 41A0D4 #4] st0=6.28319 st1=0 ret=00425050 caller=0003ABD8
+[CRT 41A0D4 #5] st0=6.28319 st1=0 ret=00425050 caller=0003ABD8
+[CRT 415104 #1] dst=82008780 len=10923 esi=82013228 edi=8200B228 caller=0024A4D9
+[CRT 415104 #2] dst=8201D480 len=2731 esi=8201FF28 edi=8201DF28 caller=0024A4D9
+[CRT 415104 #3] dst=8203C700 len=10923 esi=820471A8 edi=8203F1A8 caller=0024A4D9
+  [FILE] D:\Content\Waves_XBox\DVD0.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[APU] DSP doorbell (auto): command 0x00000002 acknowledged
+[CRT 41A0D4 #6] st0=6.28319 st1=0 ret=00425050 caller=0003ABD8
+  [FILE] D:\Content\Waves_XBox\DVD0.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Waves_XBox\DVD0.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Waves_XBox\DVD0.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Waves_XBox\DVD0.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[CRT 41A0D4 #7] st0=6.28319 st1=0 ret=00425050 caller=0003ABD8
+  [FILE] D:\Content\Waves_XBox\DVD0.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [KERNEL] event 0x004C56CC built by the title: host event created (notification)
+  [FILE] D:\Content\Waves_XBox\DVD0.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FILE] D:\Content\Waves_XBox\DVD0.xwc (disp 1 opts 0x48 from 0x0041E3A2) -> 0x00000000
+[CRT 41A0D4 #8] st0=6.28319 st1=0 ret=00425050 caller=0003ABD8
+  [FILE] U:\00490041004E\01.Escape (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] U:\00490041004E\Checkpoint (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [FBWIN] presented 33.97 fps, guest 33.97 fps, fresh 33.97 fps
+  [FILE] U:\00490041004E\Checkpoint (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+  [FILE] U:\00490041004E\_filler000 (disp 5 opts 0x48 from 0x0041E3A2) -> 0x00000000
+  [NV2A] vblank 5400: last 600 in 10000 ms, gap 16.7-16.7 ms, ack give-ups 0, late acks 0 (max 0 ms), declined 0
+  [KERNEL] summary: 3967347 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x1902143
+  [KERNEL]   ordinal 277 x1901432
+  [KERNEL]   ordinal 161 x33471
+  [KERNEL]   ordinal 160 x33445
+  [KERNEL]   ordinal 234 x14856
+  [KERNEL]   ordinal  99 x11047
+[NV2A METAL RT] frame=900 insts=30 unique_blas=30 mask=960x540 blas_hits=3945 blas_builds=5039 light_view=(0.32,-0.87,0.38)
+  PAD: live "start:1500" at t=89121 ms
+  PAD: t=89121 ms step 11 (digital 0x10 analog 0x00)
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_020.bmp
+  [FBWIN] presented 54.00 fps, guest 60.00 fps, fresh 54.00 fps
+  [FILE] U:\00490041004E\_filler000 (disp 1 opts 0x60 from 0x0041E3A2) -> 0x00000000
+[NV2A] GPU batches drawn=245539 gpu_vsh=245539 declined=0 small=0 depth=38434 stencil=0 query=0 surface=0 clip=0 swz=0 mask=0 bpp=0 size=0 combiners=0 textured=0 varying=0 drawn_textured=215601 dual=30888 depth_written=38434 triple=766 cube=37055 stencil_tested=92382 stencil_written=38458 generic=111822
+[NV2A] combiner rejects aniso=0 cube_mis=0 multi_cube=0 size=0 cube_fmt=0 palette=0 border=0 disabled=0
+[NV2A] stage modes: m0=373646 m1=305966 m3=54590 m14=42734 m17=85468
+[PB] callbacks armed=2580 delivered=2580 discarded=0 failed=0 last arg=00000004
+[PB] present 51.02 fps (2488 pcrtc flips), content 0.00 fps
+[GPU] 0.00 fps (1 flips)
+[GPU] surface 0x00094000 pitch 2560 clip 640x480+0+0 clears 3482 | 114803 unhandled methods (146 distinct)
+[GPU] draws 245539 (245539 with coordinates), 138395596 indices; x -32767.0..30451.0  y -32767.0..32767.0
+[GPU] brightest pixel written 0x00000000
+[GPU] 0 pixels written; draw surface 0x00094000 -> 0x80094000, clear surface 0x00094000 -> 0x80094000
+[GPU] rasterised 0 triangles; 0 batches skipped as not screen-space, 0 triangles fully off-surface
+[GPU] vertex programs: 245539 batches, 138395596 vertices; 0 triangles dropped behind the eye
+[GPU]   of the rest: 0 degenerate/NaN, 0 off-surface, 0 drawn; pixels 0 written, 0 depth-failed; x 0..0 y 0..0 z 0..0
+[GPU]   blend pairs (src/dst):
+[GPU]   program attribute formats (slot:type/size):
+[GPU] batches: 0 textured, 0 with no texcoords, 0 with texcoords but no usable stage
+  [GPU]   0x0394 x25855    last=0x00000000 (0.0000)
+  [GPU]   0x0398 x25855    last=0x4B7FFFFF (16777215.0000)
+  [GPU]   0x0374 x5132     last=0x00001E00 (0.0000)
+  [GPU]   0x0378 x5132     last=0x00001E00 (0.0000)
+  [GPU]   0x0364 x5132     last=0x00000203 (0.0000)
+  [GPU]   0x0368 x5132     last=0x00000081 (0.0000)
+  [GPU]   0x036C x5132     last=0x000000FF (0.0000)
+  [GPU]   0x0360 x5132     last=0x000000FF (0.0000)
+  [GPU]   0x0370 x5132     last=0x00001E00 (0.0000)
+  [GPU]   0x02E0 x4375     last=0x01E00000 (0.0000)
+[PB] 0 pushbuffer calls followed
+  [FBWIN] presented 56.38 fps, guest 59.35 fps, fresh 56.38 fps
+[ICALL] target 0x0118B224 is not code -- skipped 1 time(s) (null or wild function pointer, at call #53236741)
+  [KERNEL] summary: 4037341 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x1933247
+  [KERNEL]   ordinal 277 x1932536
+  [KERNEL]   ordinal 161 x36602
+  [KERNEL]   ordinal 160 x36576
+  [KERNEL]   ordinal 234 x15097
+  [KERNEL]   ordinal  99 x11132
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_021.bmp
+  [FBWIN] presented 57.71 fps, guest 60.70 fps, fresh 57.71 fps
+  [FBWIN] presented 57.60 fps, guest 59.58 fps, fresh 57.60 fps
+  [KERNEL] summary: 4084737 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x1955967
+  [KERNEL]   ordinal 277 x1955257
+  [KERNEL]   ordinal 161 x37350
+  [KERNEL]   ordinal 160 x37324
+  [KERNEL]   ordinal 234 x15200
+  [KERNEL]   ordinal  99 x11216
+  [FBWIN] presented 56.21 fps, guest 60.16 fps, fresh 56.21 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_022.bmp
+[NV2A METAL RT] frame=1200 insts=6 unique_blas=6 mask=960x540 blas_hits=5673 blas_builds=5315 light_view=(-0.83,0.38,0.41)
+  [FBWIN] presented 56.60 fps, guest 58.59 fps, fresh 56.60 fps
+  [KERNEL] summary: 4132234 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x1978750
+  [KERNEL]   ordinal 277 x1978040
+  [KERNEL]   ordinal 161 x38080
+  [KERNEL]   ordinal 160 x38054
+  [KERNEL]   ordinal 234 x15302
+  [KERNEL]   ordinal  99 x11300
+  [FBWIN] presented 54.00 fps, guest 60.00 fps, fresh 54.00 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_023.bmp
+  [FBWIN] presented 56.00 fps, guest 60.00 fps, fresh 56.00 fps
+  [KERNEL] summary: 4179565 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x2001460
+  [KERNEL]   ordinal 277 x2000751
+  [KERNEL]   ordinal 161 x38801
+  [KERNEL]   ordinal 160 x38775
+  [KERNEL]   ordinal 234 x15406
+  [KERNEL]   ordinal  99 x11383
+  PAD: live "start:500" at t=97097 ms
+  PAD: t=97097 ms step 12 (digital 0x10 analog 0x00)
+  [FBWIN] presented 56.21 fps, guest 60.16 fps, fresh 56.21 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_024.bmp
+  [FBWIN] presented 54.19 fps, guest 60.10 fps, fresh 54.19 fps
+  [NV2A] vblank 6000: last 600 in 10000 ms, gap 16.7-16.7 ms, ack give-ups 0, late acks 0 (max 0 ms), declined 0
+  [KERNEL] summary: 4236460 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x2027466
+  [KERNEL]   ordinal 277 x2026755
+  [KERNEL]   ordinal 161 x40839
+  [KERNEL]   ordinal 160 x40813
+  [KERNEL]   ordinal 234 x15507
+  [KERNEL]   ordinal  99 x11467
+  [FBWIN] presented 44.55 fps, guest 45.54 fps, fresh 44.55 fps
+[NV2A] GPU batches drawn=566934 gpu_vsh=566934 declined=0 small=0 depth=65015 stencil=0 query=0 surface=0 clip=0 swz=0 mask=0 bpp=0 size=0 combiners=0 textured=0 varying=0 drawn_textured=480130 dual=70005 depth_written=65015 triple=766 cube=91542 stencil_tested=289339 stencil_written=107484 generic=254121
+[NV2A] combiner rejects aniso=0 cube_mis=0 multi_cube=0 size=0 cube_fmt=0 palette=0 border=0 disabled=0
+[NV2A] stage modes: m0=699310 m1=735990 m3=152085 m14=111045 m17=222090
+[PB] callbacks armed=3151 delivered=3151 discarded=0 failed=0 last arg=0000000F
+[PB] present 56.64 fps (3056 pcrtc flips), content 0.20 fps
+[GPU] 0.00 fps (1 flips)
+[GPU] surface 0x002EC000 pitch 2560 clip 640x480+0+0 clears 4820 | 191310 unhandled methods (146 distinct)
+[GPU] draws 566934 (566934 with coordinates), 237501290 indices; x -32767.0..30451.0  y -32767.0..32767.0
+[GPU] brightest pixel written 0x00000000
+[GPU] 0 pixels written; draw surface 0x002EC000 -> 0x802EC000, clear surface 0x002EC000 -> 0x802EC000
+[GPU] rasterised 0 triangles; 0 batches skipped as not screen-space, 0 triangles fully off-surface
+[GPU] vertex programs: 566934 batches, 237501290 vertices; 0 triangles dropped behind the eye
+[GPU]   of the rest: 0 degenerate/NaN, 0 off-surface, 0 drawn; pixels 0 written, 0 depth-failed; x 0..0 y 0..0 z 0..0
+[GPU]   blend pairs (src/dst):
+[GPU]   program attribute formats (slot:type/size):
+[GPU] batches: 0 textured, 0 with no texcoords, 0 with texcoords but no usable stage
+  [GPU]   0x0394 x38213    last=0x00000000 (0.0000)
+  [GPU]   0x0398 x38213    last=0x4B7FFFFF (16777215.0000)
+  [GPU]   0x0374 x10301    last=0x00001E00 (0.0000)
+  [GPU]   0x0378 x10301    last=0x00001E00 (0.0000)
+  [GPU]   0x0364 x10301    last=0x00000203 (0.0000)
+  [GPU]   0x0368 x10301    last=0x00000080 (0.0000)
+  [GPU]   0x036C x10301    last=0x000000FF (0.0000)
+  [GPU]   0x0360 x10301    last=0x00000000 (0.0000)
+  [GPU]   0x0370 x10301    last=0x00001E00 (0.0000)
+  [GPU]   0x039C x8480     last=0x00000405 (0.0000)
+[PB] 0 pushbuffer calls followed
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_025.bmp
+  [FBWIN] presented 35.71 fps, guest 37.64 fps, fresh 35.71 fps
+[NV2A METAL RT] frame=1500 insts=30 unique_blas=30 mask=960x540 blas_hits=10863 blas_builds=5363 light_view=(0.32,-0.87,0.38)
+  [KERNEL] summary: 4272158 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x2044325
+  [KERNEL]   ordinal 277 x2043613
+  [KERNEL]   ordinal 161 x41568
+  [KERNEL]   ordinal 160 x41542
+  [KERNEL]   ordinal 234 x15612
+  [KERNEL]   ordinal  99 x11550
+  [FBWIN] presented 46.35 fps, guest 45.36 fps, fresh 46.35 fps
+  PAD: live "lup:1200" at t=102112 ms
+  PAD: t=102112 ms step 13 (digital 0x00 analog 0x00)
+  [FBWIN] presented 51.00 fps, guest 51.00 fps, fresh 51.00 fps
+  [KERNEL] summary: 4311182 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x2062522
+  [KERNEL]   ordinal 277 x2061809
+  [KERNEL]   ordinal 161 x42620
+  [KERNEL]   ordinal 160 x42594
+  [KERNEL]   ordinal 234 x15717
+  [KERNEL]   ordinal  99 x11633
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_026.bmp
+  [FBWIN] presented 48.90 fps, guest 51.90 fps, fresh 48.90 fps
+  [FBWIN] presented 49.85 fps, guest 50.85 fps, fresh 49.85 fps
+  [KERNEL] summary: 4352138 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x2081901
+  [KERNEL]   ordinal 277 x2081191
+  [KERNEL]   ordinal 161 x43461
+  [KERNEL]   ordinal 160 x43435
+  [KERNEL]   ordinal 234 x15821
+  [KERNEL]   ordinal  99 x11717
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_027.bmp
+  [FBWIN] presented 51.64 fps, guest 55.61 fps, fresh 51.64 fps
+  PAD: live "rleft:350" at t=106139 ms
+  PAD: t=106139 ms step 14 (digital 0x00 analog 0x00)
+[NV2A METAL RT] frame=1800 insts=29 unique_blas=29 mask=960x540 blas_hits=19774 blas_builds=5438 light_view=(0.48,-0.87,0.11)
+  [FBWIN] presented 52.84 fps, guest 56.83 fps, fresh 52.84 fps
+  [KERNEL] summary: 4395211 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x2102214
+  [KERNEL]   ordinal 277 x2101504
+  [KERNEL]   ordinal 161 x44432
+  [KERNEL]   ordinal 160 x44406
+  [KERNEL]   ordinal 234 x15926
+  [KERNEL]   ordinal  99 x11801
+  [FBWIN] presented 52.00 fps, guest 60.00 fps, fresh 52.00 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_028.bmp
+  [FBWIN] presented 53.84 fps, guest 59.82 fps, fresh 53.84 fps
+  [NV2A] vblank 6600: last 600 in 10000 ms, gap 16.7-16.7 ms, ack give-ups 0, late acks 0 (max 0 ms), declined 0
+  [KERNEL] summary: 4439016 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x2123023
+  [KERNEL]   ordinal 277 x2122312
+  [KERNEL]   ordinal 161 x45285
+  [KERNEL]   ordinal 160 x45259
+  [KERNEL]   ordinal 234 x16032
+  [KERNEL]   ordinal  99 x11884
+  [FBWIN] presented 57.83 fps, guest 59.82 fps, fresh 57.83 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_029.bmp
+  PAD: live "lup:1200" at t=110120 ms
+  PAD: t=110120 ms step 15 (digital 0x00 analog 0x00)
+[NV2A] GPU batches drawn=1623691 gpu_vsh=1623691 declined=0 small=0 depth=126831 stencil=0 query=0 surface=0 clip=0 swz=0 mask=0 bpp=0 size=0 combiners=0 textured=0 varying=0 drawn_textured=1321877 dual=192644 depth_written=126831 triple=766 cube=279299 stencil_tested=1028255 stencil_written=369988 generic=719341
+[NV2A] combiner rejects aniso=0 cube_mis=0 multi_cube=0 size=0 cube_fmt=0 palette=0 border=0 disabled=0
+[NV2A] stage modes: m0=1530099 m1=2203798 m3=505858 m14=349251 m17=698502
+[PB] callbacks armed=3696 delivered=3696 discarded=0 failed=0 last arg=00000000
+[PB] present 54.41 fps (3601 pcrtc flips), content 0.40 fps
+[GPU] 0.00 fps (1 flips)
+[GPU] surface 0x00418000 pitch 2560 clip 640x480+0+0 clears 8157 | 360603 unhandled methods (146 distinct)
+[GPU] draws 1623691 (1623691 with coordinates), 533227812 indices; x -32767.0..30451.0  y -32767.0..32767.0
+[GPU] brightest pixel written 0x00000000
+[GPU] 0 pixels written; draw surface 0x00418000 -> 0x80418000, clear surface 0x00418000 -> 0x80418000
+[GPU] rasterised 0 triangles; 0 batches skipped as not screen-space, 0 triangles fully off-surface
+[GPU] vertex programs: 1623691 batches, 533227812 vertices; 0 triangles dropped behind the eye
+[GPU]   of the rest: 0 degenerate/NaN, 0 off-surface, 0 drawn; pixels 0 written, 0 depth-failed; x 0..0 y 0..0 z 0..0
+[GPU]   blend pairs (src/dst):
+[GPU]   program attribute formats (slot:type/size):
+[GPU] batches: 0 textured, 0 with no texcoords, 0 with texcoords but no usable stage
+  [GPU]   0x0394 x51293    last=0x00000000 (0.0000)
+  [GPU]   0x0398 x51293    last=0x4B7FFFFF (16777215.0000)
+  [GPU]   0x0374 x25451    last=0x00001E00 (0.0000)
+  [GPU]   0x0378 x25451    last=0x00001E00 (0.0000)
+  [GPU]   0x0364 x25451    last=0x00000203 (0.0000)
+  [GPU]   0x0368 x25451    last=0x00000080 (0.0000)
+  [GPU]   0x036C x25451    last=0x000000FF (0.0000)
+  [GPU]   0x0360 x25451    last=0x00000000 (0.0000)
+  [GPU]   0x0370 x25451    last=0x00001E00 (0.0000)
+  [GPU]   0x039C x22366    last=0x00000405 (0.0000)
+[PB] 0 pushbuffer calls followed
+[SDL2] underrun x1
+  [FBWIN] presented 55.39 fps, guest 59.35 fps, fresh 55.39 fps
+  [KERNEL] summary: 4483365 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x2143800
+  [KERNEL]   ordinal 277 x2143085
+  [KERNEL]   ordinal 161 x46447
+  [KERNEL]   ordinal 160 x46421
+  [KERNEL]   ordinal 234 x16135
+  [KERNEL]   ordinal  99 x11968
+[NV2A METAL RT] frame=2100 insts=25 unique_blas=25 mask=960x540 blas_hits=28496 blas_builds=5456 light_view=(0.48,-0.87,0.11)
+  [FBWIN] presented 56.83 fps, guest 55.83 fps, fresh 56.83 fps
+[METAL PRESENT] captured 3840x2160 -> /tmp/efbb-metal-rt-on/snaps/snap_030.bmp
+[SDL2] underrun x2
+  [FBWIN] presented 54.73 fps, guest 58.71 fps, fresh 54.73 fps
+  [KERNEL] summary: 4528710 total calls, latest ordinal 277 (slot 0) esp=0x01272E98
+  [KERNEL]   ordinal 294 x2164521
+  [KERNEL] summary: 4528711 total calls, latest ordinal 119 (slot 59) esp=0x007BFFCC
+  [KERNEL]   ordinal 294 x2164521
+  [KERNEL]   ordinal 277 x2163808
+  [KERNEL]   ordinal 161 x48118
+  [KERNEL]   ordinal 234 x16240
+  [KERNEL]   ordinal  99 x12050
+  [KERNEL]   ordinal 205 x11074
+  [KERNEL]   ordinal 232 x10942
+  [KERNEL]   ordinal 160 x48092
+  [KERNEL]   ordinal 291 x8987
+  [KERNEL]   ordinal 119 x7345
+  [KERNEL]   ordinal 145 x6768
+  [FBWIN] presented 57.31 fps, guest 59.29 fps, fresh 57.31 fps

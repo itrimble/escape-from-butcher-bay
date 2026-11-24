@@ -1,8 +1,253 @@
 # Handover: Escape from Butcher Bay (native aarch64)
 
-## macOS, M4 Max (2026-11-21) — current state
+## macOS, M4 Max — Native Metal 4K 60 FPS + MetalFX + CAS + Hybrid RT (2026-11-23)
 
-This is the section to read first. Everything below it is the Omarchy/Linux
+The macOS build now defaults to a **native Apple Metal NV2A backend** with a
+direct triple-buffered 4K `CAMetalLayer` presenter (`MTLFXSpatialScaler` +
+Contrast Adaptive Sharpening + procedural micro-detail + optional Hybrid Metal
+Ray-Traced Shadow pass) while preserving the CGL OpenGL 4.1 backend intact as
+an A/B fallback (`RECOMP_NV2A_BACKEND=gl`).
+
+**Architecture & New Modules:**
+- **`src/nv2a_render_config.{h,c}`**: Centralized feature flags loaded from
+  `settings.ini` and overridable via environment variables:
+  - `RECOMP_NV2A_BACKEND=metal|gl` (`backend = metal|gl`)
+  - `RECOMP_WIDESCREEN=1|0` (`widescreen = 1|0`; default `1` → 16:9 Hor+ `1920×1080` → `3840×2160` 4K; `0` → 4:3 `1920×1440` → `2880×2160` 4K, strictly respecting Starbreeze's `<= 2048px` internal width projection cap)
+  - `RECOMP_INTERNAL_SCALE=1..3` (`internal_scale`, default `3`)
+  - `RECOMP_MSAA=1|2|4` (`msaaSampleCount`, default `4`)
+  - `RECOMP_MAX_ANISO=1..16` (`maxAnisotropy`, default `16`)
+  - `RECOMP_HDR_FBO=1|0` (`hdrOffscreen`, default `1` → `MTLPixelFormatRGBA16Float`)
+  - `RECOMP_METALFX=1|0` (`enableMetalFXSpatial`, default `1`)
+  - `RECOMP_CAS=1|0` + `RECOMP_CAS_SHARPNESS=0..1` (`enableCAS`, `casSharpness`, default `1` / `0.55`)
+  - `RECOMP_PROCEDURAL_DETAIL=1|0` + `RECOMP_DETAIL_STRENGTH/SCALE/FADE_NEAR/FADE_FAR` (`enableProceduralDetail`, default `1` / `0.045`)
+  - `RECOMP_HYBRID_RT=1|0` + `RECOMP_RT_SHADOW_STRENGTH=0..1` (`enableHybridRTShadows`, `rtShadowStrength`, default `1` / `0.38`)
+  - `RECOMP_SHADOW_DEPTH_BIAS` / `RECOMP_SHADOW_SLOPE_BIAS` (default `+1.5, +0.5`)
+- **`src/nv2a_vsh_msl.{h,c}` & `src/nv2a_combiner_msl.{h,c}`**: Kelvin VSH and
+  register-combiner/texture-shader translators targeting MSL 3.1 with
+  Programmable Vertex Pulling (PVP), native `[0.0, 1.0]` NDC depth, top-down Y,
+  shadow-volume near-cap protection, true RGBA throughout, safe normal
+  re-normalization, negative LOD bias (`-0.35`) for MetalFX input, and
+  distance/luminance-masked procedural micro-detail (disabled on 2D/UI draws).
+- **`src/nv2a_metal.{h,mm}`**: Full `nv2a_backend.h` Metal implementation using
+  `MTLPixelFormatDepth32Float_Stencil8` + `MTLDepthClipModeClamp` + hardware
+  depth bias, `4× MSAA` (`MTLStorageModePrivate` + `StoreAndMultisampleResolve`
+  + `MTLMultisampleDepthResolveFilterMin`), full guest mipmap chain uploads +
+  GPU mipmap generation + 16× anisotropic trilinear samplers, coalesced
+  `MTLRenderCommandEncoder`, 3-slot VBO/IBO/Uniform rings with 2-way VBO slice
+  dedup, async `MTLVisibilityResultModeCounting` occlusion queries, and a
+  zero-readback 3-slot GPU present ring.
+- **`src/nv2a_metal_rt.{h,mm}`**: Optional Hybrid Metal Ray-Traced Shadow pass
+  (`MTLDevice.supportsRaytracing` gated). Caches 256 LRU `MTLPrimitiveAccelerationStructure`
+  (BLAS) entries from live opaque 3D draws, builds a per-frame view-space
+  `MTLInstanceAccelerationStructure` (TLAS) directly from Starbreeze's rigid
+  `c[4..6]` object-to-view matrices, traces half-resolution world-locked
+  shadow rays against resolved `Depth32Float_Stencil8` with min-diff normal
+  reconstruction and distance-scaled bias, softens via 3×3 depth-aware bilateral
+  compute, and outputs a triple-buffered `R8Unorm` mask composited onto lit
+  pixels only (no stencil double-darkening) prior to `MTLFXSpatialScaler`.
+- **`src/metal_present.{h,mm}` & `xboxrecomp/src/video/{video_player.h,fb_present_sdl.c,host_window.h}`**:
+  Direct triple-buffered `CAMetalLayer` presenter (`maximumDrawableCount = 3`,
+  `displaySyncEnabled = true`, 3-slot semaphore, zero per-frame
+  `waitUntilCompleted()`), executing PreScale+RT Composite → `MTLFXSpatialScaler`
+  → CAS + CRT-to-sRGB gamma lift → aspect-fit present. `host_window_save()` now
+  preserves renderer keys in `settings.ini` across window resizes.
+- **Widescreen 480p & macOS Game Mode (`xboxrecomp/src/kernel/{kernel_xbox.c,kernel_hal.c}`, `tools/mac/Info.plist`)**:
+  Both `ExQueryNonVolatileSetting(XC_VIDEO)` and `AvSendTVEncoderOption(AV_OPTION_QUERY_AVPACK)`
+  report `XC_VIDEO_FLAGS_WIDESCREEN | XC_VIDEO_FLAGS_HDTV_480p` when
+  `RECOMP_WIDESCREEN=1`. `tools/mac/Info.plist` enables macOS Game Mode
+  (`LSApplicationCategoryType = public.app-category.games`, `LSSupportsGameMode = true`).
+
+**Verification Evidence (2026-11-23):**
+- **Build & Probes**: Clean zero-warning build in `/tmp/efbb-mac-build/EscapeFromButcherBay`,
+  packaged to `build/EscapeFromButcherBay.macos` and `/Applications/Escape from Butcher Bay.app`.
+  `--probe-gpu` passes for Metal + Hybrid RT (`Apple M4 Max`, `raytracing=YES`,
+  `metalfx=YES`, `depth_resolve=YES`), all feature-flag toggles (`4:3`, `metalfx=0`,
+  `cas=0`, `detail=0`, `rt=0`, `msaa=1`, `aniso=8`, `hdr=0`), and GL fallback (`RECOMP_NV2A_BACKEND=gl`).
+- **Unit Tests**: `nv2a_ffp_backend` 3/3, `apu_phys` 1/1, `nv2a_pb_walk` 1/1 (100%).
+- **Live 4K `pa1_thedream` Gameplay + Hybrid RT (`pipeline/metal-stage4-4k-bench-60fps-20261123.log`, `pipeline/metal-stage4-4k-rt-on-20261123.log`)**:
+  - `1,612,434` GPU batches drawn, `0` declined, `0` shader/PSO errors, `vblank gap 16.7-16.7 ms` (`ack give-ups 0`, `late acks 0`).
+  - Sustained **`presented 60.00 fps, guest 60.00 fps, fresh 60.00 fps`** at `1920×1080 → 3840×2160` 4K (`MTLFXSpatialScaler` + CAS + 4× MSAA + 16× AF + Hybrid RT).
+  - Hybrid RT BLAS cache hit rate **99.47%** in steady-state gameplay (`+17,633` hits vs `+93` builds across frames 1500–2100).
+  - 4K captures archived in `pipeline/m4max-metal4k-rt-courtyard-20261123.png`, `pipeline/m4max-metal4k-rt-johns-20261123.png`, `pipeline/m4max-metal4k-rt-barbedwire-20261123.png` — zero shadow-volume combing, zero near-plane cap wedges, razor-sharp 16× AF floors and barbed wire, clean 4K UI typography.
+
+---
+
+## macOS, M4 Max — Prior GL/Audio/Wrap Fixes (2026-11-23)
+
+The game boots through the intro XMV cinematics, menus, intro cutscene, and
+prison courtyard at a sustained **60 FPS** in windowed Metal with continuous
+courtyard floor, clean character lighting/depth, working video playback, clean
+sound effects, and zero bottom black band.
+
+**Current work is local and uncommitted.** Build the existing local tree with
+`BUILDFLEET_LOCAL=1 cmake --build /tmp/efbb-mac-build --parallel 1` after
+stopping only the instance being rebuilt. Do not use Build Fleet for this task.
+The local binary `/tmp/efbb-mac-build/EscapeFromButcherBay`,
+`build/EscapeFromButcherBay.macos`, and `/Applications/Escape from Butcher Bay.app`
+have been updated with the fixes below. Run captures from the project root with
+`tools/mac/capture_frames.py`; it clones saves per run. Its defaults are
+headless: specify `SDL_VIDEODRIVER=cocoa SDL_RENDER_DRIVER=metal
+SDL_AUDIODRIVER=coreaudio RECOMP_FB_WINDOW=1 RECOMP_PRESENT_VSYNC=1` for
+windowed Metal measurements. `MTL_HUD_ENABLED=1` enables the Metal HUD.
+
+**Fixed: courtyard black floor band & character Z-fighting.**
+1. **Multi-pass viewport/scissor divergence (`src/nv2a_gl.c`, `src/nv2a_vsh_glsl.c`):**
+   Riddick renders Pass 1 (Z-prepass) with `SET_SURFACE_CLIP = 640x480+0+0`
+   (`GL_LEQUAL`) and Pass 2+ (shadow volumes & lighting) with
+   `SET_SURFACE_CLIP = 639x479+0+0` (and narrower local-light clip rects) using
+   `GL_EQUAL`. Previously, `use_target()` changed `glViewport` and
+   `surface_size` whenever the clip rect changed, causing triangles crossing the
+   bottom (`y=479`) clip boundary to interpolate slightly different 24-bit depth
+   values across passes and fail `GL_EQUAL` on the foreground floor tile.
+   Keeping `glViewport` and `surface_size` fixed at `(target->tex_w, target->tex_h)`,
+   enforcing `SET_SURFACE_CLIP_*` via `glScissor`, and adding `invariant gl_Position;`
+   to non-TF vertex shaders eliminates the floor band completely (`0/13` frames
+   with a `>=8`-row bottom band in `pipeline/m4max-courtyard-fixed-60fps-20261123.png`).
+2. **Perspective W-depth enabled by default (`src/nv2a_gl.c`):**
+   Riddick sets NV2A `SET_CONTROL0` bit 16 (W-buffering) on 24-bit fixed-point
+   zeta surfaces (`z` clusters near `1.65e7..1.67e7` while `w` spans `3000..1.67e7`).
+   Perspective W-depth is now enabled by default when depth test or depth write
+   is active (`RECOMP_NV2A_W_DEPTH=0` or `RECOMP_NV2A_W_DEPTH_EXPERIMENT=0`
+   disables it). This eliminates character Z-fighting speckling while leaving
+   depth-disabled 2D/UI draws untouched. Full depth investigation history is in
+   `pipeline/depth-investigation-20261123.md`.
+
+**Fixed: sustained 60 FPS & CPU headroom.**
+- **Targeted scanout flush (`xboxrecomp/src/kernel/nv2a_pb_exec.c`):**
+  `nv2a_pb_present_pcrtc()` now flushes only the presented framebuffer range
+  `(va, pitch * h)` instead of `(0, 0)`, cutting per-frame `glReadPixels` from
+  5 targets (including 3 bloom buffers) down to 1 and cutting `nv2a_pb_present_pcrtc`
+  CPU share from 5.6% to 1.0%.
+- **Content-verified 2-way VBO slice cache + attrib state cache + O(1) shader/program hint caches (`src/nv2a_gl.c`):**
+  Eliminates ~90–92% of per-draw `glMapBufferRange`/`memcpy`/`glUnmapBuffer`
+  calls (`vbo=3426787/3809280`) and redundant `glVertexAttribPointer` / linear
+  shader cache scans, plus gates high-frequency GL stats `fprintf` lines on
+  `RECOMP_PB_TIMING` / `RECOMP_NV2A_DIAG`.
+- **Pushbuffer bulk fast paths & scan gating (`xboxrecomp/src/kernel/nv2a_pb_scan.c`, `nv2a_pb_exec.c`, `nv2a_vsh_interp.c`):**
+  Gated `note()` on `RECOMP_PB_SCAN` and added bulk paths for `ARRAY_ELEMENT16`,
+  `ARRAY_ELEMENT32`, `INLINE_ARRAY`, and `SET_TRANSFORM_CONSTANT`, cutting
+  non-draw `pb_walk_segment` CPU share from 12.7% to 2.8%.
+- **Idle backoff on `nv2a_ack_thread` (`xboxrecomp/src/kernel/xbox_memory_layout.c`):**
+  Moved `GetTickCount()` behind the trace guard in `framebuffer_probe_tick()`,
+  reused `now_ms` when idle, and backed off to 100 µs `nanosleep` after 16
+  consecutive idle spins, dropping busy-spin overhead from 41.2% to 0.3% and
+  total `nv2a_ack_thread` active CPU from 57.6% to 27.6% (~3.8 ms GPU/frame).
+
+**Fixed: intro XMV cinematics, staticy sound effects, and indoor border-clamp stutters.**
+1. **Intro XMV cinematics frozen (`src/nv2a_gl.c`):**
+   `upload_source_texture()` omitted linear YUV formats `0x24` (`YUY2`), `0x25`
+   (`UYVY`), `0x10`, and `0x13` from `is_linear_2d`. XMV decoded video frames
+   hit the `static_fresh` fast path and were not re-hashed/re-uploaded for 240
+   epochs (~4 seconds/frame, `content 0.00–0.50 fps`). Adding those formats to
+   `is_linear_2d` restores smooth 24–30 fps playback across all five intro XMVs
+   (`vug_new.xmv`, `universal_ntsc.xmv`, `tigon.xmv`, `sbz.xmv`, `intro.xmv`).
+2. **Staticy sound effects (`xboxrecomp/src/kernel/guest_vmem.{h,c}`, `xboxrecomp/src/apu/{apu_core.c,apu_state.h,apu_vp.c}`):**
+   Riddick allocates SFX banks in `NtAllocateVirtualMemory` (`RECOMP_EXT_VMA=1`,
+   `0x74xxxxxx`–`0x75xxxxxx`), which `xbox_MmGetPhysicalAddress()` passes
+   through unchanged into the APU SGE table. `mcpx_apu_phys()` masked off the
+   top nibble (`& 0x0FFFFFFFu`) and wrapped addresses `>= 64 MB` into low RAM
+   (`& 0x03FFFFFFu`), decoding XBE `.text` machine code as ADPCM static
+   (`rms=20,000..32,520`). Added lock-free `guest_vmem_page_committed()` and
+   resolved committed `guest_vmem` pages in `mcpx_apu_phys()` /
+   `mcpx_apu_phys_class()` before masking. Also fixed `hrtf_filter_set_target_params()`
+   (`break` → `continue` so channel 1 HRIR normalization is not skipped) and
+   kept `container_size` synchronized after `seg_cs` overrides in `apu_vp.c`.
+   Result: `wrap=0` across 1,407 voice samples (`154` `vmem` SFX voices at
+   median `rms=1,216`), menu SFX `jumps>12k` dropped from `1,106` to `0`, and
+   `underruns=0`.
+3. **Indoor room `CLAMP_TO_BORDER` FPS dips (`xboxrecomp/src/kernel/nv2a_backend.h`, `nv2a_pb_exec.c`, `src/nv2a_gl.c`):**
+   Indoor projected lights/shadows use `CLAMP_TO_BORDER` with border color,
+   which previously triggered `combiner rejects border=128940` and `5545`
+   software-rasterizer `glReadPixels` readbacks (`~53.8 fps`). Added
+   `border_mask` and `border_color[4][4]` to `Nv2aCombinerProgram` and emitted
+   shader-side border bounds selection (`rc_border_color[4]`) in `src/nv2a_gl.c`,
+   eliminating non-cube border fallbacks (`border=0`, `software=0` readbacks).
+
+**Fixed: menu tile flicker, pushbuffer wrap draw drops, and in-game Controller Configuration corruption.**
+1. **Multi-buffered VSH ring pools with `GLsync` fences (`src/nv2a_gl.c`):**
+   Replaced single-buffer `glBufferData(..., NULL, GL_STREAM_DRAW)` mid-frame
+   orphaning with fence-rotated pools (`VSH_VBO_POOL=3` × 32 MB,
+   `VSH_EBO_POOL=4` × 4 MB, `VSH_UBO_POOL=4` × 4 MB) and removed
+   `GL_MAP_INVALIDATE_RANGE_BIT` so Apple's OpenGL-on-Metal driver never
+   recycles an in-flight streaming buffer.
+2. **Pushbuffer wrap with SRCCOPY-patched indirect pushbuffers (`xboxrecomp/src/kernel/nv2a_pb_scan.c`, `xboxrecomp/tests/nv2a_pb_walk/nv2a_pb_walk_test.c`):**
+   XDK `RunPushBuffer` reuses static indirect pushbuffers (`0x010C2048`,
+   `0x010CF264`, `0x01784DA4`, etc.) by emitting a `subch 2/3` `1×1` NV09F
+   SRCCOPY right before `JUMP indirect` to patch the indirect buffer's tail
+   return jump at execution time. During `nv2a_pb_scan_wrap()`'s read-only
+   probe, those pending SRCCOPYs had not yet executed, so tail jumps still held
+   older ring addresses (`< previous_put`) and caused infinite loops /
+   `FAIL jump_range` (`150/154` failures in menus, `1204/1234` in gameplay),
+   falling back to `put_hi` and dropping 1–185 draws per wrap. Added a
+   read-only `PbBlitState` tracker + generation-tagged O(1) 8,192-slot patch
+   overlay (`PB_WRAP_PATCH_SLOTS`) in `nv2a_pb_scan_wrap()` and raised
+   `probe_limit` to `0x400000` (4 MB). Result: wrap resolution jumped from
+   2.5% to **100.0%** (`340/340` wraps succeeded, `0` failures, `0` `ind_fail`)
+   across menus, loading, and `pa1_thedream` gameplay, with `0/153` main-menu
+   flicker anomalies.
+3. **Stale deferred `ColorTarget` discard on free/repurpose (`xboxrecomp/src/kernel/nv2a_backend.h`, `nv2a_pb_exec.c`, `xbox_memory_layout.c`, `src/main.c`, `src/nv2a_gl.c`):**
+   With scanout flushes narrowed to `(va, pitch * h)`, dead 320×240 bloom
+   render targets stayed `has_dirty = 1` in `color_targets[]`. When Riddick
+   paused and loaded the `1024×512` DXT5 Controller Configuration texture
+   (`fmt 0x0F`) at `0x82249B80` (or vertex buffers at `0x822C9700`),
+   `upload_source_texture()` / `sync_color()` read the stale bloom target back
+   over guest RAM, wiping the top 312 scanlines of the controller texture.
+   Fixed with three complementary layers: (a) a thread-safe contiguous-free
+   queue (`nv2a_pb_note_contig_free` / `nv2a_pb_drain_contig_frees`) hooked from
+   `xbox_ContiguousFree()` to `nv2a_gl_discard_range()`, (b) discarding
+   overlapping `ColorTarget`s whenever sampling non-renderable formats
+   (`0x0B/0x0C/0x0E/0x0F/0x24/0x25` or 6-face cubemaps), and (c) a 3-row
+   guest-RAM fingerprint (`dirty_guest_hash`) that discards repurposed
+   `ColorTarget`s instead of overwriting new textures or vertex buffers on
+   non-scanout flushes. Result: the in-game pause menu *Game Controller
+   Configuration* screen renders cleanly and completely
+   (`pipeline/m4max-ingame-controller-fixed-20261123.png`).
+
+**Verification evidence (2026-11-23):**
+- **Phase C wrap + controller + gameplay verification** (`pipeline/m4max-cap-phasec-verify-20261123-1748.log`,
+  `pipeline/m4max-cap-ctrl-fix-20261123-1733.log`,
+  `pipeline/m4max-ingame-controller-fixed-20261123.png`,
+  `pipeline/m4max-gameplay-phasec-20261123.png`):
+  `340/340` pushbuffer wraps succeeded (`0` `FAIL`, `0` `ind_fail`);
+  `869,818` GPU draws with `declined=0`; sustained `59.5–60.9 fps` present &
+  content; `[NV2A GL] discarded repurposed ColorTarget va=822C9700 320x240 (reason=5)`
+  confirmed live vertex-buffer protection; in-game pause menu *Game Controller
+  Configuration* renders the full controller + all 15 callout boxes cleanly.
+  Prior 153-frame main-menu burst (`pipeline/m4max-cap-verify-wrap-ctrl-20261123-164956.log`)
+  measured `0/153` flicker anomalies (`min=28.15, max=28.33`).
+- **XMV + APU + border verification** (`pipeline/m4max-cap-fix-phaseb-verify-20261123-160624.log`):
+  Intro XMVs animate at `24.2–30.3 fps` content (up from `0.00–0.50 fps`);
+  `[APU-VSTAT]` shows `0` `wrap` voices (`win=1006`, `named=247`, `vmem=154`),
+  menu SFX `jumps>12k` dropped `1,106 → 0`, `underruns=0`; `combiner rejects`
+  `border=0`, `software=0` readbacks, `vsh ok=60 fail=0`, `declined=0`;
+  gameplay frames `3/3` distinct, `0/3` with a `>=8`-row bottom band.
+- **Windowed Metal 60 FPS run** (`pipeline/m4max-cap-final-windowed-60fps-20261123-153216.log`,
+  `pipeline/m4max-courtyard-fixed-60fps-20261123.png`):
+  49 consecutive 1-second courtyard `[FBWIN]` samples: **median 60.00 fps**
+  (`presented`, `guest`, and `fresh`), min 58.88 fps (48/49 samples at
+  59.94–60.10 fps), 13/13 visually distinct captured frames, `0/13` with a
+  `>=8`-row bottom band. Intro 3D cutscene (88 samples): median 60.00 fps fresh.
+- **Headless timing run** (`pipeline/m4max-cap-opt-default-timing-20261123-152750.log`):
+  `[PB] present 59.99 fps, content 59.99 fps`, `[NV2A] GPU interval 452 ms / 2s`
+  (~3.77 ms/frame), 1 `[SCANOUT] flush` per flip, `vsh ok=56 fail=0`, `declined=0`.
+- **Main menu check** (`pipeline/m4max-cap-menu-check-20261123-153739.log`,
+  `pipeline/m4max-menu-fixed-60fps-20261123.png`):
+  59.97–60.07 fps present & content, clean 3D cube menu and background art.
+- **Unit tests** (`/tmp/efbb-ffp-check`, `/tmp/efbb-apu-phys-check`, `/tmp/efbb-pb-walk-check`):
+  `ctest --output-on-failure` passed 3/3 (`nv2a-ffp-backend`,
+  `nv2a-present-sync`, `nv2a-ffp-backend-strip-winding`), 1/1 (`apu_phys`),
+  and 1/1 (`nv2a-pushbuffer-walk`, including indirect-jump & SRCCOPY-patched
+  wrap regressions).
+
+**Profiler security.** An earlier local Instruments trace captured an
+inherited Gemini API key in tool output; the key needs rotation. The trace is
+permission-restricted under `/tmp` and must not be shared or committed. Later
+capture launches filter credential variables from the child environment.
+
+## macOS, M4 Max (2026-11-21) — historical state
+
+This section is historical; use the November 23 section above for current
+status. Everything below it is the Omarchy/Linux
 bring-up from 2026-11-19/20 and is kept as history; the port now builds and
 runs on this Mac. The tree is no longer only on the Neo.
 

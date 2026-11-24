@@ -7,3 +7,5 @@ build-diagnostic/
 # Local run output
 *.log
 !pipeline/*.log
+# macOS Finder metadata
+.DS_Store

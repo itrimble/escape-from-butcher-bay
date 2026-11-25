@@ -36,9 +36,17 @@ typedef struct {
     int   direct_metal_present;     /* 1 = direct CAMetalLayer presenter, 0 = SDL readback path */
     int   target_4k_present;        /* 0 = native Retina drawable up to 4K (default), 1 = force 4K supersample in windows */
     int   metal_drawable_count;     /* 2 or 3 (default 3 with immediate WindowServer handoff) */
+    int   glyph_style;              /* -1 = auto, 0 = Xbox, 1 = PlayStation, 2 = Computer (PC) */
+    int   show_osd;                 /* 1 = draw native-4K live settings/controls overlay (F10) */
+    float stick_deadzone;           /* radial deadzone 0..0.45 (default 0.08) */
+    float stick_curve;              /* response curve exponent 0.5..3.0 (default 1.0) */
+    float stick_sensitivity;        /* stick multiplier 0.25..2.5 (default 1.0) */
+    float mkb_sensitivity;          /* mouse aim sensitivity 0.1..5.0 (default 1.0) */
+    int   mkb_invert_y;             /* 1 = invert vertical mouse aim */
 } Nv2aRenderConfig;
 
 const Nv2aRenderConfig *nv2a_render_config_get(void);
+Nv2aRenderConfig       *nv2a_render_config_mut(void);
 void nv2a_render_config_log(const Nv2aRenderConfig *cfg);
 
 /* Compute the host internal render resolution for a guest surface, enforcing

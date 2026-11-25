@@ -162,6 +162,7 @@ if(APPLE)
     target_sources(EscapeFromButcherBay PRIVATE
         src/nv2a_vsh_msl.c
         src/nv2a_combiner_msl.c
+        src/nv2a_glyphs.mm
         src/nv2a_metal.mm
         src/nv2a_metal_rt.mm
         src/metal_present.mm
@@ -171,16 +172,17 @@ if(APPLE)
     set_property(SOURCE src/nv2a_metal.mm APPEND PROPERTY
         COMPILE_DEFINITIONS HAVE_NV2A_METAL_RT)
     set_property(SOURCE src/main.c src/nv2a_vsh_msl.c src/nv2a_combiner_msl.c
-        src/nv2a_metal.mm src/nv2a_metal_rt.mm src/metal_present.mm APPEND PROPERTY
-        INCLUDE_DIRECTORIES "${XBOXRECOMP_DIR}/src/kernel")
+        src/nv2a_glyphs.mm src/nv2a_metal.mm src/nv2a_metal_rt.mm src/metal_present.mm APPEND PROPERTY
+        INCLUDE_DIRECTORIES "${XBOXRECOMP_DIR}/src/kernel" "${XBOXRECOMP_DIR}/src/input")
     set_property(SOURCE src/nv2a_render_config.c src/nv2a_vsh_msl.c
         src/nv2a_combiner_msl.c APPEND PROPERTY COMPILE_OPTIONS -g -O2)
-    set_property(SOURCE src/nv2a_metal.mm src/nv2a_metal_rt.mm src/metal_present.mm APPEND PROPERTY
+    set_property(SOURCE src/nv2a_glyphs.mm src/nv2a_metal.mm src/nv2a_metal_rt.mm src/metal_present.mm APPEND PROPERTY
         COMPILE_OPTIONS -g -O2 -std=c++17 -fobjc-arc)
     target_link_libraries(EscapeFromButcherBay PRIVATE
         "-framework Metal"
         "-framework MetalFX"
         "-framework QuartzCore"
         "-framework Cocoa"
+        "-framework CoreText"
     )
 endif()

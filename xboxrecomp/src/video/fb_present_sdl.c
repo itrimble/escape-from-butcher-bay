@@ -53,6 +53,7 @@
 
 #include "video_player.h"
 #include "keyboard_sdl.h"     /* src/input: keys into the pad stand-in */
+#include "mkb_input.h"
 #include "xinput_xbox.h"
 
 /* Display gamma, applied when the frame is handed to SDL. */
@@ -95,6 +96,7 @@ static uint32_t s_frame_draws;
 /* Optional direct CAMetalLayer presentation hook (macOS Metal NV2A backend). */
 static XboxMetalPresentHook s_metal_hook;
 static volatile int s_metal_active;
+static XboxHotkeyHook s_hotkey_hook;
 
 void xbox_HostWindowRegisterMetalHook(const XboxMetalPresentHook *hook)
 {
@@ -102,6 +104,11 @@ void xbox_HostWindowRegisterMetalHook(const XboxMetalPresentHook *hook)
         s_metal_hook = *hook;
     else
         memset(&s_metal_hook, 0, sizeof s_metal_hook);
+}
+
+void xbox_HostWindowRegisterHotkeyHook(XboxHotkeyHook hook)
+{
+    s_hotkey_hook = hook;
 }
 
 void xbox_HostWindowWakeMetalPresent(void)
@@ -535,7 +542,26 @@ int xbox_HostWindowMain(int (*guest_main)(void))
                 /* Keys for the pad stand-in, and the window events that
                  * release them; it only reads the event. */
                 xbox_InputSdlEvent(&ev);
-                host_window_event(win, &ev, &hw);
+                int consumed_hw = host_window_event(win, &ev, &hw);
+                int consumed_hk = 0;
+                if (!consumed_hw && ev.type == SDL_KEYDOWN && !ev.key.repeat && s_hotkey_hook) {
+                    SDL_Keycode sym = ev.key.keysym.sym;
+                    if ((sym >= SDLK_F5 && sym <= SDLK_F8) ||
+                        sym == SDLK_F10 || sym == SDLK_F12) {
+                        consumed_hk = s_hotkey_hook((int)sym,
+                                                    (ev.key.keysym.mod & KMOD_SHIFT) != 0,
+                                                    (ev.key.keysym.mod & KMOD_GUI) != 0);
+                    }
+                }
+                if (!consumed_hw && !consumed_hk) {
+                    mkb_sdl_event(win, &ev);
+                    if (ev.type == SDL_KEYDOWN && !ev.key.repeat &&
+                        ev.key.keysym.sym == SDLK_F9 && s_hotkey_hook) {
+                        s_hotkey_hook((int)SDLK_F9,
+                                      (ev.key.keysym.mod & KMOD_SHIFT) != 0,
+                                      (ev.key.keysym.mod & KMOD_GUI) != 0);
+                    }
+                }
                 if (ev.type == SDL_QUIT)
                     quit = 1;
                 else if (ev.type == s_frame_event)
@@ -565,6 +591,10 @@ int xbox_HostWindowMain(int (*guest_main)(void))
             } while (SDL_PollEvent(&ev));
         }
         xbox_InputMainThreadPoll();
+        if (mkb_is_captured() &&
+            xbox_InputLastPadActivityMs() > mkb_last_activity_ms() + 100ull) {
+            mkb_set_captured(win, 0);
+        }
         guest_done = __atomic_load_n(&s_guest_finished, __ATOMIC_ACQUIRE);
         if (quit || guest_done)
             break;

@@ -70,89 +70,130 @@ static void load_from_ini(Nv2aRenderConfig *c)
             c->target_4k_present = atoi(val) != 0;
         } else if (strcmp(key, "metalDrawableCount") == 0 || strcmp(key, "metal_drawable_count") == 0) {
             c->metal_drawable_count = atoi(val);
+        } else if (strcmp(key, "glyphStyle") == 0 || strcmp(key, "glyph_style") == 0) {
+            if (strcmp(val, "auto") == 0 || strcmp(val, "-1") == 0) c->glyph_style = -1;
+            else if (strcmp(val, "ps") == 0 || strcmp(val, "playstation") == 0 || strcmp(val, "1") == 0) c->glyph_style = 1;
+            else if (strcmp(val, "pc") == 0 || strcmp(val, "kb") == 0 || strcmp(val, "computer") == 0 || strcmp(val, "2") == 0) c->glyph_style = 2;
+            else c->glyph_style = 0;
+        } else if (strcmp(key, "stickDeadzone") == 0 || strcmp(key, "stick_deadzone") == 0) {
+            c->stick_deadzone = (float)atof(val);
+        } else if (strcmp(key, "stickCurve") == 0 || strcmp(key, "stick_curve") == 0) {
+            c->stick_curve = (float)atof(val);
+        } else if (strcmp(key, "stickSensitivity") == 0 || strcmp(key, "stick_sensitivity") == 0) {
+            c->stick_sensitivity = (float)atof(val);
+        } else if (strcmp(key, "mkbSensitivity") == 0 || strcmp(key, "mkb_sensitivity") == 0) {
+            c->mkb_sensitivity = (float)atof(val);
+        } else if (strcmp(key, "mkbInvertY") == 0 || strcmp(key, "mkb_invert_y") == 0) {
+            c->mkb_invert_y = atoi(val) != 0;
         }
     }
     fclose(f);
 }
 
-const Nv2aRenderConfig *nv2a_render_config_get(void)
+static int s_cfg_inited;
+static Nv2aRenderConfig s_cfg;
+
+Nv2aRenderConfig *nv2a_render_config_mut(void)
 {
-    static int inited;
-    static Nv2aRenderConfig cfg;
+    if (s_cfg_inited)
+        return &s_cfg;
+    s_cfg_inited = 1;
 
-    if (inited)
-        return &cfg;
-    inited = 1;
-
-    memset(&cfg, 0, sizeof cfg);
+    memset(&s_cfg, 0, sizeof s_cfg);
 #ifdef __APPLE__
-    cfg.use_metal = 1;
+    s_cfg.use_metal = 1;
 #else
-    cfg.use_metal = 0;
+    s_cfg.use_metal = 0;
 #endif
-    cfg.widescreen = 1;
-    cfg.internal_scale = 3;          /* 640x480 -> 1920x1080 (16:9) or 1920x1440 (4:3), <= 2048w */
-    cfg.msaa_sample_count = 4;
-    cfg.max_anisotropy = 16;
-    cfg.lod_bias = -0.35f;
-    cfg.hdr_offscreen = 1;
-    cfg.enable_metalfx_spatial = 1;
-    cfg.enable_cas = 1;
-    cfg.cas_sharpness = 0.55f;
-    cfg.enable_procedural_detail = 1;
-    cfg.detail_strength = 0.045f;
-    cfg.detail_scale = 2.5f;
-    cfg.detail_fade_near = 4.0f;
-    cfg.detail_fade_far = 28.0f;
-    cfg.enable_hybrid_rt_shadows = 1;
-    cfg.rt_shadow_strength = 0.38f;
-    cfg.shadow_depth_bias = 1.5f;
-    cfg.shadow_slope_bias = 0.5f;
-    cfg.display_gamma = 1.5f;
-    cfg.direct_metal_present = 1;
-    cfg.target_4k_present = 0;       /* native Retina drawable in windows (e.g. 2560x1440), full 4K in fullscreen */
-    cfg.metal_drawable_count = 3;    /* 3 drawables + immediate WindowServer handoff = 0.02ms nextDrawable, 0 drops */
+    s_cfg.widescreen = 1;
+    s_cfg.internal_scale = 3;          /* 640x480 -> 1920x1080 (16:9) or 1920x1440 (4:3), <= 2048w */
+    s_cfg.msaa_sample_count = 4;
+    s_cfg.max_anisotropy = 16;
+    s_cfg.lod_bias = -0.35f;
+    s_cfg.hdr_offscreen = 1;
+    s_cfg.enable_metalfx_spatial = 1;
+    s_cfg.enable_cas = 1;
+    s_cfg.cas_sharpness = 0.55f;
+    s_cfg.enable_procedural_detail = 1;
+    s_cfg.detail_strength = 0.045f;
+    s_cfg.detail_scale = 2.5f;
+    s_cfg.detail_fade_near = 4.0f;
+    s_cfg.detail_fade_far = 28.0f;
+    s_cfg.enable_hybrid_rt_shadows = 1;
+    s_cfg.rt_shadow_strength = 0.38f;
+    s_cfg.shadow_depth_bias = 1.5f;
+    s_cfg.shadow_slope_bias = 0.5f;
+    s_cfg.display_gamma = 1.5f;
+    s_cfg.direct_metal_present = 1;
+    s_cfg.target_4k_present = 0;       /* native Retina drawable in windows (e.g. 2560x1440), full 4K in fullscreen */
+    s_cfg.metal_drawable_count = 3;    /* 3 drawables + immediate WindowServer handoff = 0.02ms nextDrawable, 0 drops */
+    s_cfg.glyph_style = -1;            /* auto-switch PlayStation / Computer (PC) / Xbox */
+    s_cfg.show_osd = 0;
+    s_cfg.stick_deadzone = 0.08f;
+    s_cfg.stick_curve = 1.0f;
+    s_cfg.stick_sensitivity = 1.0f;
+    s_cfg.mkb_sensitivity = 1.0f;
+    s_cfg.mkb_invert_y = 0;
 
-    load_from_ini(&cfg);
+    load_from_ini(&s_cfg);
 
     /* Environment overrides (take priority over settings.ini). */
     {
         const char *be = getenv("RECOMP_NV2A_BACKEND");
         if (be && *be) {
             if (strcmp(be, "gl") == 0 || strcmp(be, "opengl") == 0)
-                cfg.use_metal = 0;
+                s_cfg.use_metal = 0;
             else if (strcmp(be, "metal") == 0)
-                cfg.use_metal = 1;
+                s_cfg.use_metal = 1;
         }
     }
-    cfg.widescreen = env_bool("RECOMP_WIDESCREEN", cfg.widescreen);
-    cfg.internal_scale = env_int("RECOMP_INTERNAL_SCALE", cfg.internal_scale, 1, 3);
-    cfg.msaa_sample_count = env_int("RECOMP_MSAA", cfg.msaa_sample_count, 1, 4);
-    if (cfg.msaa_sample_count != 1 && cfg.msaa_sample_count != 2 && cfg.msaa_sample_count != 4)
-        cfg.msaa_sample_count = 4;
-    cfg.max_anisotropy = env_int("RECOMP_MAX_ANISO", cfg.max_anisotropy, 1, 16);
-    cfg.hdr_offscreen = env_bool("RECOMP_HDR_FBO", cfg.hdr_offscreen);
-    cfg.enable_metalfx_spatial = env_bool("RECOMP_METALFX", cfg.enable_metalfx_spatial);
-    cfg.lod_bias = env_float("RECOMP_LOD_BIAS",
-                             cfg.enable_metalfx_spatial ? cfg.lod_bias : 0.0f,
-                             -2.0f, 1.0f);
-    cfg.enable_cas = env_bool("RECOMP_CAS", cfg.enable_cas);
-    cfg.cas_sharpness = env_float("RECOMP_CAS_SHARPNESS", cfg.cas_sharpness, 0.0f, 1.0f);
-    cfg.enable_procedural_detail = env_bool("RECOMP_PROCEDURAL_DETAIL", cfg.enable_procedural_detail);
-    cfg.detail_strength = env_float("RECOMP_DETAIL_STRENGTH", cfg.detail_strength, 0.0f, 0.25f);
-    cfg.detail_scale = env_float("RECOMP_DETAIL_SCALE", cfg.detail_scale, 0.25f, 16.0f);
-    cfg.detail_fade_near = env_float("RECOMP_DETAIL_FADE_NEAR", cfg.detail_fade_near, 0.1f, 100.0f);
-    cfg.detail_fade_far = env_float("RECOMP_DETAIL_FADE_FAR", cfg.detail_fade_far, 1.0f, 200.0f);
-    cfg.enable_hybrid_rt_shadows = env_bool("RECOMP_HYBRID_RT", cfg.enable_hybrid_rt_shadows);
-    cfg.rt_shadow_strength = env_float("RECOMP_RT_SHADOW_STRENGTH", cfg.rt_shadow_strength, 0.0f, 1.0f);
-    cfg.shadow_depth_bias = env_float("RECOMP_SHADOW_DEPTH_BIAS", cfg.shadow_depth_bias, -32.0f, 32.0f);
-    cfg.shadow_slope_bias = env_float("RECOMP_SHADOW_SLOPE_BIAS", cfg.shadow_slope_bias, -16.0f, 16.0f);
-    cfg.display_gamma = env_float("RECOMP_DISPLAY_GAMMA", cfg.display_gamma, 0.5f, 3.0f);
-    cfg.direct_metal_present = env_bool("RECOMP_METAL_PRESENT", cfg.direct_metal_present);
-    cfg.target_4k_present = env_bool("RECOMP_TARGET_4K", cfg.target_4k_present);
-    cfg.metal_drawable_count = env_int("RECOMP_METAL_DRAWABLES", cfg.metal_drawable_count, 2, 3);
+    s_cfg.widescreen = env_bool("RECOMP_WIDESCREEN", s_cfg.widescreen);
+    s_cfg.internal_scale = env_int("RECOMP_INTERNAL_SCALE", s_cfg.internal_scale, 1, 3);
+    s_cfg.msaa_sample_count = env_int("RECOMP_MSAA", s_cfg.msaa_sample_count, 1, 4);
+    if (s_cfg.msaa_sample_count != 1 && s_cfg.msaa_sample_count != 2 && s_cfg.msaa_sample_count != 4)
+        s_cfg.msaa_sample_count = 4;
+    s_cfg.max_anisotropy = env_int("RECOMP_MAX_ANISO", s_cfg.max_anisotropy, 1, 16);
+    s_cfg.hdr_offscreen = env_bool("RECOMP_HDR_FBO", s_cfg.hdr_offscreen);
+    s_cfg.enable_metalfx_spatial = env_bool("RECOMP_METALFX", s_cfg.enable_metalfx_spatial);
+    s_cfg.lod_bias = env_float("RECOMP_LOD_BIAS",
+                               s_cfg.enable_metalfx_spatial ? s_cfg.lod_bias : 0.0f,
+                               -2.0f, 1.0f);
+    s_cfg.enable_cas = env_bool("RECOMP_CAS", s_cfg.enable_cas);
+    s_cfg.cas_sharpness = env_float("RECOMP_CAS_SHARPNESS", s_cfg.cas_sharpness, 0.0f, 1.0f);
+    s_cfg.enable_procedural_detail = env_bool("RECOMP_PROCEDURAL_DETAIL", s_cfg.enable_procedural_detail);
+    s_cfg.detail_strength = env_float("RECOMP_DETAIL_STRENGTH", s_cfg.detail_strength, 0.0f, 0.25f);
+    s_cfg.detail_scale = env_float("RECOMP_DETAIL_SCALE", s_cfg.detail_scale, 0.25f, 16.0f);
+    s_cfg.detail_fade_near = env_float("RECOMP_DETAIL_FADE_NEAR", s_cfg.detail_fade_near, 0.1f, 100.0f);
+    s_cfg.detail_fade_far = env_float("RECOMP_DETAIL_FADE_FAR", s_cfg.detail_fade_far, 1.0f, 200.0f);
+    s_cfg.enable_hybrid_rt_shadows = env_bool("RECOMP_HYBRID_RT", s_cfg.enable_hybrid_rt_shadows);
+    s_cfg.rt_shadow_strength = env_float("RECOMP_RT_SHADOW_STRENGTH", s_cfg.rt_shadow_strength, 0.0f, 1.0f);
+    s_cfg.shadow_depth_bias = env_float("RECOMP_SHADOW_DEPTH_BIAS", s_cfg.shadow_depth_bias, -32.0f, 32.0f);
+    s_cfg.shadow_slope_bias = env_float("RECOMP_SHADOW_SLOPE_BIAS", s_cfg.shadow_slope_bias, -16.0f, 16.0f);
+    s_cfg.display_gamma = env_float("RECOMP_DISPLAY_GAMMA", s_cfg.display_gamma, 0.5f, 3.0f);
+    s_cfg.direct_metal_present = env_bool("RECOMP_METAL_PRESENT", s_cfg.direct_metal_present);
+    s_cfg.target_4k_present = env_bool("RECOMP_TARGET_4K", s_cfg.target_4k_present);
+    s_cfg.metal_drawable_count = env_int("RECOMP_METAL_DRAWABLES", s_cfg.metal_drawable_count, 2, 3);
+    {
+        const char *g = getenv("RECOMP_GLYPHS");
+        if (g && *g) {
+            if (strcmp(g, "auto") == 0) s_cfg.glyph_style = -1;
+            else if (strcmp(g, "ps") == 0 || strcmp(g, "playstation") == 0) s_cfg.glyph_style = 1;
+            else if (strcmp(g, "pc") == 0 || strcmp(g, "kb") == 0 || strcmp(g, "computer") == 0) s_cfg.glyph_style = 2;
+            else if (strcmp(g, "xbox") == 0) s_cfg.glyph_style = 0;
+        }
+    }
+    s_cfg.stick_deadzone = env_float("RECOMP_STICK_DEADZONE", s_cfg.stick_deadzone, 0.0f, 0.45f);
+    s_cfg.stick_curve = env_float("RECOMP_STICK_CURVE", s_cfg.stick_curve, 0.5f, 3.0f);
+    s_cfg.stick_sensitivity = env_float("RECOMP_STICK_SENS", s_cfg.stick_sensitivity, 0.25f, 2.5f);
+    s_cfg.mkb_sensitivity = env_float("RECOMP_MKB_SENS", s_cfg.mkb_sensitivity, 0.1f, 5.0f);
+    s_cfg.mkb_invert_y = env_bool("RECOMP_MKB_INVERT_Y", s_cfg.mkb_invert_y);
 
-    return &cfg;
+    return &s_cfg;
+}
+
+const Nv2aRenderConfig *nv2a_render_config_get(void)
+{
+    return nv2a_render_config_mut();
 }
 
 void nv2a_render_config_log(const Nv2aRenderConfig *cfg)

@@ -1,5 +1,34 @@
 # Handover: Escape from Butcher Bay (native aarch64)
 
+## macOS, M4 Max — Tracks 2, 3, 4 & PlayStation/Computer Glyphs (2026-11-25)
+
+Completed visual/rendering upgrades, native macOS Mouse + Keyboard FPS controls, modern controller tuning, automatic PlayStation/Computer (PC) button & Controls-screen glyph replacement, click-free audio underrun recovery, and a fully self-contained `/Applications/Escape from Butcher Bay.app` bundle:
+
+- **Dynamic Light-Aware Hybrid RT Shadows & Zero-Spill 2D UI Isolation (`src/nv2a_metal_rt.{h,mm}`, `src/nv2a_metal.mm`, `src/metal_present.{h,mm}`)**:
+  - One-time Kelvin VSH analysis (`detect_vsh_light_const()`) identifies per-light object-space light constant registers (`ADD R, c[k], -v0` / `v0 - c[k]`) on lighting and shadow-volume passes, transforming up to 4 dominant view-space point/spot lights per frame into `rt_shadow_trace_cs` (bounded 1-ray-per-pixel trace with smooth fallback to the world-locked directional key light).
+  - Screen-space 2D HUD/UI bounding rects (`MetalUiRect[32]`) are coalesced per frame without splitting the 4× MSAA render pass (zero TBDR tile spills), skipping Hybrid RT darkening in `prescale_fs` and softening CAS sharpening to `0.18×` inside UI/text/glyph regions in `cas_present_fs`.
+- **Procedural HD PlayStation & Computer (PC) Button Glyphs + Controls Diagrams (`src/nv2a_glyphs.{h,mm}`, `src/nv2a_metal.mm`)**:
+  - Matches Riddick's exact `GUI.xtc` mip-0 FNV-1a hashes (`GUI_Button_A/B/X/Y_32` and `GUI_Controller01` `1024×512`) and replaces them live at texture-bind time with mipmapped HD CoreGraphics/CoreText textures:
+    - **PlayStation**: `128×128` beveled obsidian domes with luminous Sony `✕` / `○` / `□` / `△` icons + full `1024×512` DualShock 4/DualSense diagram with all 15 Butcher Bay `CubeWnd.xcr` callout boxes aligned pixel-perfect to the localized action text.
+    - **Computer (PC)**: `128×128` sculpted gunmetal mechanical keycaps (`SPC`, `R`, `E`, `Q`) + full `1024×512` Keyboard + Gaming Mouse diagram mapped to Riddick's exact `Config_Xbox_1.mpp` bindings.
+  - Auto-switches live between PlayStation (Sony vendor `0x054C` / PS3/PS4/PS5), Computer (PC), and Xbox (`F12` cycles `Auto → PlayStation → Computer → Xbox`; `RECOMP_GLYPHS=auto|ps|pc|xbox`; `--dump-glyphs <dir>` exports PNG previews).
+- **Native-4K CoreGraphics OSD + Live Hotkeys (`src/nv2a_glyphs.mm`, `src/metal_present.mm`, `src/main.c`, `xboxrecomp/src/video/{video_player.h,fb_present_sdl.c}`)**:
+  - Premultiplied-alpha CoreGraphics OSD & 2.6 s fading Toast Banner composited at native 4K/Retina resolution inside the final `CAMetalLayer` pass after CAS (re-rendered only on state/text change).
+  - Live hotkeys: `F5` Hybrid RT Shadows, `F6` MetalFX 4K Spatial, `F7` CAS Sharpness cycle (`Off/0.35/0.55/0.80`), `F8` Procedural Detail, `F9` Mouse+Keyboard FPS Capture lock, `F10` Live Settings & Controls HUD, `F11` / `Alt+Enter` / `Cmd+F` Fullscreen Space, `F12` Cycle Glyphs, `Shift+F12` Aspect Ratio (`16:9 Hor+` ↔ `4:3`).
+- **Native macOS Mouse + Keyboard FPS Controls & Modern Controller Tuning (`xboxrecomp/src/input/{mkb_input.h,mkb_input_sdl.c,xinput_xbox.h,xinput_device.c,CMakeLists.txt}`)**:
+  - `mkb_input_sdl.c` maps Riddick's exact `Config_Xbox_1.mpp` layout (`WASD`, relative mouse look with radial deadzone compensation via `F9` or click-to-capture, `LMB`/`RMB` triggers, `Space`/`R`/`Bksp`/`E`/`Q`/Wheel/`Z`/`MMB`/`F`/`C`/`Ctrl`/`V`/`Shift`/`Tab`/`Esc`/`Enter`/Arrows), automatically releasing capture on focus loss or physical controller activity.
+  - Configurable radial stick deadzone (`0.08` default, eliminating DualShock 4 resting drift), response power curve (`1.0`), and sensitivity (`1.0`) via `RECOMP_STICK_DEADZONE` / `RECOMP_STICK_CURVE` / `RECOMP_STICK_SENS` and `settings.ini`.
+- **Audio Anti-Pop Recovery & Self-Contained `.app` Bundle (`xboxrecomp/src/apu/apu_sdl2.c`, `tools/mac/make-mac-app.sh`)**:
+  - `apu_sdl2.c` applies a 64-sample (`1.33 ms`) linear fade-in ramp after CoreAudio underruns or drain pauses.
+  - `tools/mac/make-mac-app.sh` embeds `libcrypto.4.dylib`, `libepoxy.0.dylib`, `libSDL2-2.0.0.dylib`, and `libSDL3.0.dylib` (+ `libSDL3.dylib`) into `Contents/Frameworks/` with `@executable_path/../Frameworks/` & `@loader_path/` install names and deep ad-hoc code signing (verified 0 `/opt/homebrew` refs; removed obsolete `tools/mac/launch`).
+
+**Verification Evidence (2026-11-25):**
+- **C Regression Tests**: 7/7 passed (`fb_window_shutdown` 1/1, `input_keyboard_sdl` 1/1, `nv2a_ffp_backend` 3/3, `apu_phys` 1/1, `nv2a_pb_walk` 1/1).
+- **Self-Contained `.app` Bundle**: `otool -L` confirms 0 non-system `/opt/homebrew` references; `codesign --verify --deep --strict` valid; `--probe-gpu` and `--dump-glyphs` pass cleanly.
+- **Live 4K Metal Benchmark (`pipeline/tracks234-glyphs-bench.log`)**: `Game mode is on`, sustained **`presented 60.00 fps, guest 60.00 fps, fresh 60.00 fps`** (`59.94–60.00 fps`), `publish->commit avg=0.07 ms (max 0.11 ms)`, `nextDrawable avg=0.01 ms (max 0.02 ms)`, `skipped_stale=0`, `0` shader/PSO/Metal errors.
+
+---
+
 ## macOS, M4 Max — Native Metal 4K 60 FPS + MetalFX + CAS + Hybrid RT (2026-11-23)
 
 The macOS build now defaults to a **native Apple Metal NV2A backend** with a

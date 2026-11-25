@@ -26,7 +26,11 @@
 #include <time.h>
 
 #include "metal_present.h"
+#include "nv2a_glyphs.h"
 #include "nv2a_render_config.h"
+
+extern "C" int mkb_is_captured(void);
+extern "C" const char *xbox_InputControllerName(uint32_t dwPort);
 
 static NSString *const kPresentShaderSource = @R"(
 #include <metal_stdlib>
@@ -54,6 +58,24 @@ struct CasParams {
     int    pad;
 };
 
+struct UiRectsBuf {
+    uint   count;
+    uint   pad0;
+    uint   pad1;
+    uint   pad2;
+    float4 rects[32]; /* xy = min_uv, zw = max_uv */
+};
+
+static inline bool uv_in_ui_rect(float2 uv, constant UiRectsBuf &ui) {
+    uint n = min(ui.count, 32u);
+    for (uint i = 0u; i < n; i++) {
+        float4 r = ui.rects[i];
+        if (uv.x >= r.x && uv.x <= r.z && uv.y >= r.y && uv.y <= r.w)
+            return true;
+    }
+    return false;
+}
+
 vertex PresentVertexOut present_vs(uint vid [[vertex_id]]) {
     PresentVertexOut o;
     float2 p = float2((vid == 1) ? 3.0f : -1.0f,
@@ -64,15 +86,16 @@ vertex PresentVertexOut present_vs(uint vid [[vertex_id]]) {
 }
 
 /* Prepare scene color for MTLFXSpatialScaler: composite optional Hybrid RT shadow
- * mask (without double-darkening pixels already in stencil shadow) and clamp/encode
- * to BGRA8Unorm. */
+ * mask (without double-darkening pixels already in stencil shadow or 2D HUD UI)
+ * and clamp/encode to BGRA8Unorm. */
 fragment float4 prescale_fs(PresentVertexOut in [[stage_in]],
                             constant PreScaleParams &u [[buffer(0)]],
+                            constant UiRectsBuf &ui [[buffer(1)]],
                             texture2d<float> scene_tex [[texture(0)]],
                             texture2d<float> rt_mask [[texture(1)]],
                             sampler lin_samp [[sampler(0)]]) {
     float4 c = scene_tex.sample(lin_samp, in.uv);
-    if (u.has_rt_mask != 0) {
+    if (u.has_rt_mask != 0 && !uv_in_ui_rect(in.uv, ui)) {
         float vis = rt_mask.sample(lin_samp, in.uv).r;
         float lum = dot(c.rgb, float3(0.2126f, 0.7152f, 0.0722f));
         /* Only modulate lit pixels so existing stencil shadows are not crushed twice. */
@@ -84,9 +107,11 @@ fragment float4 prescale_fs(PresentVertexOut in [[stage_in]],
 }
 
 /* AMD FidelityFX-style Contrast Adaptive Sharpening (CAS) + display gamma lift +
- * aspect-preserving letterbox/pillarbox composite into the CAMetalLayer drawable. */
+ * aspect-preserving letterbox/pillarbox composite into the CAMetalLayer drawable.
+ * Softens sharpening inside 2D HUD / text regions to avoid ringing halos. */
 fragment float4 cas_present_fs(PresentVertexOut in [[stage_in]],
                                constant CasParams &u [[buffer(0)]],
+                               constant UiRectsBuf &ui [[buffer(1)]],
                                texture2d<float> src_tex [[texture(0)]],
                                sampler lin_samp [[sampler(0)]]) {
     float2 uv = (in.uv - u.dst_offset) / u.dst_scale;
@@ -94,8 +119,9 @@ fragment float4 cas_present_fs(PresentVertexOut in [[stage_in]],
         return float4(0.0f, 0.0f, 0.0f, 1.0f);
     }
 
+    float eff_sharp = uv_in_ui_rect(uv, ui) ? (u.sharpness * 0.18f) : u.sharpness;
     float3 col;
-    if (u.enable_cas != 0 && u.sharpness > 0.001f) {
+    if (u.enable_cas != 0 && eff_sharp > 0.001f) {
         float2 d = u.inv_src_size;
         float3 e = src_tex.sample(lin_samp, uv).rgb;
         float3 b = src_tex.sample(lin_samp, uv + float2(0.0f, -d.y)).rgb;
@@ -115,13 +141,11 @@ fragment float4 cas_present_fs(PresentVertexOut in [[stage_in]],
         mn = (mn + mn2) * 0.5f;
         mx = (mx + mx2) * 0.5f;
 
-        /* Local contrast adaptive weight: suppresses ringing on high-contrast UI/text
-         * edges while sharpening low-to-medium contrast textures. */
         float3 rcp_mx = 1.0f / max(mx, float3(1e-4f));
         float3 amp = clamp(min(mn, 1.0f - mx) * rcp_mx, 0.0f, 1.0f);
         amp = sqrt(amp);
 
-        float peak = -1.0f / mix(8.0f, 5.0f, clamp(u.sharpness, 0.0f, 1.0f));
+        float peak = -1.0f / mix(8.0f, 5.0f, clamp(eff_sharp, 0.0f, 1.0f));
         float3 w = amp * peak;
         float3 rcp_w = 1.0f / (1.0f + 4.0f * w);
         col = clamp(((b + h + l + r) * w + e) * rcp_w, 0.0f, 1.0f);
@@ -133,6 +157,13 @@ fragment float4 cas_present_fs(PresentVertexOut in [[stage_in]],
         col = pow(max(col, float3(0.0f)), float3(u.inv_gamma));
     }
     return float4(col, 1.0f);
+}
+
+/* Native-4K premultiplied-alpha CoreGraphics OSD & Toast composite pass. */
+fragment float4 osd_fs(PresentVertexOut in [[stage_in]],
+                       texture2d<float> osd_tex [[texture(0)]],
+                       sampler lin_samp [[sampler(0)]]) {
+    return osd_tex.sample(lin_samp, in.uv);
 }
 )";
 
@@ -153,6 +184,12 @@ struct CasParamsHost {
     int   pad;
 };
 
+struct UiRectsHost {
+    uint32_t count;
+    uint32_t pad[3];
+    float    rects[METAL_MAX_UI_RECTS][4];
+};
+
 static pthread_mutex_t s_pres_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t  s_pres_cond = PTHREAD_COND_INITIALIZER;
 static pthread_t       s_pres_thread;
@@ -165,11 +202,13 @@ static id<MTLDevice> s_pres_device = nil;
 static id<MTLCommandQueue> s_pres_queue = nil;
 static id<MTLRenderPipelineState> s_prescale_pso = nil;
 static id<MTLRenderPipelineState> s_cas_pso = nil;
+static id<MTLRenderPipelineState> s_osd_pso = nil;
 static id<MTLSamplerState> s_lin_sampler = nil;
 static id<MTLFXSpatialScaler> s_scaler = nil;
 static id<MTLTexture> s_prescale_tex = nil;
 static id<MTLTexture> s_upscaled_tex = nil;
 static id<MTLTexture> s_dummy_mask = nil;
+static id<MTLTexture> s_osd_tex = nil;
 static id<MTLCommandBuffer> s_last_pres_cmd = nil;
 static uint32_t s_scaler_in_w = 0, s_scaler_in_h = 0;
 static uint32_t s_scaler_out_w = 0, s_scaler_out_h = 0;
@@ -182,17 +221,25 @@ static volatile int s_attached = 0;
 /* In-flight presentation semaphore matching maximumDrawableCount (default 2). */
 static dispatch_semaphore_t s_inflight_sem = nil;
 
-/* Latest published scene texture from NV2A executor thread (late-latched after nextDrawable). */
+/* Latest published scene texture & 2D UI protection rects from NV2A executor thread. */
 static id<MTLTexture> s_published_color = nil;
 static id<MTLTexture> s_published_rt_mask = nil;
 static uint32_t s_published_w = 0, s_published_h = 0;
 static int s_published_hdr = 0;
+static UiRectsHost s_published_ui = {};
 static uint64_t s_published_seq = 0;
 static uint64_t s_published_ns = 0;
 static uint64_t s_shown_seq = 0;
 static uint64_t s_presented_count = 0;
 static uint64_t s_fresh_count = 0;
 static uint64_t s_skipped_stale_count = 0;
+
+/* Live Toast notification & Native-4K OSD state (protected by s_pres_lock). */
+static char     s_toast_msg[160] = "";
+static uint64_t s_toast_until_ns = 0;
+static uint64_t s_toast_seq = 0;
+static int      s_osd_dirty = 1;
+static double   s_live_fps = 60.0;
 
 static uint64_t pres_now_ns(void)
 {
@@ -221,6 +268,7 @@ static void ensure_pipelines(id<MTLDevice> dev)
     id<MTLFunction> vs = [lib newFunctionWithName:@"present_vs"];
     id<MTLFunction> ps_pre = [lib newFunctionWithName:@"prescale_fs"];
     id<MTLFunction> ps_cas = [lib newFunctionWithName:@"cas_present_fs"];
+    id<MTLFunction> ps_osd = [lib newFunctionWithName:@"osd_fs"];
 
     MTLRenderPipelineDescriptor *pd = [[MTLRenderPipelineDescriptor alloc] init];
     pd.vertexFunction = vs;
@@ -236,6 +284,20 @@ static void ensure_pipelines(id<MTLDevice> dev)
     s_cas_pso = [dev newRenderPipelineStateWithDescriptor:pd error:&err];
     if (!s_cas_pso)
         fprintf(stderr, "[METAL PRESENT] CAS PSO error: %s\n",
+                err ? err.localizedDescription.UTF8String : "unknown");
+
+    pd.fragmentFunction = ps_osd;
+    pd.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
+    pd.colorAttachments[0].blendingEnabled = YES;
+    pd.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorOne; /* Premultiplied CoreGraphics alpha */
+    pd.colorAttachments[0].destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+    pd.colorAttachments[0].rgbBlendOperation = MTLBlendOperationAdd;
+    pd.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorOne;
+    pd.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+    pd.colorAttachments[0].alphaBlendOperation = MTLBlendOperationAdd;
+    s_osd_pso = [dev newRenderPipelineStateWithDescriptor:pd error:&err];
+    if (!s_osd_pso)
+        fprintf(stderr, "[METAL PRESENT] OSD PSO error: %s\n",
                 err ? err.localizedDescription.UTF8String : "unknown");
 
     MTLSamplerDescriptor *sd = [[MTLSamplerDescriptor alloc] init];
@@ -459,9 +521,34 @@ extern "C" void metal_present_detach(void)
         s_scaler = nil;
         s_prescale_tex = nil;
         s_upscaled_tex = nil;
+        s_osd_tex = nil;
         s_inflight_sem = nil;
         pthread_mutex_unlock(&s_pres_lock);
     }
+}
+
+extern "C" void metal_present_show_toast(const char *msg)
+{
+    if (!msg || !*msg)
+        return;
+    uint64_t now = pres_now_ns();
+    pthread_mutex_lock(&s_pres_lock);
+    snprintf(s_toast_msg, sizeof s_toast_msg, "%s", msg);
+    s_toast_until_ns = now + 2600000000ull; /* 2.6 seconds */
+    s_toast_seq++;
+    s_osd_dirty = 1;
+    s_force_redraw = 1;
+    pthread_cond_signal(&s_pres_cond);
+    pthread_mutex_unlock(&s_pres_lock);
+}
+
+extern "C" void metal_present_notify_osd_dirty(void)
+{
+    pthread_mutex_lock(&s_pres_lock);
+    s_osd_dirty = 1;
+    s_force_redraw = 1;
+    pthread_cond_signal(&s_pres_cond);
+    pthread_mutex_unlock(&s_pres_lock);
 }
 
 extern "C" int metal_present_is_active(void)
@@ -498,7 +585,9 @@ void metal_present_publish_texture(id<MTLDevice> device,
                                    id<MTLTexture> color_tex,
                                    id<MTLTexture> rt_shadow_mask,
                                    uint32_t src_w, uint32_t src_h,
-                                   int is_hdr)
+                                   int is_hdr,
+                                   const MetalUiRect *ui_rects,
+                                   uint32_t ui_rect_count)
 {
     if (!color_tex || !metal_present_is_active())
         return;
@@ -514,6 +603,18 @@ void metal_present_publish_texture(id<MTLDevice> device,
     s_published_w = src_w;
     s_published_h = src_h;
     s_published_hdr = is_hdr;
+    if (ui_rects && ui_rect_count > 0) {
+        uint32_t n = ui_rect_count > METAL_MAX_UI_RECTS ? METAL_MAX_UI_RECTS : ui_rect_count;
+        s_published_ui.count = n;
+        for (uint32_t i = 0; i < n; i++) {
+            s_published_ui.rects[i][0] = ui_rects[i].min_x;
+            s_published_ui.rects[i][1] = ui_rects[i].min_y;
+            s_published_ui.rects[i][2] = ui_rects[i].max_x;
+            s_published_ui.rects[i][3] = ui_rects[i].max_y;
+        }
+    } else {
+        s_published_ui.count = 0;
+    }
     s_published_ns = now_ns;
     s_published_seq++;
     pthread_cond_signal(&s_pres_cond);
@@ -543,6 +644,11 @@ static void *metal_present_thread_main(void *arg)
     int log_latency = (fps_log_env && *fps_log_env && *fps_log_env != '0');
     uint64_t lat_frames = 0, age_us_sum = 0, age_us_max = 0;
     uint64_t nd_us_sum = 0, nd_us_max = 0;
+    uint64_t fps_t0_ns = pres_now_ns(), fps_frames0 = 0;
+    uint64_t last_osd_render_ns = 0, last_osd_toast_seq = 0;
+    uint32_t last_osd_w = 0, last_osd_h = 0;
+    int last_osd_panel = -1, last_osd_glyph = -1, last_osd_mkb = -1;
+    int last_osd_toast_q = 0;
 
     for (;;) {
         @autoreleasepool {
@@ -587,6 +693,10 @@ static void *metal_present_thread_main(void *arg)
             uint32_t src_w = 0, src_h = 0;
             int is_hdr = 0, was_forced = 0;
             uint64_t seq = 0, prev_shown = 0, pub_ns = 0;
+            UiRectsHost ui_rects = {};
+            char toast_msg[160] = "";
+            uint64_t toast_until_ns = 0, toast_seq = 0;
+            int osd_dirty_req = 0;
 
             pthread_mutex_lock(&s_pres_lock);
             if (s_pres_stop || !s_layer || !s_published_color) {
@@ -604,11 +714,17 @@ static void *metal_present_thread_main(void *arg)
             src_w = s_published_w;
             src_h = s_published_h;
             is_hdr = s_published_hdr;
+            ui_rects = s_published_ui;
             seq = s_published_seq;
             pub_ns = s_published_ns;
             prev_shown = s_shown_seq;
             was_forced = s_force_redraw;
             s_force_redraw = 0;
+            memcpy(toast_msg, s_toast_msg, sizeof toast_msg);
+            toast_until_ns = s_toast_until_ns;
+            toast_seq = s_toast_seq;
+            osd_dirty_req = s_osd_dirty;
+            s_osd_dirty = 0;
             if (seq != prev_shown)
                 s_shown_seq = seq;
             pthread_mutex_unlock(&s_pres_lock);
@@ -658,6 +774,57 @@ static void *metal_present_thread_main(void *arg)
                 dispatch_semaphore_signal(sem);
             }];
 
+            /* Update rolling 1-second present FPS & refresh cached Native-4K OSD only on change. */
+            uint64_t now_pres_ns = pres_now_ns();
+            if (now_pres_ns - fps_t0_ns >= 1000000000ull) {
+                uint64_t p_now = __atomic_load_n(&s_presented_count, __ATOMIC_RELAXED);
+                double dt = (double)(now_pres_ns - fps_t0_ns) / 1e9;
+                if (dt > 0.05)
+                    s_live_fps = (double)(p_now - fps_frames0) / dt;
+                fps_t0_ns = now_pres_ns;
+                fps_frames0 = p_now;
+            }
+
+            float toast_alpha = 0.0f;
+            if (toast_msg[0] && toast_until_ns > now_pres_ns) {
+                uint64_t rem = toast_until_ns - now_pres_ns;
+                toast_alpha = (rem < 400000000ull) ? ((float)rem / 400000000.0f) : 1.0f;
+            }
+            int show_panel = cfg->show_osd ? 1 : 0;
+            int active_glyph = nv2a_glyphs_resolved_style();
+            int mkb_cap = mkb_is_captured();
+            int toast_q = (int)(toast_alpha * 12.0f + 0.5f); /* 12 discrete fade steps max */
+            if (!show_panel && toast_q <= 0) {
+                s_osd_tex = nil;
+                last_osd_panel = 0;
+                last_osd_toast_q = 0;
+            } else {
+                int need_osd = osd_dirty_req || !s_osd_tex ||
+                               last_osd_w != out_w || last_osd_h != out_h ||
+                               last_osd_panel != show_panel ||
+                               last_osd_glyph != active_glyph ||
+                               last_osd_mkb != mkb_cap ||
+                               last_osd_toast_seq != toast_seq ||
+                               last_osd_toast_q != toast_q ||
+                               (show_panel && (now_pres_ns - last_osd_render_ns) >= 1000000000ull);
+                if (need_osd) {
+                    s_osd_tex = nv2a_glyphs_render_osd(dev, out_w, out_h, show_panel,
+                                                       toast_q > 0 ? toast_msg : NULL,
+                                                       (float)toast_q / 12.0f,
+                                                       active_glyph, mkb_cap,
+                                                       xbox_InputControllerName(0),
+                                                       s_live_fps);
+                    last_osd_w = out_w;
+                    last_osd_h = out_h;
+                    last_osd_panel = show_panel;
+                    last_osd_glyph = active_glyph;
+                    last_osd_mkb = mkb_cap;
+                    last_osd_toast_seq = toast_seq;
+                    last_osd_toast_q = toast_q;
+                    last_osd_render_ns = now_pres_ns;
+                }
+            }
+
             /* Step 1: Resolve/composite RT shadow mask & convert to BGRA8Unorm input for MetalFX. */
             {
                 MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -674,6 +841,7 @@ static void *metal_present_thread_main(void *arg)
                     0.0f
                 };
                 [enc setFragmentBytes:&p length:sizeof p atIndex:0];
+                [enc setFragmentBytes:&ui_rects length:sizeof ui_rects atIndex:1];
                 [enc setFragmentTexture:color_tex atIndex:0];
                 [enc setFragmentTexture:(rt_mask ? rt_mask : s_dummy_mask) atIndex:1];
                 [enc setFragmentSamplerState:s_lin_sampler atIndex:0];
@@ -690,14 +858,14 @@ static void *metal_present_thread_main(void *arg)
                 cas_src = s_upscaled_tex;
             }
 
-            /* Step 3: CAS + Display Gamma + Letterbox composite into CAMetalLayer drawable. */
+            /* Step 3: CAS + Display Gamma + Letterbox + Native-4K OSD into CAMetalLayer drawable. */
             {
                 MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
                 rpd.colorAttachments[0].texture = drawable.texture;
                 rpd.colorAttachments[0].loadAction = MTLLoadActionDontCare;
                 rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
                 id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:rpd];
-                enc.label = @"CAS + Gamma Present";
+                enc.label = @"CAS + Gamma + Native-4K OSD Present";
                 [enc setRenderPipelineState:s_cas_pso];
                 struct CasParamsHost cp = {
                     { 1.0f / (float)cas_src.width, 1.0f / (float)cas_src.height },
@@ -709,9 +877,17 @@ static void *metal_present_thread_main(void *arg)
                     0
                 };
                 [enc setFragmentBytes:&cp length:sizeof cp atIndex:0];
+                [enc setFragmentBytes:&ui_rects length:sizeof ui_rects atIndex:1];
                 [enc setFragmentTexture:cas_src atIndex:0];
                 [enc setFragmentSamplerState:s_lin_sampler atIndex:0];
                 [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+
+                if (s_osd_tex && s_osd_pso) {
+                    [enc setRenderPipelineState:s_osd_pso];
+                    [enc setFragmentTexture:s_osd_tex atIndex:0];
+                    [enc setFragmentSamplerState:s_lin_sampler atIndex:0];
+                    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+                }
                 [enc endEncoding];
             }
 

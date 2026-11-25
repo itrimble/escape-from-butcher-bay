@@ -20,9 +20,13 @@
 #include <xbox/xboxrecomp.h>
 #include "video_player.h"
 #include "nv2a_render_config.h"
+#include "xinput_xbox.h"
+#include "mkb_input.h"
 
 #ifdef HAVE_NV2A_METAL
+#include <SDL_keycode.h>
 #include "nv2a_metal.h"
+#include "nv2a_glyphs.h"
 #include "metal_present.h"
 #endif
 
@@ -197,19 +201,24 @@ static void macos_bundle_bootstrap(int argc, char **argv)
     }
 
     if (in_bundle && !isatty(STDOUT_FILENO) && data_dir[0]) {
-        char log_dir[PATH_MAX], log_path[PATH_MAX];
-        mkdir(data_dir, 0755);
-        snprintf(log_dir, sizeof log_dir, "%s/logs", data_dir);
-        mkdir(log_dir, 0755);
-        snprintf(log_path, sizeof log_path, "%s/ButcherBay-latest.log", log_dir);
-        int fd = open(log_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-        if (fd >= 0) {
-            dup2(fd, STDOUT_FILENO);
-            dup2(fd, STDERR_FILENO);
-            if (fd > STDERR_FILENO)
-                close(fd);
-            setvbuf(stdout, NULL, _IONBF, 0);
-            setvbuf(stderr, NULL, _IONBF, 0);
+        struct stat st;
+        int already_redirected = (fstat(STDOUT_FILENO, &st) == 0 &&
+                                  (S_ISREG(st.st_mode) || S_ISFIFO(st.st_mode)));
+        if (!already_redirected) {
+            char log_dir[PATH_MAX], log_path[PATH_MAX];
+            mkdir(data_dir, 0755);
+            snprintf(log_dir, sizeof log_dir, "%s/logs", data_dir);
+            mkdir(log_dir, 0755);
+            snprintf(log_path, sizeof log_path, "%s/ButcherBay-latest.log", log_dir);
+            int fd = open(log_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+            if (fd >= 0) {
+                dup2(fd, STDOUT_FILENO);
+                dup2(fd, STDERR_FILENO);
+                if (fd > STDERR_FILENO)
+                    close(fd);
+                setvbuf(stdout, NULL, _IONBF, 0);
+                setvbuf(stderr, NULL, _IONBF, 0);
+            }
         }
     }
 
@@ -232,6 +241,93 @@ static void macos_bundle_bootstrap(int argc, char **argv)
 }
 #endif
 
+#ifdef HAVE_NV2A_METAL
+/* Live in-game graphics, controls, and glyph hotkeys (F5..F10, F12, Shift+F12). */
+static int efbb_hotkey_handler(int sdl_keycode, int shift_held, int cmd_held)
+{
+    (void)cmd_held;
+    Nv2aRenderConfig *cfg = nv2a_render_config_mut();
+    char msg[128];
+
+    switch (sdl_keycode) {
+    case SDLK_F5:
+        cfg->enable_hybrid_rt_shadows = !cfg->enable_hybrid_rt_shadows;
+        snprintf(msg, sizeof msg, "Hybrid RT Shadows: %s",
+                 cfg->enable_hybrid_rt_shadows ? "ON" : "OFF");
+        metal_present_show_toast(msg);
+        fprintf(stderr, "  [HOTKEY] %s\n", msg);
+        return 1;
+    case SDLK_F6:
+        cfg->enable_metalfx_spatial = !cfg->enable_metalfx_spatial;
+        snprintf(msg, sizeof msg, "MetalFX 4K Spatial Upscaling: %s",
+                 cfg->enable_metalfx_spatial ? "ON" : "OFF");
+        metal_present_show_toast(msg);
+        fprintf(stderr, "  [HOTKEY] %s\n", msg);
+        return 1;
+    case SDLK_F7:
+        if (!cfg->enable_cas) {
+            cfg->enable_cas = 1;
+            cfg->cas_sharpness = 0.35f;
+        } else if (cfg->cas_sharpness < 0.45f) {
+            cfg->cas_sharpness = 0.55f;
+        } else if (cfg->cas_sharpness < 0.70f) {
+            cfg->cas_sharpness = 0.80f;
+        } else {
+            cfg->enable_cas = 0;
+        }
+        if (cfg->enable_cas)
+            snprintf(msg, sizeof msg, "CAS Sharpening: ON (%.2f)", cfg->cas_sharpness);
+        else
+            snprintf(msg, sizeof msg, "CAS Sharpening: OFF");
+        metal_present_show_toast(msg);
+        fprintf(stderr, "  [HOTKEY] %s\n", msg);
+        return 1;
+    case SDLK_F8:
+        cfg->enable_procedural_detail = !cfg->enable_procedural_detail;
+        snprintf(msg, sizeof msg, "Procedural Micro-Detail: %s",
+                 cfg->enable_procedural_detail ? "ON" : "OFF");
+        metal_present_show_toast(msg);
+        fprintf(stderr, "  [HOTKEY] %s\n", msg);
+        return 1;
+    case SDLK_F9:
+        snprintf(msg, sizeof msg, "Mouse+Keyboard Capture: %s (F9 to toggle)",
+                 mkb_is_captured() ? "LOCKED" : "FREE");
+        metal_present_show_toast(msg);
+        return 1;
+    case SDLK_F10:
+        cfg->show_osd = !cfg->show_osd;
+        metal_present_notify_osd_dirty();
+        fprintf(stderr, "  [HOTKEY] Live Controls/Settings OSD: %s\n",
+                cfg->show_osd ? "ON" : "OFF");
+        return 1;
+    case SDLK_F12:
+        if (shift_held) {
+            cfg->widescreen = !cfg->widescreen;
+            snprintf(msg, sizeof msg, "Aspect Ratio: %s",
+                     cfg->widescreen ? "16:9 Hor+" : "4:3 Original");
+        } else {
+            /* Cycle: Auto (-1) -> PlayStation (1) -> Computer PC (2) -> Xbox (0) -> Auto */
+            if (cfg->glyph_style < 0)      cfg->glyph_style = XBOX_GLYPH_PS;
+            else if (cfg->glyph_style == XBOX_GLYPH_PS) cfg->glyph_style = XBOX_GLYPH_PC;
+            else if (cfg->glyph_style == XBOX_GLYPH_PC) cfg->glyph_style = XBOX_GLYPH_XBOX;
+            else                           cfg->glyph_style = -1;
+
+            if (cfg->glyph_style < 0)
+                snprintf(msg, sizeof msg, "Button Glyphs: Auto (%s)",
+                         nv2a_glyphs_style_name(nv2a_glyphs_resolved_style()));
+            else
+                snprintf(msg, sizeof msg, "Button Glyphs: %s",
+                         nv2a_glyphs_style_name(cfg->glyph_style));
+        }
+        metal_present_show_toast(msg);
+        fprintf(stderr, "  [HOTKEY] %s\n", msg);
+        return 1;
+    default:
+        return 0;
+    }
+}
+#endif
+
 int main(int argc, char **argv)
 {
     static const uint16_t title[] = {
@@ -242,6 +338,11 @@ int main(int argc, char **argv)
 
 #ifdef __APPLE__
     macos_bundle_bootstrap(argc, argv);
+#endif
+
+#ifdef HAVE_NV2A_METAL
+    if (argc == 3 && strcmp(argv[1], "--dump-glyphs") == 0)
+        return nv2a_glyphs_dump_pngs(argv[2]);
 #endif
 
     if (argc == 2 && strcmp(argv[1], "--probe-gpu") == 0) {
@@ -303,6 +404,8 @@ int main(int argc, char **argv)
         setenv("RECOMP_RASTER_THREADS", "4", 0);
 #if defined(HAVE_NV2A_METAL) || defined(HAVE_NV2A_GL)
     const Nv2aRenderConfig *rcfg = nv2a_render_config_get();
+    xbox_InputSetStickTuning(rcfg->stick_deadzone, rcfg->stick_curve, rcfg->stick_sensitivity);
+    mkb_set_config(rcfg->mkb_sensitivity, rcfg->mkb_invert_y);
     if (rcfg->widescreen)
         setenv("RECOMP_WIDESCREEN", "1", 0);
     else
@@ -346,6 +449,7 @@ int main(int argc, char **argv)
             };
             xbox_HostWindowRegisterMetalHook(&hook);
         }
+        xbox_HostWindowRegisterHotkeyHook(efbb_hotkey_handler);
         metal_registered = 1;
         fprintf(stderr, "[NV2A METAL] native Metal backend enabled (RECOMP_NV2A_BACKEND=gl for OpenGL fallback)\n");
     }

@@ -11,6 +11,12 @@
 extern "C" {
 #endif
 
+#define METAL_MAX_UI_RECTS 32
+
+typedef struct {
+    float min_x, min_y, max_x, max_y; /* normalized [0..1] guest UV bounds */
+} MetalUiRect;
+
 /* Initialize the direct CAMetalLayer presenter on the host SDL window's layer.
  * Called on the main thread from fb_present_sdl.c's Metal host hook.
  * Returns 1 on success, 0 to fall back to SDL_Renderer. */
@@ -34,6 +40,11 @@ void metal_present_get_stats(uint64_t *presented_out, uint64_t *fresh_out);
  * was presented. */
 int  metal_present_tick(int force_redraw);
 
+/* Pop a crisp native-4K toast notification banner (auto-fades after ~2.5s)
+ * and/or force a refresh of the F10 Live Settings & Controls HUD. */
+void metal_present_show_toast(const char *msg);
+void metal_present_notify_osd_dirty(void);
+
 #ifdef __cplusplus
 }
 #endif
@@ -46,15 +57,16 @@ int  metal_present_tick(int force_redraw);
 void metal_present_get_shared_device_queue(id<MTLDevice> *dev_out, id<MTLCommandQueue> *queue_out);
 void metal_present_set_shared_device_queue(id<MTLDevice> dev, id<MTLCommandQueue> queue);
 
-/* Publish a completed scene texture (and optional resolved depth + RT shadow mask)
- * from the NV2A executor thread without blocking. The command buffer encoding the
- * scene work must already be committed (or scheduled) on the shared MTLCommandQueue. */
+/* Publish a completed scene texture (and optional RT shadow mask + 2D UI rect
+ * protection list) from the NV2A executor thread without blocking. */
 void metal_present_publish_texture(id<MTLDevice> device,
                                    id<MTLCommandQueue> queue,
                                    id<MTLTexture> color_tex,
                                    id<MTLTexture> rt_shadow_mask,
                                    uint32_t src_w, uint32_t src_h,
-                                   int is_hdr);
+                                   int is_hdr,
+                                   const MetalUiRect *ui_rects,
+                                   uint32_t ui_rect_count);
 #endif
 
 #endif /* METAL_PRESENT_H */

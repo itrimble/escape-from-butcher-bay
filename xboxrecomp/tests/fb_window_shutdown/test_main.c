@@ -14,6 +14,11 @@ void xbox_InputSdlInit(void) {}
 void xbox_InputSetMainPump(int enabled) { (void)enabled; }
 void xbox_InputMainThreadPoll(void) {}
 void xbox_InputNotifyDeviceChange(void) {}
+uint64_t xbox_InputLastPadActivityMs(void) { return 0; }
+void mkb_sdl_event(void *w, const void *e) { (void)w; (void)e; }
+int mkb_is_captured(void) { return 0; }
+void mkb_set_captured(void *w, int c) { (void)w; (void)c; }
+uint64_t mkb_last_activity_ms(void) { return 0; }
 
 static int guest_returns(void)
 {

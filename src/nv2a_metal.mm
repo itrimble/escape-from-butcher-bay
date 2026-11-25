@@ -41,6 +41,7 @@ extern "C" {
 #include "../d3d/d3d8_swizzle.h"
 }
 #include "metal_present.h"
+#include "nv2a_glyphs.h"
 
 #ifdef HAVE_NV2A_METAL_RT
 #include "nv2a_metal_rt.h"
@@ -267,6 +268,7 @@ struct TextureEntry {
     uint32_t       epoch;
     int            is_cube;
     int            has_mips;
+    int            glyph_id;
     int            valid;
 };
 
@@ -280,6 +282,7 @@ struct VshShaderEntry {
     uint32_t       shader_id;
     uint64_t       hash;
     uint16_t       input_mask;
+    int            light_const_reg;
     id<MTLFunction> fn;
     uint64_t       last_used;
 };
@@ -1039,6 +1042,77 @@ static id<MTLSamplerState> get_sampler(int linear, int has_mips, uint32_t addr_u
 
 /* ── Shader & PSO Caches ── */
 
+/* Per-frame 2D HUD / UI screen-space UV bounds for RT/CAS isolation (zero MSAA spill). */
+static MetalUiRect s_ui_rects[METAL_MAX_UI_RECTS];
+static uint32_t    s_ui_rect_count = 0;
+#ifdef HAVE_NV2A_METAL_RT
+static int         s_rt_inited_once = 0;
+#endif
+
+static void record_ui_rect(float x0, float y0, float x1, float y1, float gw, float gh)
+{
+    if (gw <= 0.0f || gh <= 0.0f || x1 <= x0 || y1 <= y0)
+        return;
+    float u0 = x0 / gw, v0 = y0 / gh;
+    float u1 = x1 / gw, v1 = y1 / gh;
+    if (u0 < 0.0f) u0 = 0.0f;
+    if (v0 < 0.0f) v0 = 0.0f;
+    if (u1 > 1.0f) u1 = 1.0f;
+    if (v1 > 1.0f) v1 = 1.0f;
+    float area = (u1 - u0) * (v1 - v0);
+    /* Ignore degenerate slivers and full-screen post-process washes/fades. */
+    if (area < 0.00004f || area > 0.85f)
+        return;
+
+    /* Coalesce nearby HUD quads (e.g. consecutive font glyphs / health segments). */
+    const float margin = 0.022f;
+    for (uint32_t i = 0; i < s_ui_rect_count; i++) {
+        MetalUiRect *r = &s_ui_rects[i];
+        if (u0 <= r->max_x + margin && u1 >= r->min_x - margin &&
+            v0 <= r->max_y + margin && v1 >= r->min_y - margin) {
+            float nx0 = fminf(r->min_x, u0), ny0 = fminf(r->min_y, v0);
+            float nx1 = fmaxf(r->max_x, u1), ny1 = fmaxf(r->max_y, v1);
+            if ((nx1 - nx0) * (ny1 - ny0) <= 0.40f) {
+                r->min_x = nx0; r->min_y = ny0;
+                r->max_x = nx1; r->max_y = ny1;
+                return;
+            }
+        }
+    }
+    if (s_ui_rect_count < METAL_MAX_UI_RECTS) {
+        s_ui_rects[s_ui_rect_count++] = (MetalUiRect){ u0, v0, u1, v1 };
+    }
+}
+
+/* Scan a Kelvin VSH program once at compile time to identify if it computes a
+ * per-light vector (ADD R, c[k], -v0 or ADD R, v0, -c[k]) where c[k] holds an
+ * object-space point/spot light position. Returns k or -1 if none. */
+static int detect_vsh_light_const(const Nv2aVshProgramInfo *prog)
+{
+    if (!prog)
+        return -1;
+    for (uint32_t i = 0; i < prog->count; i++) {
+        const uint32_t *ins = prog->words[i];
+        uint32_t mac = (ins[1] >> 21) & 0xFu;
+        if (mac != 5u) /* Kelvin ADD */
+            continue;
+        uint32_t rel = (ins[3] >> 1) & 1u;
+        if (rel)
+            continue;
+        uint32_t mx0  = (ins[2] >> 26) & 3u;
+        uint32_t neg0 = (ins[1] >> 8) & 1u;
+        uint32_t mx1  = (ins[2] >> 11) & 3u;
+        uint32_t neg1 = (ins[2] >> 25) & 1u;
+        uint32_t vreg = (ins[1] >> 9) & 0xFu;
+        uint32_t cidx = (ins[1] >> 13) & 0xFFu;
+        if (vreg == 0u && cidx >= 7u && cidx < 180u && (neg0 ^ neg1)) {
+            if ((mx0 == 0u && mx1 == 2u) || (mx0 == 2u && mx1 == 0u))
+                return (int)cidx;
+        }
+    }
+    return -1;
+}
+
 static VshShaderEntry *get_vsh_shader(const Nv2aVshProgramInfo *prog)
 {
     if (s_vsh_mru && s_vsh_mru->valid && s_vsh_mru->hash == prog->hash) {
@@ -1067,6 +1141,7 @@ static VshShaderEntry *get_vsh_shader(const Nv2aVshProgramInfo *prog)
     slot->shader_id = s_vsh_next_id++;
     slot->hash = prog->hash;
     slot->input_mask = prog->input_mask;
+    slot->light_const_reg = detect_vsh_light_const(prog);
     slot->last_used = ++s_vsh_clock;
 
     char *src = nv2a_vsh_emit_msl(prog);
@@ -1831,12 +1906,17 @@ static ColorTarget *use_color_target(const Nv2aSurface *surface)
             t->surface.pitch == surface->pitch &&
             t->surface.bytes_per_pixel == surface->bytes_per_pixel) {
             found = t;
-            if (surface->height > t->guest_h) {
+            unsigned want_gw = surface->pitch / 4u;
+            unsigned want_gh = surface->height > t->guest_h ? surface->height : t->guest_h;
+            uint32_t want_hw = 0, want_hh = 0;
+            nv2a_render_config_target_size(nv2a_render_config_get(), want_gw, want_gh,
+                                           &want_hw, &want_hh);
+            if (surface->height > t->guest_h || t->host_w != want_hw || t->host_h != want_hh) {
                 if (t->has_dirty)
                     sync_target_to_guest(t);
                 if (s_enc_color == t)
                     end_active_encoder();
-                alloc_color_target_textures(t, surface->pitch / 4u, surface->height);
+                alloc_color_target_textures(t, want_gw, want_gh);
                 t->has_valid = 0;
                 t->has_dirty = 0;
                 t->serial++;
@@ -2303,6 +2383,17 @@ static int prepare_stage_texture(const Nv2aAccelTexture *input, unsigned stage,
     if (entry && (entry->epoch == epoch || static_fresh)) {
         entry->last_used = ++s_tex_clock;
         s_tex_hits++;
+        if (entry->glyph_id != NV2A_GLYPH_NONE) {
+            id<MTLTexture> rep = nv2a_glyphs_get_texture(s_device, s_queue,
+                                                         (Nv2aGlyphId)entry->glyph_id,
+                                                         nv2a_glyphs_resolved_style());
+            if (rep) {
+                out->tex = rep;
+                out->samp = get_sampler(1, 1, texture->addr_u, texture->addr_v, 0);
+                out->is_cube = 0;
+                return 1;
+            }
+        }
         out->tex = entry->tex;
         out->samp = get_sampler(linear_filter, entry->has_mips, texture->addr_u, texture->addr_v, is_cube);
         out->is_cube = is_cube;
@@ -2316,6 +2407,17 @@ static int prepare_stage_texture(const Nv2aAccelTexture *input, unsigned stage,
         entry->epoch = epoch;
         entry->last_used = ++s_tex_clock;
         s_tex_hits++;
+        if (entry->glyph_id != NV2A_GLYPH_NONE) {
+            id<MTLTexture> rep = nv2a_glyphs_get_texture(s_device, s_queue,
+                                                         (Nv2aGlyphId)entry->glyph_id,
+                                                         nv2a_glyphs_resolved_style());
+            if (rep) {
+                out->tex = rep;
+                out->samp = get_sampler(1, 1, texture->addr_u, texture->addr_v, 0);
+                out->is_cube = 0;
+                return 1;
+            }
+        }
         out->tex = entry->tex;
         out->samp = get_sampler(linear_filter, entry->has_mips, texture->addr_u, texture->addr_v, is_cube);
         out->is_cube = is_cube;
@@ -2499,9 +2601,23 @@ static int prepare_stage_texture(const Nv2aAccelTexture *input, unsigned stage,
     entry->epoch = epoch;
     entry->bytes = bytes;
     entry->has_mips = (mip_levels > 1u) ? 1 : 0;
+    entry->glyph_id = !is_cube
+                      ? (int)nv2a_glyphs_match(content, texture->width, texture->height, texture->color)
+                      : NV2A_GLYPH_NONE;
     entry->last_used = ++s_tex_clock;
     s_tex_uploads++;
 
+    if (entry->glyph_id != NV2A_GLYPH_NONE) {
+        id<MTLTexture> rep = nv2a_glyphs_get_texture(s_device, s_queue,
+                                                     (Nv2aGlyphId)entry->glyph_id,
+                                                     nv2a_glyphs_resolved_style());
+        if (rep) {
+            out->tex = rep;
+            out->samp = get_sampler(1, 1, texture->addr_u, texture->addr_v, 0);
+            out->is_cube = 0;
+            return 1;
+        }
+    }
     out->tex = entry->tex;
     out->samp = get_sampler(linear_filter, entry->has_mips, texture->addr_u, texture->addr_v, is_cube);
     out->is_cube = is_cube;
@@ -2735,8 +2851,10 @@ static int init_metal(void)
         nv2a_render_config_log(cfg);
 
 #ifdef HAVE_NV2A_METAL_RT
-        if (cfg->enable_hybrid_rt_shadows)
+        if (cfg->enable_hybrid_rt_shadows) {
             nv2a_metal_rt_init(s_device);
+            s_rt_inited_once = 1;
+        }
 #endif
         return 1;
     }
@@ -3346,16 +3464,27 @@ extern "C" int nv2a_metal_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshB
                  indexBufferOffset:ibo_off];
 
 #ifdef HAVE_NV2A_METAL_RT
-        if (cfg->enable_hybrid_rt_shadows && target->guest_w >= 512 &&
-            state->depth_write && !state->blend_enable && !shadow_vol &&
-            !batch->inline_active && ngroups > 0 && attr_group[0] >= 0 &&
-            batch->attr[0].type == 2 && batch->attr[0].size >= 3) {
-            size_t pos_off = groups[attr_group[0]].vbo_off +
-                             (batch->attr[0].offset - groups[attr_group[0]].min_off);
-            nv2a_metal_rt_record_draw(vbo_buf, pos_off, batch->attr[0].stride, span,
-                                      ibo_buf, ibo_off, tri_count,
-                                      (groups[attr_group[0]].min_off + lo * groups[attr_group[0]].stride) & 0x03FFFFFFu,
-                                      nv2a_vsh_constants_ptr(), target->guest_w, target->guest_h);
+        if (cfg->enable_hybrid_rt_shadows && target->guest_w >= 512) {
+            if (!s_rt_inited_once) {
+                nv2a_metal_rt_init(s_device);
+                s_rt_inited_once = 1;
+            }
+            if (state->depth_write && !state->blend_enable && !shadow_vol &&
+                !batch->inline_active && ngroups > 0 && attr_group[0] >= 0 &&
+                batch->attr[0].type == 2 && batch->attr[0].size >= 3) {
+                size_t pos_off = groups[attr_group[0]].vbo_off +
+                                 (batch->attr[0].offset - groups[attr_group[0]].min_off);
+                nv2a_metal_rt_record_draw(vbo_buf, pos_off, batch->attr[0].stride, span,
+                                          ibo_buf, ibo_off, tri_count,
+                                          (groups[attr_group[0]].min_off + lo * groups[attr_group[0]].stride) & 0x03FFFFFFu,
+                                          nv2a_vsh_constants_ptr(), target->guest_w, target->guest_h);
+            }
+            if (vs->light_const_reg >= 0 &&
+                (cube_blend || shadow_vol ||
+                 (state->blend_enable && b_src == MTLBlendFactorOne && b_dst == MTLBlendFactorOne))) {
+                nv2a_metal_rt_record_light(nv2a_vsh_constants_ptr(), vs->light_const_reg,
+                                           target->guest_w, target->guest_h);
+            }
         }
 #endif
 
@@ -3364,8 +3493,13 @@ extern "C" int nv2a_metal_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshB
         if (write_color) {
             mark_target_dirty(target, draw);
             target->serial++;
-            if (target->guest_w >= 512 && target->guest_h >= 384)
+            if (target->guest_w >= 512 && target->guest_h >= 384) {
                 s_last_scene_target = target;
+                if (!depth_on && !stencil_on && !cube_blend)
+                    record_ui_rect((float)draw.left, (float)draw.bottom,
+                                   (float)draw.right, (float)draw.top,
+                                   (float)target->guest_w, (float)target->guest_h);
+            }
         }
         if (dt && (state->depth_write || (stencil_on && (state->stencil_write_mask & 255u)))) {
             dirty_depth(dt, draw);
@@ -3614,8 +3748,12 @@ extern "C" int nv2a_metal_draw_flat(const Nv2aSurface *surface, const Nv2aAccelV
         if (write_color) {
             mark_target_dirty(target, draw);
             target->serial++;
-            if (target->guest_w >= 512 && target->guest_h >= 384)
+            if (target->guest_w >= 512 && target->guest_h >= 384) {
                 s_last_scene_target = target;
+                if (!depth_on && !stencil_on)
+                    record_ui_rect((float)x, (float)y, (float)(x + draw_w), (float)(y + draw_h),
+                                   (float)target->guest_w, (float)target->guest_h);
+            }
         }
         if (dt && (state->depth_write || (stencil_on && (state->stencil_write_mask & 255u))))
             dirty_depth(dt, draw);
@@ -3705,6 +3843,9 @@ extern "C" unsigned nv2a_metal_clear(const Nv2aSurface *surface, unsigned flags,
 
         int full_rect = (left == 0 && bottom == 0 && right >= gw && top >= gh);
         int full_rgba = !want_color || ((flags & 0xF0u) == 0xF0u);
+
+        if (full_rect && want_ds && (flags & 1u) && gw >= 512 && gh >= 384)
+            s_ui_rect_count = 0;
 
         if (full_rect && full_rgba) {
             /* Fast TBDR hardware tile clear (zero overdraw!). */
@@ -3873,7 +4014,9 @@ static void publish_scanout_to_metal_layer(uint32_t address, uint64_t bytes)
     }
 
     if (pub_tex) {
-        metal_present_publish_texture(s_device, s_queue, pub_tex, rt_mask, pub_w, pub_h, is_hdr);
+        metal_present_publish_texture(s_device, s_queue, pub_tex, rt_mask, pub_w, pub_h, is_hdr,
+                                      s_ui_rects, s_ui_rect_count);
+        s_ui_rect_count = 0;
         s_scanout_direct++;
     }
 }

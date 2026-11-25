@@ -83,6 +83,10 @@ typedef struct {
 void xbox_HostWindowRegisterMetalHook(const XboxMetalPresentHook *hook);
 void xbox_HostWindowWakeMetalPresent(void);
 
+/* Function-key hotkey callback (e.g. F5..F10, F12). Returns 1 if handled. */
+typedef int (*XboxHotkeyHook)(int sdl_keycode, int shift_held, int cmd_held);
+void xbox_HostWindowRegisterHotkeyHook(XboxHotkeyHook hook);
+
 /* POSIX hosts: the framebuffer window needs the process main thread (AppKit
  * on macOS), so a title that wants it calls this from main() with its boot
  * sequence. With RECOMP_FB_WINDOW set it opens the window, runs guest_main on

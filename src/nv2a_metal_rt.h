@@ -37,6 +37,14 @@ void nv2a_metal_rt_record_draw(id<MTLBuffer> vbo_buf,
                                uint32_t guest_w,
                                uint32_t guest_h);
 
+/* Record an active Starbreeze 3D dynamic point/spot light from a per-light
+ * lighting or shadow-volume Kelvin VSH pass (`light_const_reg` holds object-
+ * space light position transformed through Object-to-View c[4..6]). */
+void nv2a_metal_rt_record_light(const float *vsh_constants,
+                                int light_const_reg,
+                                uint32_t guest_w,
+                                uint32_t guest_h);
+
 /* Encode any pending BLAS builds, the per-frame TLAS build, the MSL compute
  * ray-traced shadow pass, and the depth-aware bilateral soften pass into `cmd`.
  * Returns an R8Unorm shadow visibility texture (1.0 = lit, 0.0 = occluded) from

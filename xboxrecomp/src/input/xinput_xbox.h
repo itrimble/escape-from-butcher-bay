@@ -109,13 +109,26 @@ BOOL xbox_InputIsConnected(DWORD dwPort);
  */
 DWORD xbox_InputGetCapabilities(DWORD dwPort, DWORD dwFlags, XBOX_INPUT_CAPABILITIES *pCaps);
 
+/* Active button-prompt glyph family (auto-detected from host controller / MKB). */
+#define XBOX_GLYPH_XBOX 0
+#define XBOX_GLYPH_PS   1
+#define XBOX_GLYPH_PC   2
+
 #if !defined(_WIN32)
 /* The POSIX SDL presenter owns event pumping while its main-thread window is
  * active, and keeps SDL alive at shutdown while controller handles are open. */
 void xbox_InputSetMainPump(int on);
 void xbox_InputMainThreadPoll(void);
 void xbox_InputNotifyDeviceChange(void);
-int xbox_InputAnyOpen(void);
+int  xbox_InputAnyOpen(void);
+
+/* Modern radial stick deadzone (0..0.45), response power curve (0.5..3.0),
+ * and sensitivity scale (0.25..2.5), plus active controller/glyph queries. */
+void        xbox_InputSetStickTuning(float deadzone, float curve, float sensitivity);
+int         xbox_InputControllerFamily(DWORD dwPort);
+int         xbox_InputActiveGlyphStyle(void);
+const char *xbox_InputControllerName(DWORD dwPort);
+uint64_t    xbox_InputLastPadActivityMs(void);
 #endif
 
 #ifdef __cplusplus

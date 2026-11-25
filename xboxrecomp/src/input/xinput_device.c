@@ -176,6 +176,8 @@ DWORD xbox_InputGetCapabilities(DWORD dwPort, DWORD dwFlags, XBOX_INPUT_CAPABILI
 /* ======================================================================== */
 
 #include <SDL.h>
+#include <ctype.h>
+#include <math.h>
 #include <pthread.h>
 #include <time.h>
 
@@ -191,10 +193,19 @@ static pthread_mutex_t g_pad_lock = PTHREAD_MUTEX_INITIALIZER;
 static XBOX_INPUT_STATE g_snap_state[XBOX_MAX_CONTROLLERS];
 static BOOL g_snap_connected[XBOX_MAX_CONTROLLERS];
 static int g_snap_any_open;
+static int g_pad_family[XBOX_MAX_CONTROLLERS];
+static char g_pad_name[XBOX_MAX_CONTROLLERS][64];
+static uint64_t g_last_pad_activity_ms;
 static XBOX_VIBRATION g_rumble_pending[XBOX_MAX_CONTROLLERS];
 static XBOX_VIBRATION g_rumble_last[XBOX_MAX_CONTROLLERS];
 static uint64_t g_rumble_last_ms[XBOX_MAX_CONTROLLERS];
 static int g_rumble_dirty[XBOX_MAX_CONTROLLERS];
+
+/* Configurable modern stick shaping (radial deadzone, response curve, sens). */
+static int   g_stick_cfg_loaded = 0;
+static float g_stick_deadzone = 0.08f;
+static float g_stick_curve = 1.0f;
+static float g_stick_sens = 1.0f;
 
 /* Set while the framebuffer window's main thread pumps SDL events
  * (src/video/fb_present_sdl.c). The pump already updates the controllers,
@@ -209,6 +220,177 @@ static uint64_t pad_now_ms(void)
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec * 1000ull + (uint64_t)ts.tv_nsec / 1000000ull;
+}
+
+static void stick_tuning_ensure_loaded(void)
+{
+    if (g_stick_cfg_loaded)
+        return;
+    g_stick_cfg_loaded = 1;
+    const char *e = getenv("RECOMP_STICK_DEADZONE");
+    if (e && *e) {
+        float v = (float)atof(e);
+        if (v >= 0.0f && v <= 0.45f)
+            g_stick_deadzone = v;
+    }
+    e = getenv("RECOMP_STICK_CURVE");
+    if (e && *e) {
+        float v = (float)atof(e);
+        if (v >= 0.5f && v <= 3.0f)
+            g_stick_curve = v;
+    }
+    e = getenv("RECOMP_STICK_SENS");
+    if (e && *e) {
+        float v = (float)atof(e);
+        if (v >= 0.25f && v <= 2.5f)
+            g_stick_sens = v;
+    }
+}
+
+void xbox_InputSetStickTuning(float deadzone, float curve, float sensitivity)
+{
+    g_stick_cfg_loaded = 1;
+    if (deadzone >= 0.0f && deadzone <= 0.45f)
+        g_stick_deadzone = deadzone;
+    if (curve >= 0.5f && curve <= 3.0f)
+        g_stick_curve = curve;
+    if (sensitivity >= 0.25f && sensitivity <= 2.5f)
+        g_stick_sens = sensitivity;
+}
+
+static void apply_radial_stick(SHORT in_x, SHORT in_y, SHORT *out_x, SHORT *out_y)
+{
+    stick_tuning_ensure_loaded();
+    double nx = (double)in_x / 32767.0;
+    double ny = (double)in_y / 32767.0;
+    if (nx < -1.0) nx = -1.0;
+    if (ny < -1.0) ny = -1.0;
+    double r = hypot(nx, ny);
+    double dz = (double)g_stick_deadzone;
+
+    if (r <= dz || r <= 1e-6) {
+        *out_x = 0;
+        *out_y = 0;
+        return;
+    }
+    double clamped = (r > 1.0) ? 1.0 : r;
+    double norm = (clamped - dz) / (1.0 - dz);
+    if (g_stick_curve != 1.0f)
+        norm = pow(norm, (double)g_stick_curve);
+    norm *= (double)g_stick_sens;
+    if (norm > 1.0)
+        norm = 1.0;
+    long ox = (long)((nx / r) * norm * 32767.0);
+    long oy = (long)((ny / r) * norm * 32767.0);
+    *out_x = (SHORT)(ox > 32767 ? 32767 : ox < -32768 ? -32768 : ox);
+    *out_y = (SHORT)(oy > 32767 ? 32767 : oy < -32768 ? -32768 : oy);
+}
+
+static int str_contains_ci(const char *hay, const char *needle)
+{
+    if (!hay || !needle || !*needle)
+        return 0;
+    size_t nlen = strlen(needle);
+    for (; *hay; hay++) {
+        size_t i = 0;
+        while (i < nlen && hay[i] &&
+               tolower((unsigned char)hay[i]) == tolower((unsigned char)needle[i]))
+            i++;
+        if (i == nlen)
+            return 1;
+    }
+    return 0;
+}
+
+static int detect_controller_family(SDL_GameController *c)
+{
+    if (!c)
+        return XBOX_GLYPH_XBOX;
+    SDL_GameControllerType type = SDL_GameControllerGetType(c);
+    if (type == SDL_CONTROLLER_TYPE_PS3 ||
+        type == SDL_CONTROLLER_TYPE_PS4 ||
+        type == SDL_CONTROLLER_TYPE_PS5)
+        return XBOX_GLYPH_PS;
+    if (SDL_GameControllerGetVendor(c) == 0x054Cu) /* Sony Interactive Entertainment */
+        return XBOX_GLYPH_PS;
+    const char *name = SDL_GameControllerName(c);
+    if (name && (str_contains_ci(name, "playstation") ||
+                 str_contains_ci(name, "dualshock") ||
+                 str_contains_ci(name, "dualsense") ||
+                 str_contains_ci(name, "ps4") ||
+                 str_contains_ci(name, "ps5") ||
+                 str_contains_ci(name, "ps3")))
+        return XBOX_GLYPH_PS;
+    return XBOX_GLYPH_XBOX;
+}
+
+static int pad_state_has_activity(const XBOX_INPUT_STATE *st)
+{
+    if (st->Gamepad.wButtons)
+        return 1;
+    for (int i = 0; i < 6; i++)
+        if (st->Gamepad.bAnalogButtons[i] >= 30)
+            return 1;
+    if (st->Gamepad.bAnalogButtons[XBOX_BUTTON_LTRIGGER] >= 24 ||
+        st->Gamepad.bAnalogButtons[XBOX_BUTTON_RTRIGGER] >= 24)
+        return 1;
+    if (abs(st->Gamepad.sThumbLX) > 2000 || abs(st->Gamepad.sThumbLY) > 2000 ||
+        abs(st->Gamepad.sThumbRX) > 2000 || abs(st->Gamepad.sThumbRY) > 2000)
+        return 1;
+    return 0;
+}
+
+uint64_t xbox_InputLastPadActivityMs(void)
+{
+    return __atomic_load_n(&g_last_pad_activity_ms, __ATOMIC_ACQUIRE);
+}
+
+int xbox_InputControllerFamily(DWORD dwPort)
+{
+    int fam = XBOX_GLYPH_XBOX;
+    if (dwPort >= XBOX_MAX_CONTROLLERS)
+        return fam;
+    pthread_mutex_lock(&g_pad_lock);
+    if (g_snap_connected[dwPort])
+        fam = g_pad_family[dwPort];
+    pthread_mutex_unlock(&g_pad_lock);
+    return fam;
+}
+
+const char *xbox_InputControllerName(DWORD dwPort)
+{
+    static char s_name_copy[64];
+    if (dwPort >= XBOX_MAX_CONTROLLERS)
+        return "None";
+    pthread_mutex_lock(&g_pad_lock);
+    if (g_snap_connected[dwPort] && g_pad_name[dwPort][0]) {
+        snprintf(s_name_copy, sizeof s_name_copy, "%s", g_pad_name[dwPort]);
+        pthread_mutex_unlock(&g_pad_lock);
+        return s_name_copy;
+    }
+    pthread_mutex_unlock(&g_pad_lock);
+    return mkb_enabled() ? "Keyboard + Mouse" : "No Controller";
+}
+
+int xbox_InputActiveGlyphStyle(void)
+{
+    BOOL pad0_conn = FALSE;
+    int pad0_fam = XBOX_GLYPH_XBOX;
+    pthread_mutex_lock(&g_pad_lock);
+    pad0_conn = g_snap_connected[0];
+    pad0_fam = g_pad_family[0];
+    pthread_mutex_unlock(&g_pad_lock);
+
+    uint64_t pad_ms = xbox_InputLastPadActivityMs();
+    uint64_t mkb_ms = mkb_enabled() ? mkb_last_activity_ms() : 0ull;
+
+    if (mkb_enabled() && (mkb_is_captured() || (mkb_ms > 0 && mkb_ms >= pad_ms)))
+        return XBOX_GLYPH_PC;
+    if (pad0_conn)
+        return pad0_fam;
+    if (mkb_enabled())
+        return XBOX_GLYPH_PC;
+    return XBOX_GLYPH_XBOX;
 }
 
 void xbox_InputSetMainPump(int on)
@@ -263,12 +445,12 @@ static void sample_controller_state(SDL_GameController *c, XBOX_INPUT_STATE *pSt
 
     /* SDL Y axis points down; the Xbox Y axis points up -- invert.
      * Use (-1 - v) so v = -32768 does not overflow SHORT. */
-    pState->Gamepad.sThumbLX = SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTX);
-    pState->Gamepad.sThumbLY =
-        (SHORT)(-1 - SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTY));
-    pState->Gamepad.sThumbRX = SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_RIGHTX);
-    pState->Gamepad.sThumbRY =
-        (SHORT)(-1 - SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_RIGHTY));
+    SHORT raw_lx = SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTX);
+    SHORT raw_ly = (SHORT)(-1 - SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTY));
+    SHORT raw_rx = SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_RIGHTX);
+    SHORT raw_ry = (SHORT)(-1 - SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_RIGHTY));
+    apply_radial_stick(raw_lx, raw_ly, &pState->Gamepad.sThumbLX, &pState->Gamepad.sThumbLY);
+    apply_radial_stick(raw_rx, raw_ry, &pState->Gamepad.sThumbRX, &pState->Gamepad.sThumbRY);
 }
 
 static int controller_is_open_locked(SDL_JoystickID instance_id)
@@ -323,6 +505,8 @@ void xbox_InputMainThreadPoll(void)
 {
     XBOX_INPUT_STATE states[XBOX_MAX_CONTROLLERS];
     BOOL connected[XBOX_MAX_CONTROLLERS];
+    int families[XBOX_MAX_CONTROLLERS];
+    char names[XBOX_MAX_CONTROLLERS][64];
     XBOX_VIBRATION rumbles[XBOX_MAX_CONTROLLERS];
     int rumble_dirty[XBOX_MAX_CONTROLLERS];
     int any = 0;
@@ -359,9 +543,16 @@ void xbox_InputMainThreadPoll(void)
     }
     for (int slot = 0; slot < XBOX_MAX_CONTROLLERS; slot++) {
         SDL_GameController *c = g_pads[slot];
+        names[slot][0] = '\0';
+        families[slot] = XBOX_GLYPH_XBOX;
         if (c && SDL_GameControllerGetAttached(c)) {
             connected[slot] = TRUE;
+            families[slot] = detect_controller_family(c);
+            const char *cname = SDL_GameControllerName(c);
+            snprintf(names[slot], sizeof names[slot], "%s", cname ? cname : "Game Controller");
             sample_controller_state(c, &states[slot]);
+            if (slot == 0 && pad_state_has_activity(&states[slot]))
+                __atomic_store_n(&g_last_pad_activity_ms, pad_now_ms(), __ATOMIC_RELEASE);
             if (rumble_dirty[slot])
                 SDL_GameControllerRumble(c, rumbles[slot].wLeftMotorSpeed,
                                          rumbles[slot].wRightMotorSpeed, 1000);
@@ -376,8 +567,15 @@ void xbox_InputMainThreadPoll(void)
 
     pthread_mutex_lock(&g_pad_lock);
     for (int slot = 0; slot < XBOX_MAX_CONTROLLERS; slot++) {
+        if (connected[slot] && !g_snap_connected[slot]) {
+            fprintf(stderr, "  [INPUT] port %d connected: '%s' (glyphs: %s)\n",
+                    slot, names[slot],
+                    families[slot] == XBOX_GLYPH_PS ? "PlayStation" : "Xbox");
+        }
         g_snap_connected[slot] = connected[slot];
         g_snap_state[slot] = states[slot];
+        g_pad_family[slot] = families[slot];
+        memcpy(g_pad_name[slot], names[slot], sizeof g_pad_name[slot]);
     }
     g_snap_any_open = any;
     pthread_mutex_unlock(&g_pad_lock);
@@ -452,12 +650,19 @@ DWORD xbox_InputGetState(DWORD dwPort, XBOX_INPUT_STATE *pState)
         }
         pthread_mutex_unlock(&g_pad_lock);
         if (!connected) {
-            if (dwPort == 0 && xbox_InputKeyboardPoll(pState))
-                return ERROR_SUCCESS;
+            if (dwPort == 0) {
+                memset(pState, 0, sizeof *pState);
+                int kb = xbox_InputKeyboardPoll(pState);
+                mkb_merge(dwPort, pState);
+                if (kb || mkb_enabled())
+                    return ERROR_SUCCESS;
+            }
             return ERROR_DEVICE_NOT_CONNECTED;
         }
-        if (dwPort == 0)
+        if (dwPort == 0) {
             keyboard_merge(pState);
+            mkb_merge(dwPort, pState);
+        }
         return ERROR_SUCCESS;
     }
 
@@ -466,8 +671,13 @@ DWORD xbox_InputGetState(DWORD dwPort, XBOX_INPUT_STATE *pState)
     SDL_GameController *c = controller_for_port_locked(dwPort);
     if (!c) {
         SDL_UnlockJoysticks();
-        if (dwPort == 0 && xbox_InputKeyboardPoll(pState))
-            return ERROR_SUCCESS;
+        if (dwPort == 0) {
+            memset(pState, 0, sizeof *pState);
+            int kb = xbox_InputKeyboardPoll(pState);
+            mkb_merge(dwPort, pState);
+            if (kb || mkb_enabled())
+                return ERROR_SUCCESS;
+        }
         return ERROR_DEVICE_NOT_CONNECTED;
     }
 
@@ -475,8 +685,10 @@ DWORD xbox_InputGetState(DWORD dwPort, XBOX_INPUT_STATE *pState)
     pState->dwPacketNumber = ++g_packet[dwPort];
     SDL_UnlockJoysticks();
 
-    if (dwPort == 0)
+    if (dwPort == 0) {
         keyboard_merge(pState);
+        mkb_merge(dwPort, pState);
+    }
     return ERROR_SUCCESS;
 }
 
@@ -527,6 +739,8 @@ BOOL xbox_InputIsConnected(DWORD dwPort)
 
     if (dwPort >= XBOX_MAX_CONTROLLERS)
         return FALSE;
+    if (dwPort == 0 && mkb_enabled())
+        return TRUE;
     if (SDL_AtomicGet(&g_main_pump)) {
         pthread_mutex_lock(&g_pad_lock);
         connected = g_snap_connected[dwPort];
@@ -551,7 +765,7 @@ DWORD xbox_InputGetCapabilities(DWORD dwPort, DWORD dwFlags, XBOX_INPUT_CAPABILI
         pthread_mutex_lock(&g_pad_lock);
         connected = g_snap_connected[dwPort];
         pthread_mutex_unlock(&g_pad_lock);
-        if (!connected)
+        if (!connected && !(dwPort == 0 && mkb_enabled()))
             return ERROR_DEVICE_NOT_CONNECTED;
         memset(pCaps, 0, sizeof(XBOX_INPUT_CAPABILITIES));
         pCaps->Type    = 1;   /* XINPUT_DEVTYPE_GAMEPAD */
@@ -562,7 +776,7 @@ DWORD xbox_InputGetCapabilities(DWORD dwPort, DWORD dwFlags, XBOX_INPUT_CAPABILI
 
     update_controllers();
     SDL_LockJoysticks();
-    if (!controller_for_port_locked(dwPort)) {
+    if (!controller_for_port_locked(dwPort) && !(dwPort == 0 && mkb_enabled())) {
         SDL_UnlockJoysticks();
         return ERROR_DEVICE_NOT_CONNECTED;
     }

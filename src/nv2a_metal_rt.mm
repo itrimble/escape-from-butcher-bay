@@ -54,8 +54,8 @@ struct RtParams {
     float2 proj_offset;    /* (c[191].x, c[191].y) */
     float  w_to_view_z;    /* 16777215.0 / c[190].w */
     float  max_ray_dist;
-    float3 light_dir_view; /* unit vector toward key light in view space */
-    float  pad0;
+    float4 light_dir_meta; /* xyz = fallback key light dir, w = active local light count */
+    float4 lights_view[4]; /* xyz = view-space position, w = effective range */
 };
 
 static inline float3 reconstruct_view_pos(uint2 dpix, float d, constant RtParams &u) {
@@ -126,10 +126,37 @@ kernel void rt_shadow_trace_cs(
     if (dot(N, -P) < 0.0f)
         N = -N;
 
-    float ndotl = dot(N, u.light_dir_view);
-    /* Surfaces already facing away from the key light are darkened by bump/cube
+    /* Select strongest front-facing dynamic scene light in view space, falling
+     * back seamlessly to the world-locked directional key light when no local
+     * point/spot light illuminates this surface. Still 1 ray per half-res pixel! */
+    float3 ray_dir = u.light_dir_meta.xyz;
+    float ray_max_t = u.max_ray_dist;
+    float ndotl = dot(N, ray_dir);
+    float best_score = 0.0f;
+    uint lcount = uint(u.light_dir_meta.w + 0.5f);
+    for (uint li = 0u; li < lcount && li < 4u; li++) {
+        float3 to_l = u.lights_view[li].xyz - P;
+        float dist = length(to_l);
+        float max_r = u.lights_view[li].w;
+        if (dist > 6.0f && dist < max_r) {
+            float3 ldir = to_l / dist;
+            float l_ndotl = dot(N, ldir);
+            if (l_ndotl > 0.10f) {
+                float atten = 1.0f - (dist / max_r);
+                float score = l_ndotl * atten * atten;
+                if (score > best_score) {
+                    best_score = score;
+                    ray_dir = ldir;
+                    ndotl = l_ndotl;
+                    ray_max_t = min(dist - 4.0f, u.max_ray_dist);
+                }
+            }
+        }
+    }
+
+    /* Surfaces already facing away from the active light are darkened by bump/cube
      * lighting; leave visibility=1 to avoid crushing backfaces or stencil shadows. */
-    if (ndotl <= 0.08f) {
+    if (ndotl <= 0.08f || ray_max_t <= 4.0f) {
         raw_mask.write(float4(1.0f), gid);
         return;
     }
@@ -137,13 +164,17 @@ kernel void rt_shadow_trace_cs(
     /* Distance-scaled normal & view bias eliminates self-intersection shadow acne. */
     float normal_bias = max(2.0f, P.z * 0.0055f);
     float min_t = max(1.0f, P.z * 0.0020f);
+    if (ray_max_t <= min_t + 1.0f) {
+        raw_mask.write(float4(1.0f), gid);
+        return;
+    }
     float3 view_dir = normalize(-P);
 
     ray r;
     r.origin = P + N * normal_bias + view_dir * (normal_bias * 0.35f);
-    r.direction = u.light_dir_view;
+    r.direction = ray_dir;
     r.min_distance = min_t;
-    r.max_distance = u.max_ray_dist;
+    r.max_distance = ray_max_t;
 
     intersector<triangle_data, instancing> inter;
     inter.assume_geometry_type(geometry_type::triangle);
@@ -155,7 +186,7 @@ kernel void rt_shadow_trace_cs(
     if (res.type != intersection_type::none) {
         /* Smooth distance attenuation prevents hard cutoffs on tall ceilings
          * while preserving crisp medium-range contact & architectural shadows. */
-        float dist_fade = smoothstep(u.max_ray_dist, u.max_ray_dist * 0.55f, res.distance);
+        float dist_fade = smoothstep(ray_max_t, ray_max_t * 0.55f, res.distance);
         float angle_fade = smoothstep(0.08f, 0.28f, ndotl);
         vis = 1.0f - dist_fade * angle_fade;
     }
@@ -213,6 +244,7 @@ enum {
     RT_BLAS_CACHE_SLOTS = 256,
     RT_MAX_INSTANCES    = 256,
     RT_MAX_NEW_BLAS_PER_FRAME = 32,
+    RT_MAX_SCENE_LIGHTS = 16,
     RT_STAGING_BYTES    = 16 << 20, /* 16 MB per ring slot for cache-miss BLAS vertex/index staging */
 };
 
@@ -224,10 +256,15 @@ struct RtParamsHost {
     float    proj_offset[2];
     float    w_to_view_z;
     float    max_ray_dist;
-    float    light_dir_view[3];
-    float    pad0;
+    float    light_dir_meta[4]; /* xyz = fallback dir, w = (float)light_count */
+    float    lights_view[4][4];
 };
-static_assert(sizeof(RtParamsHost) == 64, "RtParamsHost size mismatch");
+static_assert(sizeof(RtParamsHost) == 128, "RtParamsHost size mismatch");
+
+struct RecordedLight {
+    simd_float3 pos_view;
+    uint32_t    hits;
+};
 
 struct BlasEntry {
     int        valid;
@@ -261,9 +298,11 @@ static id<MTLComputePipelineState> s_bilateral_pso = nil;
 static BlasEntry s_blas_cache[RT_BLAS_CACHE_SLOTS];
 static uint64_t  s_blas_clock = 0;
 
-/* Per-frame recorded instances & pending BLAS builds */
+/* Per-frame recorded instances, dynamic lights & pending BLAS builds */
 static RecordedInstance s_frame_insts[RT_MAX_INSTANCES];
 static unsigned s_frame_inst_count = 0;
+static RecordedLight s_frame_lights[RT_MAX_SCENE_LIGHTS];
+static unsigned s_frame_light_count = 0;
 static PendingBlasBuild s_pending_builds[RT_MAX_NEW_BLAS_PER_FRAME];
 static unsigned s_pending_build_count = 0;
 
@@ -380,11 +419,62 @@ int nv2a_metal_rt_is_supported(void)
 void nv2a_metal_rt_reset_frame(void)
 {
     s_frame_inst_count = 0;
+    s_frame_light_count = 0;
     s_pending_build_count = 0;
     s_has_camera = 0;
     s_cam_best_tris = 0;
     s_staging_used = 0;
     s_ring_ready = 0;
+}
+
+void nv2a_metal_rt_record_light(const float *c, int light_const_reg,
+                                uint32_t guest_w, uint32_t guest_h)
+{
+    if (!s_rt_supported || !c || light_const_reg < 7 || light_const_reg >= 188)
+        return;
+
+    const float *c4 = c + 4 * 4;
+    const float *c5 = c + 5 * 4;
+    const float *c6 = c + 6 * 4;
+    const float *c190 = c + 190 * 4;
+    const float *c191 = c + 191 * 4;
+    const float *lc = c + light_const_reg * 4;
+
+    if (fabsf(c191[0] - (float)guest_w * 0.5f) > 24.0f ||
+        fabsf(c191[1] - (float)guest_h * 0.5f) > 24.0f ||
+        fabsf(c190[3]) < 1.0f || !isfinite(c190[3]))
+        return;
+    if (!isfinite(lc[0]) || !isfinite(lc[1]) || !isfinite(lc[2]))
+        return;
+
+    float len4_sq = c4[0]*c4[0] + c4[1]*c4[1] + c4[2]*c4[2];
+    float len5_sq = c5[0]*c5[0] + c5[1]*c5[1] + c5[2]*c5[2];
+    float len6_sq = c6[0]*c6[0] + c6[1]*c6[1] + c6[2]*c6[2];
+    if (len4_sq < 1e-4f || len5_sq < 1e-4f || len6_sq < 1e-4f ||
+        len4_sq > 1e4f || len5_sq > 1e4f || len6_sq > 1e4f)
+        return;
+
+    /* Transform object-space light position through Starbreeze's Object-to-View c[4..6]. */
+    simd_float3 lv = simd_make_float3(
+        c4[0]*lc[0] + c4[1]*lc[1] + c4[2]*lc[2] + c4[3],
+        c5[0]*lc[0] + c5[1]*lc[1] + c5[2]*lc[2] + c5[3],
+        c6[0]*lc[0] + c6[1]*lc[1] + c6[2]*lc[2] + c6[3]);
+    float d = simd_length(lv);
+    if (!isfinite(d) || d < 8.0f || d > 2400.0f || lv.z < -350.0f)
+        return;
+
+    /* Cluster nearby light samples so dominant scene lights rise to the top. */
+    for (unsigned i = 0; i < s_frame_light_count; i++) {
+        if (simd_distance(s_frame_lights[i].pos_view, lv) < 28.0f) {
+            s_frame_lights[i].hits++;
+            return;
+        }
+    }
+    if (s_frame_light_count < RT_MAX_SCENE_LIGHTS) {
+        s_frame_lights[s_frame_light_count].pos_view = lv;
+        s_frame_lights[s_frame_light_count].hits = 1;
+        s_frame_light_count++;
+    }
 }
 
 static void ensure_ring_slot_free(void)
@@ -730,6 +820,7 @@ id<MTLTexture> nv2a_metal_rt_encode_shadows(id<MTLCommandBuffer> cmd,
             light_view = simd_make_float3(0.25f, -0.85f, 0.46f);
 
         RtParamsHost params;
+        memset(&params, 0, sizeof params);
         params.mask_size[0] = mw;
         params.mask_size[1] = mh;
         params.depth_size[0] = (uint32_t)resolved_depth.width;
@@ -742,10 +833,38 @@ id<MTLTexture> nv2a_metal_rt_encode_shadows(id<MTLCommandBuffer> cmd,
         params.proj_offset[1] = s_cam_proj_off_y;
         params.w_to_view_z = s_cam_w_to_view_z;
         params.max_ray_dist = 220.0f; /* Medium-range architectural & contact shadows */
-        params.light_dir_view[0] = light_view.x;
-        params.light_dir_view[1] = light_view.y;
-        params.light_dir_view[2] = light_view.z;
-        params.pad0 = 0.0f;
+        params.light_dir_meta[0] = light_view.x;
+        params.light_dir_meta[1] = light_view.y;
+        params.light_dir_meta[2] = light_view.z;
+        params.light_dir_meta[3] = 0.0f;
+
+        /* Pick up to 4 most dominant nearby scene lights extracted this frame. */
+        unsigned picked = 0;
+        int used_light[RT_MAX_SCENE_LIGHTS] = {0};
+        while (picked < 4u && picked < s_frame_light_count) {
+            int best_i = -1;
+            float best_score = -1.0f;
+            for (unsigned i = 0; i < s_frame_light_count; i++) {
+                if (used_light[i])
+                    continue;
+                float dist = simd_length(s_frame_lights[i].pos_view);
+                float score = (float)s_frame_lights[i].hits / (1.0f + dist * 0.004f);
+                if (score > best_score) {
+                    best_score = score;
+                    best_i = (int)i;
+                }
+            }
+            if (best_i < 0)
+                break;
+            used_light[best_i] = 1;
+            simd_float3 lp = s_frame_lights[best_i].pos_view;
+            params.lights_view[picked][0] = lp.x;
+            params.lights_view[picked][1] = lp.y;
+            params.lights_view[picked][2] = lp.z;
+            params.lights_view[picked][3] = 520.0f; /* local shadow range */
+            picked++;
+        }
+        params.light_dir_meta[3] = (float)picked;
 
         id<MTLComputeCommandEncoder> ce = [cmd computeCommandEncoder];
         ce.label = @"Hybrid RT Shadow Trace + Bilateral";

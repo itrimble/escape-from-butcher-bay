@@ -51,6 +51,15 @@ int mkb_enabled(void);
  */
 int mkb_merge(DWORD dwPort, XBOX_INPUT_STATE *pState);
 
+#if !defined(_WIN32)
+/* POSIX/SDL2 hooks driven by the framebuffer window on the main thread. */
+void     mkb_sdl_event(void *sdl_window, const void *sdl_event);
+int      mkb_is_captured(void);
+void     mkb_set_captured(void *sdl_window, int captured);
+void     mkb_set_config(float sens, int invert_y);
+uint64_t mkb_last_activity_ms(void);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

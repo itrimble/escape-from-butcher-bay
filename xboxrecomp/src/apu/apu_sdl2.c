@@ -47,6 +47,7 @@ static int       g_frames_written;  /* periods handed to the queue */
 static unsigned  g_underruns;
 static uint64_t  g_samples_queued;  /* samples handed to the queue, ever */
 static int       g_dry;
+static int       g_ramp_needed;
 static int64_t   g_underrun_logged_ms;
 
 static int env_int(const char *name, int def, int lo, int hi)
@@ -127,6 +128,7 @@ int xa2_init(void)
     g_frames_written = 0;
     g_samples_queued = 0;
     g_dry = 0;
+    g_ramp_needed = 1;
     g_initialized = 1;
     SDL_PauseAudioDevice(g_dev, 0);
 
@@ -167,7 +169,26 @@ int xa2_is_active(void)
 int xa2_submit_samples(const int16_t *samples, int num_samples)
 {
     if (!g_initialized || !g_dev || num_samples <= 0) return 0;
-    if (SDL_QueueAudio(g_dev, samples,
+    const int16_t *src = samples;
+    int16_t ramped[1024 * SDLA_CHANNELS];
+    if (g_ramp_needed) {
+        /* 64-sample (~1.33 ms at 48 kHz) linear fade-in eliminates clicks
+         * after underruns or level-load pauses without adding latency. */
+        int n = num_samples;
+        if (n <= 1024) {
+            int ramp = n < 64 ? n : 64;
+            memcpy(ramped, samples, (size_t)n * SDLA_CHANNELS * sizeof(int16_t));
+            for (int i = 0; i < ramp; i++) {
+                int32_t l = ramped[i * 2 + 0];
+                int32_t r = ramped[i * 2 + 1];
+                ramped[i * 2 + 0] = (int16_t)((l * i) / ramp);
+                ramped[i * 2 + 1] = (int16_t)((r * i) / ramp);
+            }
+            src = ramped;
+        }
+        g_ramp_needed = 0;
+    }
+    if (SDL_QueueAudio(g_dev, src,
                        (Uint32)num_samples * SDLA_CHANNELS * sizeof(int16_t)) != 0) {
         fprintf(stderr, "[SDL2] SDL_QueueAudio failed: %s\n", SDL_GetError());
         return 0;
@@ -204,6 +225,7 @@ int xa2_queued_samples(void)
         if (!g_dry) {
             int64_t now = now_ms();
             g_dry = 1;
+            g_ramp_needed = 1;
             g_underruns++;
             if (now - g_underrun_logged_ms >= 1000) {
                 g_underrun_logged_ms = now;
@@ -219,6 +241,7 @@ int xa2_queued_samples(void)
 void xa2_expect_drain(void)
 {
     g_dry = 1;
+    g_ramp_needed = 1;
 }
 
 unsigned xa2_underruns(void)

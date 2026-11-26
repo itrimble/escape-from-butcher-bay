@@ -34,6 +34,15 @@ enum {
     SDL_CONTROLLER_BUTTON_RIGHTSHOULDER
 };
 
+typedef enum {
+    SDL_CONTROLLER_TYPE_UNKNOWN = 0,
+    SDL_CONTROLLER_TYPE_XBOX360,
+    SDL_CONTROLLER_TYPE_XBOXONE,
+    SDL_CONTROLLER_TYPE_PS3,
+    SDL_CONTROLLER_TYPE_PS4,
+    SDL_CONTROLLER_TYPE_PS5
+} SDL_GameControllerType;
+
 enum {
     SDL_CONTROLLER_AXIS_TRIGGERLEFT,
     SDL_CONTROLLER_AXIS_TRIGGERRIGHT,
@@ -56,6 +65,9 @@ void SDL_GameControllerClose(SDL_GameController *controller);
 int SDL_GameControllerGetAttached(SDL_GameController *controller);
 SDL_Joystick *SDL_GameControllerGetJoystick(SDL_GameController *controller);
 SDL_JoystickID SDL_JoystickInstanceID(SDL_Joystick *joystick);
+SDL_GameControllerType SDL_GameControllerGetType(SDL_GameController *controller);
+uint16_t SDL_GameControllerGetVendor(SDL_GameController *controller);
+const char *SDL_GameControllerName(SDL_GameController *controller);
 void SDL_GameControllerUpdate(void);
 Uint8 SDL_GameControllerGetButton(SDL_GameController *controller, int button);
 Sint16 SDL_GameControllerGetAxis(SDL_GameController *controller, int axis);

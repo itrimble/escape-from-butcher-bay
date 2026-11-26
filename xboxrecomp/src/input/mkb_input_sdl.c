@@ -325,9 +325,9 @@ static void mkb_aim_vector(double ax, double ay, SHORT *out_x, SHORT *out_y)
         len = 1.0;
     fx = (ax / r) * len;
     fy = (ay / r) * len;
-    v = (long)(fx * 32767.0);
+    v = (long)llround(fx * 32767.0);
     *out_x = (SHORT)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
-    v = (long)(fy * 32767.0);
+    v = (long)llround(fy * 32767.0);
     *out_y = (SHORT)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
 }
 

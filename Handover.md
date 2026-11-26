@@ -1,16 +1,17 @@
 # Handover: Escape from Butcher Bay (native aarch64)
 
-## Current Status — macOS Apple Silicon (2026-11-25)
+## Current Status — macOS Apple Silicon (2026-11-26)
 
-**Playable at locked 4K 60.00 FPS on Apple M4 Max with macOS Game Mode active**, native Metal NV2A backend, MetalFX 4K spatial upscaling, CAS sharpening, dynamic light-aware Hybrid Metal Ray-Traced Shadows, zero-spill 2D UI isolation, native macOS Mouse + Keyboard FPS controls, automatic HD PlayStation & Computer (PC) button/diagram glyphs, live Native-4K OSD/hotkeys, click-free CoreAudio underrun recovery, and a fully self-contained `/Applications/Escape from Butcher Bay.app` bundle.
+**Playable at locked 4K 60.00 FPS on Apple M4 Max with macOS Game Mode active**, native Metal NV2A backend, MetalFX 4K spatial upscaling, CAS sharpening, optional macOS XDR/EDR HDR output (`RGBA16Float` Extended Linear sRGB), dynamic light-aware Hybrid Metal Ray-Traced Shadows, zero-spill 2D UI isolation, native macOS Mouse + Keyboard FPS controls, instant-switching HD PlayStation & Computer (PC) button/diagram glyphs, persistent live Native-4K OSD/hotkeys, click-free 6×1024 CoreAudio output, and a fully self-contained `/Applications/Escape from Butcher Bay.app` bundle.
 
-- **Git state (local-only, never push):** `master` (`f3f6d69` + this handover update). Recent milestones:
+- **Git state (local-only, never push):** `master`. Recent milestones:
   - `52996c6` — Native Metal NV2A backend, 4K `MTLFXSpatialScaler` + CAS presenter, Hybrid RT shadows
   - `5ccf759` — Decoupled `QOS_CLASS_USER_INTERACTIVE` presenter pthread, late-latching, 500 Hz main-thread input polling
   - `63a03fd` — Native Retina windowed scaling, macOS Fullscreen Space hotkeys, PS4 HIDAPI enhanced mode & BT rumble dedup
   - `2f2ffcb` — Direct arm64 Mach-O `CFBundleExecutable` with `macos_bundle_bootstrap()` so Apple `gamepolicyd` activates `Game Mode: On`
   - `f3f6d69` — Tracks 2, 3, 4 & PlayStation/Computer glyphs (dynamic RT lights, 2D UI isolation, PlayStation+PC HD glyphs & `GUI_Controller01` diagrams, native macOS MKB controls, radial stick tuning, Native-4K CoreGraphics OSD + live hotkeys, CoreAudio fade-in ramp, self-contained `.app` with embedded Frameworks)
-- **Local untracked/ignored artifacts:** `game_files/` (local disc files), `settings.ini` (user's local window mode), `pipeline/tracks234-glyphs-bench.log`.
+  - `HEAD` — Polish pass 1–3: instant Bluetooth connect glyph switch + toast, `settings.ini` persistence for all live hotkeys & sensitivity (`Shift+F7`/`F8`), full `.xtc` glyph audit (100% of game controller/button textures covered), fixed Kelvin `ADD`/`MAD` + 1-hop `MOV` dynamic RT light extraction, optional XDR/EDR HDR display mode (`Shift+F5`), 6×1024 CoreAudio buffer cushion + silence pre-prime, updated `input_sdl_hotplug` + new `input_mkb_tuning` unit tests (9/9 passing across 7 suites)
+- **Local untracked/ignored artifacts:** `game_files/` (local disc files), `settings.ini` (user's local preferences), `pipeline/tracks234-glyphs-bench.log`, `pipeline/polish-1-3-verify.log`.
 
 ### Quick Build, Run, Package & Test
 
@@ -32,22 +33,23 @@ open "/Applications/Escape from Butcher Bay.app" --args --metal-hud
 /tmp/efbb-mac-build/EscapeFromButcherBay --probe-gpu
 /tmp/efbb-mac-build/EscapeFromButcherBay --dump-glyphs /tmp/glyphs-preview
 
-# 6. Toolkit C regression suites (7/7 passing)
-for t in fb_window_shutdown input_keyboard_sdl nv2a_ffp_backend apu_phys nv2a_pb_walk; do
+# 6. Toolkit C regression suites (9/9 tests passing across 7 suites)
+for t in fb_window_shutdown input_keyboard_sdl input_sdl_hotplug input_mkb_tuning nv2a_ffp_backend apu_phys nv2a_pb_walk; do
     BUILDFLEET_LOCAL=1 cmake -S "xboxrecomp/tests/$t" -B "/tmp/efbb-test-$t" -G Ninja -DCMAKE_BUILD_TYPE=Release
     BUILDFLEET_LOCAL=1 cmake --build "/tmp/efbb-test-$t" --parallel 1
     ctest --test-dir "/tmp/efbb-test-$t" --output-on-failure
 done
 ```
 
-### Live Hotkeys & Controls
+### Live Hotkeys & Controls (All Toggles Auto-Saved to `settings.ini`)
 
 | Hotkey | Action |
 |---|---|
-| `F5` | Toggle Hybrid RT Shadows |
+| `F5` / `Shift+F5` | Toggle Hybrid RT Shadows / Toggle macOS XDR EDR HDR Output |
 | `F6` | Toggle MetalFX 4K Spatial Upscaling |
 | `F7` | Cycle CAS Sharpness (`Off` → `0.35` → `0.55` → `0.80`) |
 | `F8` | Toggle Procedural Micro-Detail |
+| `Shift+F7` / `Shift+F8` | Decrease / Increase Active Aim Sensitivity (Mouse or Controller Stick, ±0.10×) |
 | `F9` / Left-Click | Lock / Release Mouse + Keyboard FPS Capture |
 | `F10` | Toggle Native-4K Live Settings & Controls Overlay |
 | `F11` / `Cmd+F` / `Alt+Enter` | Toggle macOS Fullscreen Space (`Game Mode: On`) |
@@ -55,7 +57,7 @@ done
 | `Shift+F12` | Toggle Aspect Ratio (`16:9 Hor+` ↔ `4:3`) |
 
 - **Computer (PC) MKB layout (`xboxrecomp/src/input/mkb_input_sdl.c`, matches `Config_Xbox_1.mpp`)**: `WASD` Move, Mouse Look (captured via `F9`/click), `LMB` Primary Fire/Punch (`RT`), `RMB` Secondary Fire/Block (`LT`), `Space` Jump/Menu Select (`A`), `R`/`Backspace` Reload/Menu Back (`B`), `E` Use/Interact (`X`), `Q`/Wheel Next Weapon (`Y`), `Z`/`MMB` Zoom (`Black`), `F`/`Mouse X1` Flashlight (`White`), `C`/`Ctrl` Crouch/Stealth (`L3`), `V`/`Shift` Nightvision/Eyeshine (`R3`), `Tab` Objectives (`Back`), `Esc`/`Enter` Pause/Start (`Start`), Arrow Keys D-Pad. Auto-releases mouse capture on focus loss or gamepad activity.
-- **PlayStation / Xbox / PC Auto-Glyph Switching**: Default `Auto` mode detects Sony controllers (`SDL_CONTROLLER_TYPE_PS3/PS4/PS5` or vendor `0x054C`) → **PlayStation** (`✕ ○ □ △` + DualShock diagram), non-Sony gamepads → **Xbox** (original Xbox icons & controller diagram), and keyboard/mouse input → **Computer (PC)** (`SPC R E Q` keycaps + Keyboard/Mouse diagram). Pressing any button or moving a stick switches back from MKB to PlayStation/Xbox live on the very next frame without restarting.
+- **PlayStation / Xbox / PC Auto-Glyph Switching**: Default `Auto` mode detects Sony controllers (`SDL_CONTROLLER_TYPE_PS3/PS4/PS5` or vendor `0x054C`) → **PlayStation** (`✕ ○ □ △` + DualShock diagram), non-Sony gamepads → **Xbox** (original Xbox icons & controller diagram), and keyboard/mouse input → **Computer (PC)** (`SPC R E Q` keycaps + Keyboard/Mouse diagram). Powering on / pairing a PS4 or Xbox controller mid-session switches glyphs **immediately** upon connect and displays a Native-4K toast notification (`Controller Connected: ...`). Full audit across all `game_files/Content/**/*.xtc` archives confirmed these 5 textures (`GUI_Button_{A,B,X,Y}_32` and `GUI_Controller01`) are the complete set of controller/button prompt assets in the game.
 
 ### Configuration (`settings.ini` & Environment Overrides)
 
@@ -69,38 +71,39 @@ done
 | `enableCAS` / `casSharpness` | `RECOMP_CAS` / `RECOMP_CAS_SHARPNESS` | `1` / `0.55` | Contrast Adaptive Sharpening |
 | `enableProceduralDetail` | `RECOMP_PROCEDURAL_DETAIL` | `1` | Distance-faded surface micro-detail |
 | `enableHybridRTShadows` / `rtShadowStrength` | `RECOMP_HYBRID_RT` / `RECOMP_RT_SHADOW_STRENGTH` | `1` / `0.38` | Dynamic light-aware Metal RT shadows |
+| `enableHDRDisplay` | `RECOMP_HDR_DISPLAY` | `0` | `1` = macOS XDR/EDR `RGBA16Float` Extended Linear sRGB (`Shift+F5`) |
 | `target4KPresent` | `RECOMP_TARGET_4K` | `0` | `0` = native Retina windowed / 4K fullscreen; `1` = force 4K in windows |
 | `metalDrawableCount` | `RECOMP_METAL_DRAWABLES` | `3` | `2` or `3` (with `RECOMP_PRESENT_VSYNC=0` default on Metal) |
 | `glyphStyle` | `RECOMP_GLYPHS` | `auto` | `auto`, `ps`, `pc`, or `xbox` |
-| `stickDeadzone` / `stickCurve` / `stickSensitivity` | `RECOMP_STICK_DEADZONE` / `_CURVE` / `_SENS` | `0.08` / `1.0` / `1.0` | Radial stick shaping (eliminates DS4 idle drift) |
+| `stickDeadzone` / `stickCurve` / `stickSensitivity` | `RECOMP_STICK_DEADZONE` / `_CURVE` / `_SENS` | `0.08` / `1.0` / `1.0` | Radial stick shaping (`llround` precision; eliminates DS4 idle drift) |
 | `mkbSensitivity` / `mkbInvertY` | `RECOMP_MKB_SENS` / `RECOMP_MKB_INVERT_Y` | `1.0` / `0` | Mouse aim sensitivity & Y-inversion (`RECOMP_MKB=0` disables MKB) |
 
-### Architecture Summary — Tracks 2, 3, 4 & Glyphs (2026-11-25)
+### Architecture Summary — Tracks 2, 3, 4, Glyphs & Polish (2026-11-25–26)
 
 - **Dynamic Light-Aware Hybrid RT Shadows & Zero-Spill 2D UI Isolation (`src/nv2a_metal_rt.{h,mm}`, `src/nv2a_metal.mm`, `src/metal_present.{h,mm}`)**:
-  - One-time Kelvin VSH analysis (`detect_vsh_light_const()`) identifies per-light object-space light constant registers (`ADD R, c[k], -v0` / `v0 - c[k]`) on lighting and shadow-volume passes, transforming up to 4 dominant view-space point/spot lights per frame into `rt_shadow_trace_cs` (bounded 1-ray-per-pixel trace with smooth fallback to the world-locked directional key light).
+  - One-time Kelvin VSH analysis (`detect_vsh_light_const()`) decodes Kelvin `ADD` (`mac == 3`, slots 0 & 2), `MAD` (`mac == 4`), and 1-hop `MOV` (`mac == 1`) temp register provenance to identify per-light object-space light constant registers (`c[k]`) on lighting and shadow-volume passes, transforming up to 4 dominant view-space point/spot lights per frame into `rt_shadow_trace_cs` (bounded 1-ray-per-pixel trace with smooth fallback to the world-locked directional key light).
   - Screen-space 2D HUD/UI bounding rects (`MetalUiRect[32]`) are coalesced per frame without splitting the 4× MSAA render pass (zero TBDR tile spills), skipping Hybrid RT darkening in `prescale_fs` and softening CAS sharpening to `0.18×` inside UI/text/glyph regions in `cas_present_fs`.
+  - Optional XDR/EDR HDR display output (`Shift+F5` / `RECOMP_HDR_DISPLAY=1`) configures `CAMetalLayer` with `MTLPixelFormatRGBA16Float`, `wantsExtendedDynamicRangeContent = YES`, and `kCGColorSpaceExtendedLinearSRGB`, smoothly boosting bright 3D highlights above `0.72` luminance up to `1.85×` SDR white while keeping 2D HUD and Native-4K CoreGraphics OSD at clean reference luminance.
 - **Procedural HD PlayStation & Computer (PC) Button Glyphs + Controls Diagrams (`src/nv2a_glyphs.{h,mm}`, `src/nv2a_metal.mm`)**:
   - Matches Riddick's exact `GUI.xtc` mip-0 FNV-1a hashes (`GUI_Button_A/B/X/Y_32`: `0x84e36b39eca09b5f`, `0x019d7efa3e89e12b`, `0x50b8192c76a58c9b`, `0x86531afa3f9db02c`; `GUI_Controller01`: `0x175b20c98aa894ff`) and swaps them live at texture-bind time with mipmapped HD CoreGraphics/CoreText textures (`128×128` button domes/keycaps + `1024×512` DualShock and Keyboard+Mouse diagrams aligned to all 15 `CubeWnd.xcr` boxes).
-- **Native-4K CoreGraphics OSD + Live Hotkeys (`src/nv2a_glyphs.mm`, `src/metal_present.mm`, `src/main.c`, `xboxrecomp/src/video/{video_player.h,fb_present_sdl.c}`)**:
-  - Premultiplied-alpha CoreGraphics OSD & 2.6 s fading Toast Banner composited at native 4K/Retina resolution inside the final `CAMetalLayer` pass after CAS (re-rendered only on state/text change).
+- **Native-4K CoreGraphics OSD, Persistent Settings & Live Hotkeys (`src/nv2a_glyphs.mm`, `src/nv2a_render_config.{h,c}`, `src/metal_present.mm`, `src/main.c`, `xboxrecomp/src/video/{video_player.h,fb_present_sdl.c}`)**:
+  - Premultiplied-alpha CoreGraphics OSD & 2.6 s fading Toast Banner composited at native 4K/Retina resolution inside the final `CAMetalLayer` pass after CAS (re-rendered only on state/text change; SDR and HDR-linearized PSOs precompiled).
+  - `nv2a_render_config_save()` persists live hotkey changes atomically to `settings.ini` while preserving `window_mode`, `window_w`, `window_h`, and any user-defined keys.
   - `macos_bundle_bootstrap()` in `src/main.c` only redirects stdout/stderr to `~/Library/Application Support/ButcherBayRecomp/logs/ButcherBay-latest.log` when launched from Finder/LaunchServices (preserving CLI `> log` redirects).
-- **Audio Anti-Pop Recovery & Self-Contained `.app` Bundle (`xboxrecomp/src/apu/apu_sdl2.c`, `tools/mac/make-mac-app.sh`)**:
-  - `apu_sdl2.c` applies a 64-sample (`1.33 ms`) linear fade-in ramp after CoreAudio underruns or drain pauses.
+- **Audio Cushion, Anti-Pop Recovery & Self-Contained `.app` Bundle (`xboxrecomp/src/apu/apu_sdl2.c`, `src/main.c`, `tools/mac/make-mac-app.sh`)**:
+  - macOS defaults to `6 × 1024` CoreAudio buffers (`128 ms` max / `64 ms` low mark), pre-primes 2 buffers of silence on `xa2_init()`, and applies a 64-sample (`1.33 ms`) linear fade-in ramp after any underrun or pause drain.
   - `tools/mac/make-mac-app.sh` embeds `libcrypto.4.dylib`, `libepoxy.0.dylib`, `libSDL2-2.0.0.dylib`, and `libSDL3.0.dylib` (+ `libSDL3.dylib`) into `Contents/Frameworks/` with `@executable_path/../Frameworks/` & `@loader_path/` install names and deep ad-hoc code signing (verified 0 `/opt/homebrew` refs; removed obsolete `tools/mac/launch`).
 
-### Verification Evidence (2026-11-25)
+### Verification Evidence (2026-11-26)
 
-- **C Regression Tests**: 7/7 passed (`fb_window_shutdown` 1/1, `input_keyboard_sdl` 1/1, `nv2a_ffp_backend` 3/3, `apu_phys` 1/1, `nv2a_pb_walk` 1/1).
+- **C Regression Tests (9/9 passed across 7 suites)**: `fb_window_shutdown` 1/1, `input_keyboard_sdl` 1/1, `input_sdl_hotplug` 1/1 (updated for main-thread snapshot + PS4 family/toast + radial deadzone/rounding), `input_mkb_tuning` 1/1 (MKB bindings, mouse capture, invert-Y, focus release, auto-glyph), `nv2a_ffp_backend` 3/3, `apu_phys` 1/1, `nv2a_pb_walk` 1/1.
 - **Self-Contained `.app` Bundle**: `otool -L` confirms 0 non-system `/opt/homebrew` references; `codesign --verify --deep --strict` valid; `--probe-gpu` and `--dump-glyphs` pass cleanly; all 10 PlayStation and Computer glyph PNGs visually verified.
-- **Live 4K Metal Benchmark (`pipeline/tracks234-glyphs-bench.log`)**: `Game mode is on`, sustained **`presented 60.00 fps, guest 60.00 fps, fresh 60.00 fps`** (`59.94–60.00 fps`), `publish->commit avg=0.07 ms (max 0.11 ms)`, `nextDrawable avg=0.01 ms (max 0.02 ms)`, `skipped_stale=0`, `0` shader/PSO/Metal errors.
+- **Live 13-Minute Playtest (`ButcherBay-latest.log`)**: `46,200` VBlanks, `4,148,763` GPU draws, `0` declined, `0` late acks, locked `16.7–16.7 ms` (60.00 FPS), seamless 4K fullscreen ↔ Retina windowed switching and MKB capture.
+- **Live 75 s Verification (`pipeline/polish-1-3-verify.log`, `RECOMP_HDR_DISPLAY=1`)**: `6 × 1024` CoreAudio (`128.0 ms` max), locked **`59.88–60.00 fps`**, `publish->commit avg=0.06 ms (max 0.09 ms)`, `nextDrawable avg=0.01 ms (max 0.02 ms)`, `skipped_stale=0`, `0` shader/PSO/Metal errors.
 
-### Optional Future Follow-Ups
+### Remaining Optional Follow-Up
 
-- **Instant glyph switch on Bluetooth pair**: Bump `g_last_pad_activity_ms` on `connected[0]` `0 → 1` transitions in `xboxrecomp/src/input/xinput_device.c` so turning on a controller mid-session switches from PC glyphs even before the first button press.
-- **Persist live hotkey toggles**: Optionally write `F5`–`F12` graphics/glyph toggles back to `settings.ini`.
-- **Full campaign soak test**: Playtest later Butcher Bay zones (Single Max, Tower 17, Mining Core, Heavy Guard mech) to catch any late-game VSH/combiner edge cases or dynamic light heuristics.
-- **Toolkit test cleanup**: Update pre-existing `xboxrecomp/tests/input_sdl_hotplug` to match the main-thread `xbox_InputMainThreadPoll()` architecture introduced earlier.
+- **Full campaign playthrough**: Play through deeper Butcher Bay chapters (Single Max, Courtyard riot, Pit/Dwellers, Tower 17, Mining Core, Heavy Guard mech) to verify zero late-game VSH/combiner, shadow-volume, cutscene, or checkpoint edge cases.
 
 ---
 

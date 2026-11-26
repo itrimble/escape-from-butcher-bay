@@ -70,6 +70,8 @@ static void load_from_ini(Nv2aRenderConfig *c)
             c->target_4k_present = atoi(val) != 0;
         } else if (strcmp(key, "metalDrawableCount") == 0 || strcmp(key, "metal_drawable_count") == 0) {
             c->metal_drawable_count = atoi(val);
+        } else if (strcmp(key, "enableHDRDisplay") == 0 || strcmp(key, "enable_hdr_display") == 0) {
+            c->enable_hdr_display = atoi(val) != 0;
         } else if (strcmp(key, "glyphStyle") == 0 || strcmp(key, "glyph_style") == 0) {
             if (strcmp(val, "auto") == 0 || strcmp(val, "-1") == 0) c->glyph_style = -1;
             else if (strcmp(val, "ps") == 0 || strcmp(val, "playstation") == 0 || strcmp(val, "1") == 0) c->glyph_style = 1;
@@ -173,6 +175,7 @@ Nv2aRenderConfig *nv2a_render_config_mut(void)
     s_cfg.direct_metal_present = env_bool("RECOMP_METAL_PRESENT", s_cfg.direct_metal_present);
     s_cfg.target_4k_present = env_bool("RECOMP_TARGET_4K", s_cfg.target_4k_present);
     s_cfg.metal_drawable_count = env_int("RECOMP_METAL_DRAWABLES", s_cfg.metal_drawable_count, 2, 3);
+    s_cfg.enable_hdr_display = env_bool("RECOMP_HDR_DISPLAY", s_cfg.enable_hdr_display);
     {
         const char *g = getenv("RECOMP_GLYPHS");
         if (g && *g) {
@@ -194,6 +197,101 @@ Nv2aRenderConfig *nv2a_render_config_mut(void)
 const Nv2aRenderConfig *nv2a_render_config_get(void)
 {
     return nv2a_render_config_mut();
+}
+
+static int is_persisted_render_key(const char *key)
+{
+    static const char *const kKeys[] = {
+        "widescreen",
+        "enableMetalFXSpatial", "enable_metalfx_spatial",
+        "enableCAS", "enable_cas",
+        "casSharpness", "cas_sharpness",
+        "enableProceduralDetail", "enable_procedural_detail",
+        "enableHybridRTShadows", "enable_hybrid_rt_shadows",
+        "enableHDRDisplay", "enable_hdr_display",
+        "glyphStyle", "glyph_style",
+        "stickDeadzone", "stick_deadzone",
+        "stickCurve", "stick_curve",
+        "stickSensitivity", "stick_sensitivity",
+        "mkbSensitivity", "mkb_sensitivity",
+        "mkbInvertY", "mkb_invert_y",
+        NULL
+    };
+    for (int i = 0; kKeys[i]; i++) {
+        if (strcmp(key, kKeys[i]) == 0)
+            return 1;
+    }
+    return 0;
+}
+
+void nv2a_render_config_save(const Nv2aRenderConfig *cfg)
+{
+    if (!cfg)
+        return;
+
+    /* Preserve window_mode / window_w / window_h and any unrelated user keys. */
+    char preserved[8192];
+    size_t plen = 0;
+    FILE *in = fopen("settings.ini", "r");
+    if (in) {
+        char line[256];
+        while (fgets(line, sizeof line, in)) {
+            char key[64];
+            if (sscanf(line, " %63[A-Za-z0-9_] =", key) == 1 && is_persisted_render_key(key))
+                continue;
+            size_t len = strlen(line);
+            if (plen + len < sizeof preserved - 1) {
+                memcpy(preserved + plen, line, len);
+                plen += len;
+            }
+        }
+        fclose(in);
+    }
+    preserved[plen] = '\0';
+
+    const char *glyph_str = (cfg->glyph_style < 0) ? "auto" :
+                            (cfg->glyph_style == 1) ? "ps" :
+                            (cfg->glyph_style == 2) ? "pc" : "xbox";
+
+    FILE *out = fopen("settings.ini.tmp", "w");
+    if (!out)
+        return;
+    if (plen) {
+        fwrite(preserved, 1, plen, out);
+        if (preserved[plen - 1] != '\n')
+            fputc('\n', out);
+    }
+    fprintf(out,
+            "widescreen = %d\n"
+            "enableMetalFXSpatial = %d\n"
+            "enableCAS = %d\n"
+            "casSharpness = %.2f\n"
+            "enableProceduralDetail = %d\n"
+            "enableHybridRTShadows = %d\n"
+            "enableHDRDisplay = %d\n"
+            "glyphStyle = %s\n"
+            "stickDeadzone = %.2f\n"
+            "stickCurve = %.2f\n"
+            "stickSensitivity = %.2f\n"
+            "mkbSensitivity = %.2f\n"
+            "mkbInvertY = %d\n",
+            cfg->widescreen ? 1 : 0,
+            cfg->enable_metalfx_spatial ? 1 : 0,
+            cfg->enable_cas ? 1 : 0,
+            cfg->cas_sharpness,
+            cfg->enable_procedural_detail ? 1 : 0,
+            cfg->enable_hybrid_rt_shadows ? 1 : 0,
+            cfg->enable_hdr_display ? 1 : 0,
+            glyph_str,
+            cfg->stick_deadzone,
+            cfg->stick_curve,
+            cfg->stick_sensitivity,
+            cfg->mkb_sensitivity,
+            cfg->mkb_invert_y ? 1 : 0);
+    if (fclose(out) == 0)
+        rename("settings.ini.tmp", "settings.ini");
+    else
+        remove("settings.ini.tmp");
 }
 
 void nv2a_render_config_log(const Nv2aRenderConfig *cfg)

@@ -14,14 +14,22 @@ struct SDL_Joystick {
 struct SDL_GameController {
     struct SDL_Joystick joystick;
     int attached;
+    SDL_GameControllerType type;
+    uint16_t vendor;
+    const char *name;
 };
 
-static struct SDL_GameController s_controller;
+static struct SDL_GameController s_controller = {
+    .type = SDL_CONTROLLER_TYPE_PS4,
+    .vendor = 0x054Cu,
+    .name = "DUALSHOCK 4 Wireless Controller",
+};
 static int s_device_count;
 static SDL_JoystickID s_device_instance;
 static int s_open_count;
 static int s_close_count;
 static int s_update_count;
+static Sint16 s_axis_lx, s_axis_ly;
 static pthread_mutex_t s_joystick_lock = PTHREAD_MUTEX_INITIALIZER;
 static _Atomic int s_lock_balance;
 static int s_fail;
@@ -38,6 +46,11 @@ int xbox_InputKeyboardPoll(XBOX_INPUT_STATE *state)
     (void)state;
     return 0;
 }
+
+int mkb_enabled(void) { return 0; }
+int mkb_merge(DWORD port, XBOX_INPUT_STATE *state) { (void)port; (void)state; return 0; }
+int mkb_is_captured(void) { return 0; }
+uint64_t mkb_last_activity_ms(void) { return 0; }
 
 int SDL_SetHint(const char *name, const char *value)
 {
@@ -107,6 +120,21 @@ SDL_JoystickID SDL_JoystickInstanceID(SDL_Joystick *joystick)
     return joystick ? joystick->instance_id : -1;
 }
 
+SDL_GameControllerType SDL_GameControllerGetType(SDL_GameController *controller)
+{
+    return controller ? controller->type : SDL_CONTROLLER_TYPE_UNKNOWN;
+}
+
+uint16_t SDL_GameControllerGetVendor(SDL_GameController *controller)
+{
+    return controller ? controller->vendor : 0;
+}
+
+const char *SDL_GameControllerName(SDL_GameController *controller)
+{
+    return controller ? controller->name : NULL;
+}
+
 void SDL_GameControllerUpdate(void)
 {
     s_update_count++;
@@ -121,7 +149,8 @@ Uint8 SDL_GameControllerGetButton(SDL_GameController *controller, int button)
 Sint16 SDL_GameControllerGetAxis(SDL_GameController *controller, int axis)
 {
     (void)controller;
-    (void)axis;
+    if (axis == SDL_CONTROLLER_AXIS_LEFTX) return s_axis_lx;
+    if (axis == SDL_CONTROLLER_AXIS_LEFTY) return s_axis_ly;
     return 0;
 }
 
@@ -184,7 +213,8 @@ static void *hotplug_controller(void *unused)
             s_device_count = 0;
         }
         SDL_UnlockJoysticks();
-        xbox_InputSetMainPump(i & 1);
+        xbox_InputNotifyDeviceChange();
+        xbox_InputMainThreadPoll();
     }
     return NULL;
 }
@@ -193,6 +223,7 @@ int main(void)
 {
     XBOX_INPUT_STATE state;
     pthread_t poll_thread, hotplug_thread;
+    char toast[160];
 
     xbox_InputInit();
     memset(&state, 0, sizeof state);
@@ -201,11 +232,14 @@ int main(void)
 
     s_device_count = 1;
     s_device_instance = 10;
+    s_axis_lx = 900;   /* ~2.7% resting drift: must be zeroed by 8% radial deadzone */
+    s_axis_ly = -1400; /* ~4.3% resting drift */
     memset(&state, 0, sizeof state);
     CHECK(xbox_InputGetState(0, &state) == ERROR_SUCCESS);
     CHECK(s_open_count == 1);
     CHECK(s_update_count == 2);
     CHECK(state.Gamepad.bAnalogButtons[XBOX_BUTTON_A] == 255);
+    CHECK(state.Gamepad.sThumbLX == 0 && state.Gamepad.sThumbLY == 0);
     CHECK(xbox_InputIsConnected(0));
 
     s_controller.attached = 0;
@@ -216,24 +250,42 @@ int main(void)
 
     s_device_count = 1;
     s_device_instance = 11;
+    s_axis_lx = 32767;
+    s_axis_ly = 0;
     CHECK(xbox_InputGetState(0, &state) == ERROR_SUCCESS);
     CHECK(s_open_count == 2);
+    CHECK(state.Gamepad.sThumbLX == 32767);
 
+    /* Main-thread snapshot mode: xbox_InputMainThreadPoll owns SDL joystick
+     * refresh & sampling, while background threads read the lock-safe snapshot. */
     xbox_InputSetMainPump(1);
     int updates_before = s_update_count;
     s_controller.attached = 0;
     s_device_count = 0;
+    xbox_InputNotifyDeviceChange();
+    xbox_InputMainThreadPoll();
     CHECK(xbox_InputGetState(0, &state) == ERROR_DEVICE_NOT_CONNECTED);
     CHECK(s_update_count == updates_before);
     CHECK(s_close_count == 2);
 
+    /* Hotplug PS4 controller in main-pump mode: verify PS family + connect toast. */
     s_device_count = 1;
     s_device_instance = 12;
+    s_controller.type = SDL_CONTROLLER_TYPE_PS4;
+    s_controller.vendor = 0x054Cu;
+    s_controller.name = "DUALSHOCK 4 Wireless Controller";
+    xbox_InputNotifyDeviceChange();
+    xbox_InputMainThreadPoll();
     CHECK(xbox_InputGetState(0, &state) == ERROR_SUCCESS);
     CHECK(s_open_count == 3);
     CHECK(s_update_count == updates_before);
     CHECK(xbox_InputAnyOpen());
+    CHECK(xbox_InputControllerFamily(0) == XBOX_GLYPH_PS);
+    CHECK(xbox_InputActiveGlyphStyle() == XBOX_GLYPH_PS);
+    CHECK(xbox_InputConsumeToast(toast, sizeof toast) == 1);
+    CHECK(strstr(toast, "PlayStation") != NULL);
 
+    /* Concurrent reader thread + main-thread hotplug poll stress test. */
     CHECK(pthread_create(&poll_thread, NULL, poll_controller, NULL) == 0);
     CHECK(pthread_create(&hotplug_thread, NULL, hotplug_controller, NULL) == 0);
     CHECK(pthread_join(poll_thread, NULL) == 0);
@@ -243,7 +295,8 @@ int main(void)
     s_device_count = 1;
     s_device_instance++;
     SDL_UnlockJoysticks();
-    xbox_InputSetMainPump(1);
+    xbox_InputNotifyDeviceChange();
+    xbox_InputMainThreadPoll();
     CHECK(xbox_InputGetState(0, &state) == ERROR_SUCCESS);
     CHECK(atomic_load_explicit(&s_lock_balance, memory_order_relaxed) == 0);
 

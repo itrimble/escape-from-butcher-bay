@@ -251,20 +251,50 @@ static int efbb_hotkey_handler(int sdl_keycode, int shift_held, int cmd_held)
 
     switch (sdl_keycode) {
     case SDLK_F5:
-        cfg->enable_hybrid_rt_shadows = !cfg->enable_hybrid_rt_shadows;
-        snprintf(msg, sizeof msg, "Hybrid RT Shadows: %s",
-                 cfg->enable_hybrid_rt_shadows ? "ON" : "OFF");
+        if (shift_held) {
+            cfg->enable_hdr_display = !cfg->enable_hdr_display;
+            int active = metal_present_set_hdr_display(cfg->enable_hdr_display);
+            if (cfg->enable_hdr_display && !active) {
+                cfg->enable_hdr_display = 0;
+                snprintf(msg, sizeof msg, "XDR HDR Output: Display SDR Only");
+            } else {
+                snprintf(msg, sizeof msg, "XDR HDR Output: %s", active ? "ON (EDR)" : "OFF (SDR)");
+            }
+        } else {
+            cfg->enable_hybrid_rt_shadows = !cfg->enable_hybrid_rt_shadows;
+            snprintf(msg, sizeof msg, "Hybrid RT Shadows: %s",
+                     cfg->enable_hybrid_rt_shadows ? "ON" : "OFF");
+        }
+        nv2a_render_config_save(cfg);
         metal_present_show_toast(msg);
         fprintf(stderr, "  [HOTKEY] %s\n", msg);
         return 1;
     case SDLK_F6:
         cfg->enable_metalfx_spatial = !cfg->enable_metalfx_spatial;
+        nv2a_render_config_save(cfg);
         snprintf(msg, sizeof msg, "MetalFX 4K Spatial Upscaling: %s",
                  cfg->enable_metalfx_spatial ? "ON" : "OFF");
         metal_present_show_toast(msg);
         fprintf(stderr, "  [HOTKEY] %s\n", msg);
         return 1;
     case SDLK_F7:
+        if (shift_held) {
+            if (nv2a_glyphs_resolved_style() == XBOX_GLYPH_PC) {
+                cfg->mkb_sensitivity -= 0.10f;
+                if (cfg->mkb_sensitivity < 0.20f) cfg->mkb_sensitivity = 0.20f;
+                mkb_set_config(cfg->mkb_sensitivity, cfg->mkb_invert_y);
+                snprintf(msg, sizeof msg, "Mouse Aim Sensitivity: %.2fx", cfg->mkb_sensitivity);
+            } else {
+                cfg->stick_sensitivity -= 0.10f;
+                if (cfg->stick_sensitivity < 0.25f) cfg->stick_sensitivity = 0.25f;
+                xbox_InputSetStickTuning(cfg->stick_deadzone, cfg->stick_curve, cfg->stick_sensitivity);
+                snprintf(msg, sizeof msg, "Controller Stick Sensitivity: %.2fx", cfg->stick_sensitivity);
+            }
+            nv2a_render_config_save(cfg);
+            metal_present_show_toast(msg);
+            fprintf(stderr, "  [HOTKEY] %s\n", msg);
+            return 1;
+        }
         if (!cfg->enable_cas) {
             cfg->enable_cas = 1;
             cfg->cas_sharpness = 0.35f;
@@ -275,6 +305,7 @@ static int efbb_hotkey_handler(int sdl_keycode, int shift_held, int cmd_held)
         } else {
             cfg->enable_cas = 0;
         }
+        nv2a_render_config_save(cfg);
         if (cfg->enable_cas)
             snprintf(msg, sizeof msg, "CAS Sharpening: ON (%.2f)", cfg->cas_sharpness);
         else
@@ -283,7 +314,25 @@ static int efbb_hotkey_handler(int sdl_keycode, int shift_held, int cmd_held)
         fprintf(stderr, "  [HOTKEY] %s\n", msg);
         return 1;
     case SDLK_F8:
+        if (shift_held) {
+            if (nv2a_glyphs_resolved_style() == XBOX_GLYPH_PC) {
+                cfg->mkb_sensitivity += 0.10f;
+                if (cfg->mkb_sensitivity > 3.00f) cfg->mkb_sensitivity = 3.00f;
+                mkb_set_config(cfg->mkb_sensitivity, cfg->mkb_invert_y);
+                snprintf(msg, sizeof msg, "Mouse Aim Sensitivity: %.2fx", cfg->mkb_sensitivity);
+            } else {
+                cfg->stick_sensitivity += 0.10f;
+                if (cfg->stick_sensitivity > 2.50f) cfg->stick_sensitivity = 2.50f;
+                xbox_InputSetStickTuning(cfg->stick_deadzone, cfg->stick_curve, cfg->stick_sensitivity);
+                snprintf(msg, sizeof msg, "Controller Stick Sensitivity: %.2fx", cfg->stick_sensitivity);
+            }
+            nv2a_render_config_save(cfg);
+            metal_present_show_toast(msg);
+            fprintf(stderr, "  [HOTKEY] %s\n", msg);
+            return 1;
+        }
         cfg->enable_procedural_detail = !cfg->enable_procedural_detail;
+        nv2a_render_config_save(cfg);
         snprintf(msg, sizeof msg, "Procedural Micro-Detail: %s",
                  cfg->enable_procedural_detail ? "ON" : "OFF");
         metal_present_show_toast(msg);
@@ -319,6 +368,7 @@ static int efbb_hotkey_handler(int sdl_keycode, int shift_held, int cmd_held)
                 snprintf(msg, sizeof msg, "Button Glyphs: %s",
                          nv2a_glyphs_style_name(cfg->glyph_style));
         }
+        nv2a_render_config_save(cfg);
         metal_present_show_toast(msg);
         fprintf(stderr, "  [HOTKEY] %s\n", msg);
         return 1;
@@ -417,6 +467,7 @@ int main(int argc, char **argv)
             setenv("MTL_HUD_ENABLED", "1", 0);
     }
     setenv("RECOMP_AUDIO_BUF_SAMPLES", "1024", 0);
+    setenv("RECOMP_AUDIO_BUF_COUNT", "6", 0);
     setenv("RECOMP_NV2A_DEFER_COLOR", "1", 0);
     setenv("RECOMP_NV2A_DEFER_VISIBILITY", "1", 0);
     setenv("RECOMP_NV2A_FIXED_DEPTH", "1", 0);

@@ -1146,8 +1146,8 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
         /* 2. F10 Live Settings & Controls Overlay Panel (Top-Left) */
         if (show_panel) {
             const Nv2aRenderConfig *cfg = nv2a_render_config_get();
-            CGFloat panel_w = 456.0 * sc;
-            CGFloat panel_h = 442.0 * sc;
+            CGFloat panel_w = 472.0 * sc;
+            CGFloat panel_h = 466.0 * sc;
             CGRect box = CGRectMake(26.0 * sc, 26.0 * sc, panel_w, panel_h);
 
             add_rounded_rect(ctx, box, 12.0 * sc);
@@ -1171,7 +1171,7 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
                          hdr.size.width - 28.0 * sc, hdr.size.height,
                          13.5 * sc, 1, 0, 0.74, 0.90, 1.00, 1.0);
 
-            char lines[16][128];
+            char lines[17][128];
             int n = 0;
             const char *gmode = (cfg->glyph_style < 0) ? "Auto" : nv2a_glyphs_style_name(cfg->glyph_style);
             snprintf(lines[n++], sizeof lines[0], "Frame Rate: %.1f FPS  |  Aspect: %s  |  4x MSAA + 16x AF",
@@ -1179,17 +1179,18 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
             snprintf(lines[n++], sizeof lines[0], "Input: %s  |  Glyphs: %s (%s)",
                      controller_name ? controller_name : "Unknown",
                      nv2a_glyphs_style_name(active_glyph_style), gmode);
-            snprintf(lines[n++], sizeof lines[0], "Stick DZ: %.0f%%  Curve: %.2f  |  Mouse Capture: %s",
-                     cfg->stick_deadzone * 100.0f, cfg->stick_curve,
-                     mkb_captured ? "LOCKED (F9)" : "Free (Click / F9)");
+            snprintf(lines[n++], sizeof lines[0], "Stick: DZ %.0f%% Sens %.2fx  |  Mouse: %.2fx (%s)",
+                     cfg->stick_deadzone * 100.0f, cfg->stick_sensitivity, cfg->mkb_sensitivity,
+                     mkb_captured ? "LOCKED" : "Free");
             snprintf(lines[n++], sizeof lines[0], "---------------------------------------------------------------");
-            snprintf(lines[n++], sizeof lines[0], "[F5]  Hybrid RT Shadows:  %s (%.0f%%)",
-                     cfg->enable_hybrid_rt_shadows ? "ON " : "OFF", cfg->rt_shadow_strength * 100.0f);
+            snprintf(lines[n++], sizeof lines[0], "[F5]  Hybrid RT Shadows:  %s  |  [Shift+F5] XDR HDR: %s",
+                     cfg->enable_hybrid_rt_shadows ? "ON " : "OFF",
+                     cfg->enable_hdr_display ? "ON " : "OFF");
             snprintf(lines[n++], sizeof lines[0], "[F6]  MetalFX 4K Spatial: %s",
                      cfg->enable_metalfx_spatial ? "ON " : "OFF");
-            snprintf(lines[n++], sizeof lines[0], "[F7]  CAS Sharpening:     %s (%.2f)",
+            snprintf(lines[n++], sizeof lines[0], "[F7]  CAS Sharpening:     %s (%.2f)  |  [Shift+F7/F8] Sens -/+",
                      cfg->enable_cas ? "ON " : "OFF", cfg->cas_sharpness);
-            snprintf(lines[n++], sizeof lines[0], "[F8]  Procedural Detail:  %s",
+            snprintf(lines[n++], sizeof lines[0], "[F8]  Procedural Detail:  %s  (all toggles saved to settings.ini)",
                      cfg->enable_procedural_detail ? "ON " : "OFF");
             snprintf(lines[n++], sizeof lines[0], "[F9]  Mouse+KB FPS Lock   |  [F10] Toggle This Overlay");
             snprintf(lines[n++], sizeof lines[0], "[F11 / Cmd+F] Fullscreen  |  [F12] Glyphs  [Shift+F12] Aspect");
@@ -1199,6 +1200,7 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
             snprintf(lines[n++], sizeof lines[0], "PC MKB:   [WASD] Move  [Mouse] Look  [LMB/RMB] Fire/Block");
             snprintf(lines[n++], sizeof lines[0], "          [Space] Jump  [E] Use  [R] Reload  [Q/Whl] Wpn  [F] Light");
             snprintf(lines[n++], sizeof lines[0], "          [C/Ctrl] Crouch  [V/Shf] Eyeshine  [Z/MMB] Zoom  [Tab] Obj");
+            snprintf(lines[n++], sizeof lines[0], "Tip: Turning on a PS4/Xbox pad auto-switches glyphs immediately.");
 
             CGFloat row_y = box.origin.y + 48.0 * sc;
             CGFloat row_h = 23.6 * sc;

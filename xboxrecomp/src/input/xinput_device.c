@@ -13,6 +13,7 @@
 #include "xinput_xbox.h"
 #include "keyboard.h"
 #include "mkb_input.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -196,6 +197,8 @@ static int g_snap_any_open;
 static int g_pad_family[XBOX_MAX_CONTROLLERS];
 static char g_pad_name[XBOX_MAX_CONTROLLERS][64];
 static uint64_t g_last_pad_activity_ms;
+static char g_input_toast[160];
+static volatile int g_input_toast_ready;
 static XBOX_VIBRATION g_rumble_pending[XBOX_MAX_CONTROLLERS];
 static XBOX_VIBRATION g_rumble_last[XBOX_MAX_CONTROLLERS];
 static uint64_t g_rumble_last_ms[XBOX_MAX_CONTROLLERS];
@@ -280,8 +283,8 @@ static void apply_radial_stick(SHORT in_x, SHORT in_y, SHORT *out_x, SHORT *out_
     norm *= (double)g_stick_sens;
     if (norm > 1.0)
         norm = 1.0;
-    long ox = (long)((nx / r) * norm * 32767.0);
-    long oy = (long)((ny / r) * norm * 32767.0);
+    long ox = (long)llround((nx / r) * norm * 32767.0);
+    long oy = (long)llround((ny / r) * norm * 32767.0);
     *out_x = (SHORT)(ox > 32767 ? 32767 : ox < -32768 ? -32768 : ox);
     *out_y = (SHORT)(oy > 32767 ? 32767 : oy < -32768 ? -32768 : oy);
 }
@@ -343,6 +346,22 @@ static int pad_state_has_activity(const XBOX_INPUT_STATE *st)
 uint64_t xbox_InputLastPadActivityMs(void)
 {
     return __atomic_load_n(&g_last_pad_activity_ms, __ATOMIC_ACQUIRE);
+}
+
+int xbox_InputConsumeToast(char *buf, size_t cap)
+{
+    if (!buf || cap == 0 || !__atomic_load_n(&g_input_toast_ready, __ATOMIC_ACQUIRE))
+        return 0;
+    int got = 0;
+    pthread_mutex_lock(&g_pad_lock);
+    if (__atomic_load_n(&g_input_toast_ready, __ATOMIC_RELAXED) && g_input_toast[0]) {
+        snprintf(buf, cap, "%s", g_input_toast);
+        g_input_toast[0] = '\0';
+        __atomic_store_n(&g_input_toast_ready, 0, __ATOMIC_RELEASE);
+        got = 1;
+    }
+    pthread_mutex_unlock(&g_pad_lock);
+    return got;
 }
 
 int xbox_InputControllerFamily(DWORD dwPort)
@@ -568,9 +587,23 @@ void xbox_InputMainThreadPoll(void)
     pthread_mutex_lock(&g_pad_lock);
     for (int slot = 0; slot < XBOX_MAX_CONTROLLERS; slot++) {
         if (connected[slot] && !g_snap_connected[slot]) {
+            const char *fam_str = (families[slot] == XBOX_GLYPH_PS) ? "PlayStation" : "Xbox";
             fprintf(stderr, "  [INPUT] port %d connected: '%s' (glyphs: %s)\n",
-                    slot, names[slot],
-                    families[slot] == XBOX_GLYPH_PS ? "PlayStation" : "Xbox");
+                    slot, names[slot], fam_str);
+            if (slot == 0) {
+                /* Immediately switch active glyphs to PlayStation/Xbox upon Bluetooth/USB
+                 * pair even before the user presses a button, and queue a crisp OSD toast. */
+                __atomic_store_n(&g_last_pad_activity_ms, pad_now_ms() + 1ull, __ATOMIC_RELEASE);
+                snprintf(g_input_toast, sizeof g_input_toast,
+                         "Controller Connected: %s (%s Glyphs)", names[slot], fam_str);
+                __atomic_store_n(&g_input_toast_ready, 1, __ATOMIC_RELEASE);
+            }
+        } else if (!connected[slot] && g_snap_connected[slot] && slot == 0) {
+            fprintf(stderr, "  [INPUT] port 0 disconnected\n");
+            snprintf(g_input_toast, sizeof g_input_toast,
+                     "Controller Disconnected (%s)",
+                     mkb_enabled() ? "Computer Controls Active" : "No Controller");
+            __atomic_store_n(&g_input_toast_ready, 1, __ATOMIC_RELEASE);
         }
         g_snap_connected[slot] = connected[slot];
         g_snap_state[slot] = states[slot];

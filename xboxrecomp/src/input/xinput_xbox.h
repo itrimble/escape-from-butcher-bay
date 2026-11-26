@@ -129,6 +129,7 @@ int         xbox_InputControllerFamily(DWORD dwPort);
 int         xbox_InputActiveGlyphStyle(void);
 const char *xbox_InputControllerName(DWORD dwPort);
 uint64_t    xbox_InputLastPadActivityMs(void);
+int         xbox_InputConsumeToast(char *buf, size_t cap);
 #endif
 
 #ifdef __cplusplus

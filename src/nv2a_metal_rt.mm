@@ -901,11 +901,12 @@ id<MTLTexture> nv2a_metal_rt_encode_shadows(id<MTLCommandBuffer> cmd,
         if ((s_rt_frames == 1 || (s_rt_frames % 300) == 0) && getenv("RECOMP_NV2A_DIAG")) {
             fprintf(stderr,
                     "[NV2A METAL RT] frame=%llu insts=%u unique_blas=%lu mask=%ux%u "
-                    "blas_hits=%llu blas_builds=%llu light_view=(%.2f,%.2f,%.2f)\n",
+                    "blas_hits=%llu blas_builds=%llu lights=%u/%u light_view=(%.2f,%.2f,%.2f)\n",
                     (unsigned long long)s_rt_frames, valid_insts,
                     (unsigned long)inst_blas_list.count, mw, mh,
                     (unsigned long long)s_rt_blas_hits,
                     (unsigned long long)s_rt_blas_builds,
+                    picked, s_frame_light_count,
                     light_view.x, light_view.y, light_view.z);
         }
 

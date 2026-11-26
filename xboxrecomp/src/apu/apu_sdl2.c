@@ -130,6 +130,17 @@ int xa2_init(void)
     g_dry = 0;
     g_ramp_needed = 1;
     g_initialized = 1;
+    /* Pre-prime 2 device buffers of silence before unpausing CoreAudio so the
+     * initial callback never starves while the guest audio thread boots. */
+    {
+        size_t prime_bytes = (size_t)g_buf_samples * 2u * SDLA_CHANNELS * sizeof(int16_t);
+        void *zeros = calloc(1, prime_bytes);
+        if (zeros) {
+            if (SDL_QueueAudio(g_dev, zeros, (Uint32)prime_bytes) == 0)
+                g_samples_queued += (uint64_t)g_buf_samples * 2u;
+            free(zeros);
+        }
+    }
     SDL_PauseAudioDevice(g_dev, 0);
 
     driver = SDL_GetCurrentAudioDriver();

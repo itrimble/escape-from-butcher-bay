@@ -45,6 +45,11 @@ int  metal_present_tick(int force_redraw);
 void metal_present_show_toast(const char *msg);
 void metal_present_notify_osd_dirty(void);
 
+/* Toggle macOS XDR / EDR RGBA16Float Extended Linear sRGB output on the live
+ * CAMetalLayer (must be called on the main thread). Returns 1 if HDR active. */
+int  metal_present_set_hdr_display(int enabled);
+int  metal_present_hdr_display_active(void);
+
 #ifdef __cplusplus
 }
 #endif

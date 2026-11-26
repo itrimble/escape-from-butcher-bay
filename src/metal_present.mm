@@ -31,6 +31,7 @@
 
 extern "C" int mkb_is_captured(void);
 extern "C" const char *xbox_InputControllerName(uint32_t dwPort);
+extern "C" int xbox_InputConsumeToast(char *buf, size_t cap);
 
 static NSString *const kPresentShaderSource = @R"(
 #include <metal_stdlib>
@@ -55,7 +56,16 @@ struct CasParams {
     float  sharpness;
     float  inv_gamma;
     int    enable_cas;
-    int    pad;
+    int    enable_hdr_out;
+    float  edr_headroom;
+    float  pad;
+};
+
+struct OsdParams {
+    int   is_hdr_out;
+    float pad0;
+    float pad1;
+    float pad2;
 };
 
 struct UiRectsBuf {
@@ -156,14 +166,33 @@ fragment float4 cas_present_fs(PresentVertexOut in [[stage_in]],
     if (fabs(u.inv_gamma - 1.0f) > 0.001f) {
         col = pow(max(col, float3(0.0f)), float3(u.inv_gamma));
     }
+    if (u.enable_hdr_out != 0) {
+        /* Extended Linear sRGB output for macOS XDR / EDR displays: preserve
+         * reference SDR midtones/shadows and smoothly boost bright 3D lights,
+         * muzzle flashes, and Eyeshine above 0.72 luminance (skipping 2D UI). */
+        float3 lin = pow(max(col, float3(0.0f)), float3(2.2f));
+        if (!uv_in_ui_rect(uv, ui) && u.edr_headroom > 1.05f) {
+            float lum = dot(col, float3(0.2126f, 0.7152f, 0.0722f));
+            float hi = smoothstep(0.72f, 1.0f, lum);
+            float boost = mix(1.0f, min(u.edr_headroom, 1.85f), hi * hi);
+            lin *= boost;
+        }
+        return float4(lin, 1.0f);
+    }
     return float4(col, 1.0f);
 }
 
 /* Native-4K premultiplied-alpha CoreGraphics OSD & Toast composite pass. */
 fragment float4 osd_fs(PresentVertexOut in [[stage_in]],
+                       constant OsdParams &u [[buffer(0)]],
                        texture2d<float> osd_tex [[texture(0)]],
                        sampler lin_samp [[sampler(0)]]) {
-    return osd_tex.sample(lin_samp, in.uv);
+    float4 c = osd_tex.sample(lin_samp, in.uv);
+    if (u.is_hdr_out != 0 && c.a > 1e-4f) {
+        float3 straight = clamp(c.rgb / c.a, 0.0f, 1.0f);
+        c.rgb = pow(straight, float3(2.2f)) * c.a;
+    }
+    return c;
 }
 )";
 
@@ -181,7 +210,14 @@ struct CasParamsHost {
     float sharpness;
     float inv_gamma;
     int   enable_cas;
-    int   pad;
+    int   enable_hdr_out;
+    float edr_headroom;
+    float pad;
+};
+
+struct OsdParamsHost {
+    int   is_hdr_out;
+    float pad[3];
 };
 
 struct UiRectsHost {
@@ -202,7 +238,9 @@ static id<MTLDevice> s_pres_device = nil;
 static id<MTLCommandQueue> s_pres_queue = nil;
 static id<MTLRenderPipelineState> s_prescale_pso = nil;
 static id<MTLRenderPipelineState> s_cas_pso = nil;
+static id<MTLRenderPipelineState> s_cas_pso_hdr = nil;
 static id<MTLRenderPipelineState> s_osd_pso = nil;
+static id<MTLRenderPipelineState> s_osd_pso_hdr = nil;
 static id<MTLSamplerState> s_lin_sampler = nil;
 static id<MTLFXSpatialScaler> s_scaler = nil;
 static id<MTLTexture> s_prescale_tex = nil;
@@ -216,6 +254,9 @@ static int s_drawable_w = 0, s_drawable_h = 0;
 static int s_drawable_count = 2;
 static float s_backing_scale = 2.0f;
 static int s_vsync = 1;
+static int s_hdr_active = 0;
+static float s_edr_headroom = 1.0f;
+static CGColorSpaceRef s_edr_colorspace = NULL;
 static volatile int s_attached = 0;
 
 /* In-flight presentation semaphore matching maximumDrawableCount (default 2). */
@@ -286,6 +327,12 @@ static void ensure_pipelines(id<MTLDevice> dev)
         fprintf(stderr, "[METAL PRESENT] CAS PSO error: %s\n",
                 err ? err.localizedDescription.UTF8String : "unknown");
 
+    pd.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA16Float;
+    s_cas_pso_hdr = [dev newRenderPipelineStateWithDescriptor:pd error:&err];
+    if (!s_cas_pso_hdr)
+        fprintf(stderr, "[METAL PRESENT] CAS HDR PSO error: %s\n",
+                err ? err.localizedDescription.UTF8String : "unknown");
+
     pd.fragmentFunction = ps_osd;
     pd.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
     pd.colorAttachments[0].blendingEnabled = YES;
@@ -298,6 +345,12 @@ static void ensure_pipelines(id<MTLDevice> dev)
     s_osd_pso = [dev newRenderPipelineStateWithDescriptor:pd error:&err];
     if (!s_osd_pso)
         fprintf(stderr, "[METAL PRESENT] OSD PSO error: %s\n",
+                err ? err.localizedDescription.UTF8String : "unknown");
+
+    pd.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA16Float;
+    s_osd_pso_hdr = [dev newRenderPipelineStateWithDescriptor:pd error:&err];
+    if (!s_osd_pso_hdr)
+        fprintf(stderr, "[METAL PRESENT] OSD HDR PSO error: %s\n",
                 err ? err.localizedDescription.UTF8String : "unknown");
 
     MTLSamplerDescriptor *sd = [[MTLSamplerDescriptor alloc] init];
@@ -420,6 +473,33 @@ static void ensure_scaler_resources(id<MTLDevice> dev, uint32_t in_w, uint32_t i
     }
 }
 
+static void apply_layer_hdr_locked(CAMetalLayer *layer, int want_hdr)
+{
+    float headroom = 1.0f;
+    NSScreen *scr = [NSScreen mainScreen];
+    if (scr) {
+        CGFloat max_edr = scr.maximumExtendedDynamicRangeColorComponentValue;
+        CGFloat pot_edr = scr.maximumPotentialExtendedDynamicRangeColorComponentValue;
+        CGFloat best = (max_edr > 1.0) ? max_edr : pot_edr;
+        if (best > 1.0)
+            headroom = (float)best;
+    }
+    int active = (want_hdr && headroom > 1.05f && s_cas_pso_hdr != nil) ? 1 : 0;
+    if (active) {
+        if (!s_edr_colorspace)
+            s_edr_colorspace = CGColorSpaceCreateWithName(kCGColorSpaceExtendedLinearSRGB);
+        layer.pixelFormat = MTLPixelFormatRGBA16Float;
+        layer.wantsExtendedDynamicRangeContent = YES;
+        layer.colorspace = s_edr_colorspace;
+    } else {
+        layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
+        layer.wantsExtendedDynamicRangeContent = NO;
+        layer.colorspace = nil;
+    }
+    s_hdr_active = active;
+    s_edr_headroom = active ? headroom : 1.0f;
+}
+
 extern "C" int metal_present_attach_layer(void *ca_metal_layer, int drawable_w, int drawable_h,
                                           float backing_scale, int vsync)
 {
@@ -441,8 +521,9 @@ extern "C" int metal_present_attach_layer(void *ca_metal_layer, int drawable_w, 
         s_drawable_count = drawables;
         s_inflight_sem = dispatch_semaphore_create(drawables);
 
+        ensure_pipelines(dev);
         layer.device = dev;
-        layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
+        apply_layer_hdr_locked(layer, cfg->enable_hdr_display);
         {
             const char *snap_dir = getenv("RECOMP_METAL_SNAP_DIR");
             layer.framebufferOnly = (snap_dir && *snap_dir) ? NO : YES;
@@ -453,7 +534,6 @@ extern "C" int metal_present_attach_layer(void *ca_metal_layer, int drawable_w, 
         s_backing_scale = backing_scale;
         configure_layer_size(layer, drawable_w, drawable_h, backing_scale);
 
-        ensure_pipelines(dev);
         s_layer = layer;
         s_pres_stop = 0;
         s_force_redraw = 0;
@@ -549,6 +629,31 @@ extern "C" void metal_present_notify_osd_dirty(void)
     s_force_redraw = 1;
     pthread_cond_signal(&s_pres_cond);
     pthread_mutex_unlock(&s_pres_lock);
+}
+
+extern "C" int metal_present_set_hdr_display(int enabled)
+{
+    int active = 0;
+    @autoreleasepool {
+        pthread_mutex_lock(&s_pres_lock);
+        if (s_layer) {
+            apply_layer_hdr_locked(s_layer, enabled);
+            s_osd_dirty = 1;
+            s_force_redraw = 1;
+            pthread_cond_signal(&s_pres_cond);
+        }
+        active = s_hdr_active;
+        pthread_mutex_unlock(&s_pres_lock);
+    }
+    return active;
+}
+
+extern "C" int metal_present_hdr_display_active(void)
+{
+    pthread_mutex_lock(&s_pres_lock);
+    int a = s_hdr_active;
+    pthread_mutex_unlock(&s_pres_lock);
+    return a;
 }
 
 extern "C" int metal_present_is_active(void)
@@ -684,6 +789,13 @@ static void *metal_present_thread_main(void *arg)
             if (!drawable) {
                 dispatch_semaphore_signal(sem);
                 continue;
+            }
+
+            /* Consume any controller connect/disconnect notification from xinput_device.c. */
+            {
+                char input_toast[160];
+                if (xbox_InputConsumeToast(input_toast, sizeof input_toast))
+                    metal_present_show_toast(input_toast);
             }
 
             id<MTLDevice> dev = nil;
@@ -860,13 +972,18 @@ static void *metal_present_thread_main(void *arg)
 
             /* Step 3: CAS + Display Gamma + Letterbox + Native-4K OSD into CAMetalLayer drawable. */
             {
+                int drawable_is_hdr = (drawable.texture.pixelFormat == MTLPixelFormatRGBA16Float) ? 1 : 0;
+                float headroom = drawable_is_hdr ? s_edr_headroom : 1.0f;
+                id<MTLRenderPipelineState> cas_pso = (drawable_is_hdr && s_cas_pso_hdr) ? s_cas_pso_hdr : s_cas_pso;
+                id<MTLRenderPipelineState> osd_pso = (drawable_is_hdr && s_osd_pso_hdr) ? s_osd_pso_hdr : s_osd_pso;
+
                 MTLRenderPassDescriptor *rpd = [MTLRenderPassDescriptor renderPassDescriptor];
                 rpd.colorAttachments[0].texture = drawable.texture;
                 rpd.colorAttachments[0].loadAction = MTLLoadActionDontCare;
                 rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
                 id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:rpd];
                 enc.label = @"CAS + Gamma + Native-4K OSD Present";
-                [enc setRenderPipelineState:s_cas_pso];
+                [enc setRenderPipelineState:cas_pso];
                 struct CasParamsHost cp = {
                     { 1.0f / (float)cas_src.width, 1.0f / (float)cas_src.height },
                     { dst_scale_x, dst_scale_y },
@@ -874,7 +991,9 @@ static void *metal_present_thread_main(void *arg)
                     cfg->cas_sharpness,
                     (cfg->display_gamma > 0.1f) ? (1.0f / cfg->display_gamma) : 1.0f,
                     cfg->enable_cas,
-                    0
+                    drawable_is_hdr,
+                    headroom,
+                    0.0f
                 };
                 [enc setFragmentBytes:&cp length:sizeof cp atIndex:0];
                 [enc setFragmentBytes:&ui_rects length:sizeof ui_rects atIndex:1];
@@ -882,8 +1001,10 @@ static void *metal_present_thread_main(void *arg)
                 [enc setFragmentSamplerState:s_lin_sampler atIndex:0];
                 [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
 
-                if (s_osd_tex && s_osd_pso) {
-                    [enc setRenderPipelineState:s_osd_pso];
+                if (s_osd_tex && osd_pso) {
+                    struct OsdParamsHost op = { drawable_is_hdr, { 0.0f, 0.0f, 0.0f } };
+                    [enc setRenderPipelineState:osd_pso];
+                    [enc setFragmentBytes:&op length:sizeof op atIndex:0];
                     [enc setFragmentTexture:s_osd_tex atIndex:0];
                     [enc setFragmentSamplerState:s_lin_sampler atIndex:0];
                     [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];

@@ -1,0 +1,13 @@
+{
+  "run": "/tmp/efbb-rt-abmax-20261127-121218",
+  "frame": "snap_018",
+  "crop": [
+    0,
+    540,
+    520,
+    340
+  ],
+  "lifted_mean_delta": 0.989,
+  "lifted_p99_delta": 43.67,
+  "occluded_pct": 3.04
+}

@@ -78,6 +78,65 @@ Powering on a PlayStation controller, using an Xbox gamepad, or touching the mou
   </tr>
 </table>
 
+### Ray Tracing & Light Effects — Before / After
+
+Every image below is the **same presented frame** with the ray-traced visibility term bypassed
+and then composited. `RECOMP_METAL_SNAP_RT_AB=1` re-runs only the pre-scale pass, so camera
+position, character animation, lamp flicker and the 4× MSAA resolve are byte-identical on both
+sides; the only difference is the ray-traced shadow term. The captures use
+`rtShadowStrength = 1.0` (shipped default `0.38`) so the term stays legible in a still.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/raytracing-before.jpg" alt="Butcher Bay arrival walkway with the ray-traced shadow term bypassed" width="100%">
+      <br>
+      <sub><strong>Before — RT Composite Bypassed</strong> — pre-scale image of the same frame with the visibility mask forced to fully lit: sun-only shading, no ray-traced wire or structural shadowing.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/raytracing-after.jpg" alt="Butcher Bay arrival walkway with hybrid Metal ray-traced shadows composited" width="100%">
+      <br>
+      <sub><strong>After — Hybrid RT Shadows</strong> — the current frame's TLAS traced against the cached BLAS pool at 960×540, denoised with a 3×3 depth-aware bilateral, and composited on lit pixels only. Barbed wire, gate frame and gantry now throw shadows the guest's stencil pass never drew.</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/raytracing-toggle.gif" alt="Animated 2x toggle of the barbed-wire shadow between RT bypassed and RT composited" width="100%">
+  <br>
+  <sub><em>Same frame, toggled (2× detail, 1.2 s per state): the barbed-wire shadow disappears and reappears as the ray-traced term is bypassed and composited. The animated flip makes the static shadow term obvious where a side-by-side pair reads as almost identical.</em></sub>
+</p>
+
+<table>
+  <tr>
+    <td width="62%" align="center" valign="top">
+      <img src="docs/screenshots/raytracing-before-after-detail.jpg" alt="2x detail of the barbed-wire shadow before and after ray tracing" width="100%">
+      <br>
+      <sub><strong>2× Detail — Barbed-Wire Shadow</strong> — at strength 1.0 the ray-traced wire shadow lands as a hard diagonal across the wall and the <code>Johns</code> subtitle; the left panel has no such shadow. At the shipped 0.38 strength the same shadow is present but subtle by design (see the delta panel).</sub>
+    </td>
+    <td width="38%" align="center" valign="top">
+      <img src="docs/screenshots/raytracing-delta.jpg" alt="8x amplified difference showing the ray-traced wire shadow" width="100%">
+      <br>
+      <sub><strong>8× RT Delta</strong> — absolute difference between the two panels. The isolated diagonal is essentially the entire ray-traced contribution in this crop.</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/raytracing-shadow-mask.jpg" alt="Ray-traced shadow visibility mask tinted red over the 4K courtyard frame" width="100%">
+  <br>
+  <sub><em>Ray-traced shadow visibility mask (red = occluded, 1 ray per half-res pixel) over the 4K Metal composite. Wire runs on the walkway, the left gantry's lattice, and the facility gate's frame all resolve as ray-traced shadow; this view is ~3.0% occluded, which is why the final composite darkens only a small part of the frame.</em></sub>
+</p>
+
+| Hybrid RT pass | Implementation |
+|---|---|
+| Geometry | 30 opaque 3D draws/frame → per-frame instance TLAS over a 256-entry BLAS cache (100% steady-state hit rate after warm-up) |
+| Trace | MSL 3.1 `rayQuery` shadow rays, 960×540 half-res mask, sun direction plus Starbreeze Kelvin VSH dynamic point/spot lights when the level records them (this arrival view is sun-only) |
+| Denoise | 3×3 depth-aware bilateral, `Depth32Float_Stencil8` resolved depth |
+| Composite | `mix(1.0, mix(1.0 - strength, 1.0, vis), lit_weight)` on lit pixels only, so stencil shadows are not crushed twice and 2D HUD rects are skipped |
+| Cost | **+0.52 ms** GPU at 4K (4.37 → 4.89 ms total, 100% BLAS hit) — see the benchmark matrix below |
+| Captures | `tools/mac/capture_rt_showcase.py` (A/B, mask and 4K stills) and `tools/mac/compose_rt_assets.py` (figures); raw runs in `pipeline/rt-showcase-*.log` |
+
 ## Benchmarks
 
 All macOS numbers were measured on an **Apple M4 Max** (14-core CPU, 36 GB Unified Memory, macOS 26.6.2) in live `pa1_thedream` Butcher Bay courtyard gameplay. The Original Xbox guest is VBlank-paced at **60.00 Hz** (`16.67 ms` frame budget).

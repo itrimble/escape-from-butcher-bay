@@ -244,6 +244,7 @@ static id<MTLRenderPipelineState> s_osd_pso_hdr = nil;
 static id<MTLSamplerState> s_lin_sampler = nil;
 static id<MTLFXSpatialScaler> s_scaler = nil;
 static id<MTLTexture> s_prescale_tex = nil;
+static id<MTLTexture> s_snap_nort_tex = nil;
 static id<MTLTexture> s_upscaled_tex = nil;
 static id<MTLTexture> s_dummy_mask = nil;
 static id<MTLTexture> s_osd_tex = nil;
@@ -299,6 +300,47 @@ static uint64_t pres_now_ns(void)
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+}
+
+/* Write a top-down BGRA8 buffer as a 24-bit BMP for still-frame capture. */
+static void write_bmp_bgra(const char *path, const void *pixels, uint32_t w, uint32_t h)
+{
+    FILE *f = fopen(path, "wb");
+    if (!f)
+        return;
+    uint32_t row_stride = ((w * 3u) + 3u) & ~3u;
+    uint32_t img_bytes = row_stride * h;
+    uint8_t hdr[54] = {0};
+    hdr[0] = 'B'; hdr[1] = 'M';
+    uint32_t fsize = 54u + img_bytes;
+    memcpy(hdr + 2, &fsize, 4);
+    uint32_t off = 54u;
+    memcpy(hdr + 10, &off, 4);
+    uint32_t dib = 40u;
+    memcpy(hdr + 14, &dib, 4);
+    memcpy(hdr + 18, &w, 4);
+    int32_t neg_h = -(int32_t)h;
+    memcpy(hdr + 22, &neg_h, 4);
+    uint16_t planes = 1, bpp = 24;
+    memcpy(hdr + 26, &planes, 2);
+    memcpy(hdr + 28, &bpp, 2);
+    memcpy(hdr + 34, &img_bytes, 4);
+    fwrite(hdr, 1, 54, f);
+    uint8_t *row_out = (uint8_t *)calloc(1, row_stride);
+    const uint8_t *src = (const uint8_t *)pixels;
+    if (row_out) {
+        for (uint32_t y = 0; y < h; y++) {
+            const uint8_t *srow = src + (size_t)y * w * 4u;
+            for (uint32_t x = 0; x < w; x++) {
+                row_out[x * 3 + 0] = srow[x * 4 + 0]; /* B */
+                row_out[x * 3 + 1] = srow[x * 4 + 1]; /* G */
+                row_out[x * 3 + 2] = srow[x * 4 + 2]; /* R */
+            }
+            fwrite(row_out, 1, row_stride, f);
+        }
+        free(row_out);
+    }
+    fclose(f);
 }
 
 static void *metal_present_thread_main(void *arg);
@@ -612,6 +654,7 @@ extern "C" void metal_present_detach(void)
         s_published_rt_mask = nil;
         s_scaler = nil;
         s_prescale_tex = nil;
+        s_snap_nort_tex = nil;
         s_upscaled_tex = nil;
         s_osd_tex = nil;
         s_inflight_sem = nil;
@@ -1033,7 +1076,10 @@ static void *metal_present_thread_main(void *arg)
             static uint64_t s_last_snap_frame = 0;
             static unsigned s_snap_idx = 0;
             id<MTLBuffer> snap_buf = nil;
-            uint32_t snap_w = 0, snap_h = 0;
+            id<MTLBuffer> mask_buf = nil, before_buf = nil, after_buf = nil;
+            id<MTLTexture> mask_tex = nil;
+            uint32_t snap_w = 0, snap_h = 0, mask_w = 0, mask_h = 0, mask_row = 0;
+            uint32_t ab_w = 0, ab_h = 0;
             uint64_t pres_now_count = __atomic_load_n(&s_presented_count, __ATOMIC_RELAXED);
             if (snap_dir && *snap_dir && seq != prev_shown &&
                 (pres_now_count == 10 || (pres_now_count >= s_last_snap_frame + 120))) {
@@ -1043,6 +1089,60 @@ static void *metal_present_thread_main(void *arg)
                 snap_h = out_h;
                 size_t row_b = (size_t)snap_w * 4u;
                 snap_buf = [dev newBufferWithLength:row_b * snap_h options:MTLResourceStorageModeShared];
+                /* RECOMP_METAL_SNAP_MASK also dumps the R8 RT shadow visibility
+                 * mask (1 = lit, 0 = occluded) beside the composited frame so a
+                 * capture shows the ray-traced term on its own. */
+                if (getenv("RECOMP_METAL_SNAP_MASK") && s_published_rt_mask) {
+                    mask_tex = s_published_rt_mask;
+                    mask_w = (uint32_t)mask_tex.width;
+                    mask_h = (uint32_t)mask_tex.height;
+                    mask_row = (mask_w + 255u) & ~255u;
+                    mask_buf = [dev newBufferWithLength:(size_t)mask_row * mask_h
+                                                options:MTLResourceStorageModeShared];
+                }
+                /* RECOMP_METAL_SNAP_RT_AB re-runs only the pre-scale pass with
+                 * the RT composite bypassed. Both pre-scale images come from the
+                 * same frame, so the pair isolates the ray-traced term with no
+                 * camera motion or temporal lighting noise between them. */
+                if (getenv("RECOMP_METAL_SNAP_RT_AB") && s_prescale_tex) {
+                    ab_w = (uint32_t)s_prescale_tex.width;
+                    ab_h = (uint32_t)s_prescale_tex.height;
+                    if (!s_snap_nort_tex || s_snap_nort_tex.width != ab_w ||
+                        s_snap_nort_tex.height != ab_h) {
+                        MTLTextureDescriptor *td =
+                            [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                              width:ab_w
+                                                                             height:ab_h
+                                                                          mipmapped:NO];
+                        td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+                        td.storageMode = MTLStorageModePrivate;
+                        s_snap_nort_tex = [dev newTextureWithDescriptor:td];
+                    }
+                    if (s_snap_nort_tex) {
+                        MTLRenderPassDescriptor *ab_rpd = [MTLRenderPassDescriptor renderPassDescriptor];
+                        ab_rpd.colorAttachments[0].texture = s_snap_nort_tex;
+                        ab_rpd.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+                        ab_rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
+                        id<MTLRenderCommandEncoder> ab_enc =
+                            [cmd renderCommandEncoderWithDescriptor:ab_rpd];
+                        ab_enc.label = @"PreScale RT-Off (A/B capture)";
+                        [ab_enc setRenderPipelineState:s_prescale_pso];
+                        struct PreScaleParamsHost abp = { cfg->rt_shadow_strength, 0, is_hdr, 0.0f };
+                        [ab_enc setFragmentBytes:&abp length:sizeof abp atIndex:0];
+                        [ab_enc setFragmentBytes:&ui_rects length:sizeof ui_rects atIndex:1];
+                        [ab_enc setFragmentTexture:color_tex atIndex:0];
+                        [ab_enc setFragmentTexture:s_dummy_mask atIndex:1];
+                        [ab_enc setFragmentSamplerState:s_lin_sampler atIndex:0];
+                        [ab_enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+                        [ab_enc endEncoding];
+
+                        size_t ab_row = (size_t)ab_w * 4u;
+                        before_buf = [dev newBufferWithLength:ab_row * ab_h
+                                                     options:MTLResourceStorageModeShared];
+                        after_buf = [dev newBufferWithLength:ab_row * ab_h
+                                                    options:MTLResourceStorageModeShared];
+                    }
+                }
                 if (snap_buf) {
                     id<MTLBlitCommandEncoder> blit = [cmd blitCommandEncoder];
                     [blit copyFromTexture:drawable.texture
@@ -1053,6 +1153,35 @@ static void *metal_present_thread_main(void *arg)
                         destinationOffset:0
                    destinationBytesPerRow:row_b
                  destinationBytesPerImage:row_b * snap_h];
+                    if (mask_tex && mask_buf) {
+                        [blit copyFromTexture:mask_tex
+                                  sourceSlice:0 sourceLevel:0
+                                 sourceOrigin:MTLOriginMake(0, 0, 0)
+                                   sourceSize:MTLSizeMake(mask_w, mask_h, 1)
+                                     toBuffer:mask_buf
+                            destinationOffset:0
+                       destinationBytesPerRow:mask_row
+                     destinationBytesPerImage:(size_t)mask_row * mask_h];
+                    }
+                    if (before_buf && after_buf) {
+                        size_t ab_row = (size_t)ab_w * 4u;
+                        [blit copyFromTexture:s_snap_nort_tex
+                                  sourceSlice:0 sourceLevel:0
+                                 sourceOrigin:MTLOriginMake(0, 0, 0)
+                                   sourceSize:MTLSizeMake(ab_w, ab_h, 1)
+                                     toBuffer:before_buf
+                            destinationOffset:0
+                       destinationBytesPerRow:ab_row
+                     destinationBytesPerImage:ab_row * ab_h];
+                        [blit copyFromTexture:s_prescale_tex
+                                  sourceSlice:0 sourceLevel:0
+                                 sourceOrigin:MTLOriginMake(0, 0, 0)
+                                   sourceSize:MTLSizeMake(ab_w, ab_h, 1)
+                                     toBuffer:after_buf
+                            destinationOffset:0
+                       destinationBytesPerRow:ab_row
+                     destinationBytesPerImage:ab_row * ab_h];
+                    }
                     [blit endEncoding];
                 } else {
                     do_snap = 0;
@@ -1066,43 +1195,34 @@ static void *metal_present_thread_main(void *arg)
             if (do_snap && snap_buf) {
                 [cmd waitUntilCompleted];
                 char path[512];
-                snprintf(path, sizeof path, "%s/snap_%03u.bmp", snap_dir, s_snap_idx++);
-                FILE *f = fopen(path, "wb");
-                if (f) {
-                    uint32_t row_stride = ((snap_w * 3u) + 3u) & ~3u;
-                    uint32_t img_bytes = row_stride * snap_h;
-                    uint8_t hdr[54] = {0};
-                    hdr[0] = 'B'; hdr[1] = 'M';
-                    uint32_t fsize = 54u + img_bytes;
-                    memcpy(hdr + 2, &fsize, 4);
-                    uint32_t off = 54u;
-                    memcpy(hdr + 10, &off, 4);
-                    uint32_t dib = 40u;
-                    memcpy(hdr + 14, &dib, 4);
-                    memcpy(hdr + 18, &snap_w, 4);
-                    int32_t neg_h = -(int32_t)snap_h;
-                    memcpy(hdr + 22, &neg_h, 4);
-                    uint16_t planes = 1, bpp = 24;
-                    memcpy(hdr + 26, &planes, 2);
-                    memcpy(hdr + 28, &bpp, 2);
-                    memcpy(hdr + 34, &img_bytes, 4);
-                    fwrite(hdr, 1, 54, f);
-                    uint8_t *row_out = (uint8_t *)calloc(1, row_stride);
-                    const uint8_t *src = (const uint8_t *)snap_buf.contents;
-                    if (row_out) {
-                        for (uint32_t y = 0; y < snap_h; y++) {
-                            const uint8_t *srow = src + (size_t)y * snap_w * 4u;
-                            for (uint32_t x = 0; x < snap_w; x++) {
-                                row_out[x * 3 + 0] = srow[x * 4 + 0]; /* B */
-                                row_out[x * 3 + 1] = srow[x * 4 + 1]; /* G */
-                                row_out[x * 3 + 2] = srow[x * 4 + 2]; /* R */
-                            }
-                            fwrite(row_out, 1, row_stride, f);
-                        }
-                        free(row_out);
+                unsigned snap_index = s_snap_idx++;
+                snprintf(path, sizeof path, "%s/snap_%03u.bmp", snap_dir, snap_index);
+                write_bmp_bgra(path, snap_buf.contents, snap_w, snap_h);
+                fprintf(stderr, "[METAL PRESENT] captured %ux%u -> %s\n", snap_w, snap_h, path);
+                if (mask_tex && mask_buf) {
+                    char mpath[512];
+                    snprintf(mpath, sizeof mpath, "%s/snap_%03u_mask.pgm", snap_dir, snap_index);
+                    FILE *mf = fopen(mpath, "wb");
+                    if (mf) {
+                        fprintf(mf, "P5\n%u %u\n255\n", mask_w, mask_h);
+                        const uint8_t *msrc = (const uint8_t *)mask_buf.contents;
+                        for (uint32_t y = 0; y < mask_h; y++)
+                            fwrite(msrc + (size_t)y * mask_row, 1, mask_w, mf);
+                        fclose(mf);
+                        fprintf(stderr, "[METAL PRESENT] rt mask %ux%u -> %s\n",
+                                mask_w, mask_h, mpath);
                     }
-                    fclose(f);
-                    fprintf(stderr, "[METAL PRESENT] captured %ux%u -> %s\n", snap_w, snap_h, path);
+                }
+                if (before_buf && after_buf) {
+                    char apath[512];
+                    snprintf(apath, sizeof apath, "%s/snap_%03u_rt_off.bmp",
+                             snap_dir, snap_index);
+                    write_bmp_bgra(apath, before_buf.contents, ab_w, ab_h);
+                    snprintf(apath, sizeof apath, "%s/snap_%03u_rt_on.bmp",
+                             snap_dir, snap_index);
+                    write_bmp_bgra(apath, after_buf.contents, ab_w, ab_h);
+                    fprintf(stderr, "[METAL PRESENT] rt a/b %ux%u -> %s/snap_%03u_rt_{off,on}.bmp\n",
+                            ab_w, ab_h, snap_dir, snap_index);
                 }
             }
 

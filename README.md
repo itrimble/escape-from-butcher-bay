@@ -143,6 +143,58 @@ is sun-only (`lights=0/0` in the run log). XDR HDR output (`Shift+F5`, `RGBA16Fl
 is exercised by the renderer but is not representable in the 8-bit BMP snapshots used above, so
 these figures are SDR.
 
+### Sliced Enables — Same Frame, One Seam
+
+A 50/50 slice is the clearest way to show a renderer toggle: both halves are the **same
+presented frame**, so the seam isolates the feature and nothing else. The animated wipes move
+the divider, which makes a difference that a still can hide obvious. RT slices use
+`rtShadowStrength = 1.0` (shipped default `0.38`) for visibility; the MetalFX slices use the
+shipped preset.
+
+<p align="center">
+  <img src="docs/screenshots/raytracing-slice-wipe.gif" alt="Sweeping wipe between hybrid ray-traced shadows bypassed and composited" width="100%">
+  <br>
+  <sub><em><strong>Hybrid RT Shadows</strong> — the divider sweeps the arrival walkway; the right half picks up the ray-traced barbed-wire shadow on the wall and the contact darkening on Johns.</em></sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/raytracing-detail-slice-split.jpg" alt="2x detail slice of ray-traced barbed-wire shadow, off on the left and on the right" width="100%">
+      <br>
+      <sub><strong>RT Shadows — 2× Detail</strong> — the wire shadow exists only on the right (RT composited) half; the left half is the same frame with the visibility term forced lit.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/metalfx-slice-split.jpg" alt="MetalFX off on the left and on on the right, with a 2x seam loupe on barbed wire" width="100%">
+      <br>
+      <sub><strong>MetalFX Spatial Upscaling</strong> — 1080p bilinear upscale (left) vs MetalFX 4K (right); CAS is on for both sides, and the inset magnifies the seam across the barbed wire.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/pipeline-scene-slice-split.jpg" alt="Full scene at 1920x1080 bilinear without CAS on the left and MetalFX 4K plus CAS on the right" width="100%">
+      <br>
+      <sub><strong>Full Pipeline — Full Scene</strong> — raw 1920×1080 internal resolve upscaled bilinearly with CAS off (left) vs MetalFX 4K + CAS (right).</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/pipeline-slice-split.jpg" alt="2x seam loupe of the full pipeline comparison on barbed wire" width="100%">
+      <br>
+      <sub><strong>Full Pipeline — 2× Seam</strong> — the same pair with the seam loupe on the wire; the barbs and the gate's engraving show the resolved detail.</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/pipeline-scene-slice-wipe.gif" alt="Sweeping wipe between the raw bilinear pipeline and MetalFX 4K plus CAS" width="100%">
+  <br>
+  <sub><em><strong>Raw vs. Full Pipeline</strong> — the same frame wiped from 1080p bilinear (no CAS) to MetalFX 4K + CAS.</em></sub>
+</p>
+
+Slices are built from same-frame diagnostic dumps: `RECOMP_METAL_SNAP_RT_AB=1` re-runs the
+pre-scale pass with the RT term bypassed, and `RECOMP_METAL_SNAP_FX_AB=1` re-runs the final
+present pass with MetalFX and CAS individually bypassed. `tools/mac/compose_slices.py` turns
+any such pair into the split still and the sweep GIF above.
+
 ## Benchmarks
 
 All macOS numbers were measured on an **Apple M4 Max** (14-core CPU, 36 GB Unified Memory, macOS 26.6.2) in live `pa1_thedream` Butcher Bay courtyard gameplay. The Original Xbox guest is VBlank-paced at **60.00 Hz** (`16.67 ms` frame budget).

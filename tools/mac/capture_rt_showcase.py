@@ -108,6 +108,14 @@ def main() -> int:
     ap.add_argument("--pre-key", type=int, action="append", default=[],
                     metavar="KEYCODE",
                     help="host keycode pressed once after arriving (96=F5, 100=F8)")
+    ap.add_argument("--pad-after", action="append", default=[], metavar="TOKEN",
+                    help="RECOMP_PAD_LIVE token sent after arriving (e.g. rthumb:200)")
+    ap.add_argument("--tail", type=float, default=0.0,
+                    help="extra seconds to observe after the pad steps")
+    ap.add_argument("--fx-ab", action="store_true",
+                    help="also dump same-frame MetalFX/CAS A/B images")
+    ap.add_argument("--fx-trigger", action="store_true",
+                    help="only start FX A/B dumps after arriving (writes run/fx.trigger)")
     ap.add_argument("--env", action="append", default=[], metavar="KEY=VAL")
     args = ap.parse_args()
 
@@ -141,6 +149,10 @@ def main() -> int:
         "RECOMP_PRESENT_FPS_LOG": "1",
         "SDL_AUDIODRIVER": "dummy",
     })
+    if args.fx_ab:
+        env["RECOMP_METAL_SNAP_FX_AB"] = "1"
+    if args.fx_trigger:
+        env["RECOMP_METAL_SNAP_FX_TRIGGER"] = str(run / "fx.trigger")
     for item in args.env:
         if "=" in item:
             key, value = item.split("=", 1)
@@ -162,11 +174,19 @@ def main() -> int:
         # Give the toast-free first window a moment, then flip RT while the
         # camera is static. Each flip is bracketed by a full toast lifetime.
         time.sleep(3.0)
+        if args.fx_trigger:
+            (run / "fx.trigger").touch()
+            events.append({"t": round(time.monotonic() - t0, 2), "event": "fx_trigger"})
         for key in args.pre_key:
             send_key(proc.pid, key, process)
             events.append({"t": round(time.monotonic() - t0, 2), "event": f"prekey_{key}"})
             time.sleep(1.5)
-        time.sleep(2.0)
+        for token in args.pad_after:
+            press(pad, token)
+            events.append({"t": round(time.monotonic() - t0, 2), "event": f"pad_{token}"})
+            print(f"[rt] pad {token} at t={time.monotonic() - t0:.1f}s", flush=True)
+            time.sleep(2.0)
+        time.sleep(2.0 + args.tail)
         events.append({"t": round(time.monotonic() - t0, 2), "event": "capture_start"})
         for i in range(args.flips):
             send_key(proc.pid, 96, process)

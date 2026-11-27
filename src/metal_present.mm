@@ -245,6 +245,7 @@ static id<MTLSamplerState> s_lin_sampler = nil;
 static id<MTLFXSpatialScaler> s_scaler = nil;
 static id<MTLTexture> s_prescale_tex = nil;
 static id<MTLTexture> s_snap_nort_tex = nil;
+static id<MTLTexture> s_snap_fx_tex = nil;
 static id<MTLTexture> s_upscaled_tex = nil;
 static id<MTLTexture> s_dummy_mask = nil;
 static id<MTLTexture> s_osd_tex = nil;
@@ -655,6 +656,7 @@ extern "C" void metal_present_detach(void)
         s_scaler = nil;
         s_prescale_tex = nil;
         s_snap_nort_tex = nil;
+        s_snap_fx_tex = nil;
         s_upscaled_tex = nil;
         s_osd_tex = nil;
         s_inflight_sem = nil;
@@ -1077,6 +1079,8 @@ static void *metal_present_thread_main(void *arg)
             static unsigned s_snap_idx = 0;
             id<MTLBuffer> snap_buf = nil;
             id<MTLBuffer> mask_buf = nil, before_buf = nil, after_buf = nil;
+            id<MTLBuffer> fx_buf[4] = { nil, nil, nil, nil };
+            int fx_ready = 0;
             id<MTLTexture> mask_tex = nil;
             uint32_t snap_w = 0, snap_h = 0, mask_w = 0, mask_h = 0, mask_row = 0;
             uint32_t ab_w = 0, ab_h = 0;
@@ -1141,6 +1145,81 @@ static void *metal_present_thread_main(void *arg)
                                                      options:MTLResourceStorageModeShared];
                         after_buf = [dev newBufferWithLength:ab_row * ab_h
                                                     options:MTLResourceStorageModeShared];
+                    }
+                }
+                /* RECOMP_METAL_SNAP_FX_AB dumps the same frame through the
+                 * final present pass with MetalFX and CAS individually
+                 * bypassed, so the on/off slices share one frame. */
+                if (snap_buf && getenv("RECOMP_METAL_SNAP_FX_AB") &&
+                    s_prescale_tex && s_upscaled_tex && s_cas_pso) {
+                    const char *fx_trig = getenv("RECOMP_METAL_SNAP_FX_TRIGGER");
+                    int trig_ok = 1;
+                    if (fx_trig && *fx_trig) {
+                        FILE *tf = fopen(fx_trig, "rb");
+                        trig_ok = (tf != NULL);
+                        if (tf)
+                            fclose(tf);
+                    }
+                    if (trig_ok) {
+                        if (!s_snap_fx_tex || s_snap_fx_tex.width != out_w ||
+                            s_snap_fx_tex.height != out_h) {
+                            MTLTextureDescriptor *td =
+                                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                  width:out_w
+                                                                                 height:out_h
+                                                                              mipmapped:NO];
+                            td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+                            td.storageMode = MTLStorageModePrivate;
+                            s_snap_fx_tex = [dev newTextureWithDescriptor:td];
+                        }
+                        if (s_snap_fx_tex) {
+                            id<MTLTexture> srcs[4] = { s_upscaled_tex, s_prescale_tex,
+                                                       s_upscaled_tex, s_prescale_tex };
+                            int fx_cas[4] = { 1, 1, 0, 0 }; /* MFX on, MFX off, CAS off, both off */
+                            size_t fx_row = (size_t)out_w * 4u;
+                            for (int vi = 0; vi < 4; vi++) {
+                                fx_buf[vi] = [dev newBufferWithLength:fx_row * out_h
+                                                              options:MTLResourceStorageModeShared];
+                                if (!fx_buf[vi])
+                                    continue;
+                                MTLRenderPassDescriptor *fx_rpd = [MTLRenderPassDescriptor renderPassDescriptor];
+                                fx_rpd.colorAttachments[0].texture = s_snap_fx_tex;
+                                fx_rpd.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+                                fx_rpd.colorAttachments[0].storeAction = MTLStoreActionStore;
+                                id<MTLRenderCommandEncoder> fx_enc =
+                                    [cmd renderCommandEncoderWithDescriptor:fx_rpd];
+                                fx_enc.label = @"FX A/B (MetalFX / CAS)";
+                                [fx_enc setRenderPipelineState:s_cas_pso];
+                                struct CasParamsHost fcp = {
+                                    { 1.0f / (float)srcs[vi].width, 1.0f / (float)srcs[vi].height },
+                                    { dst_scale_x, dst_scale_y },
+                                    { dst_off_x, dst_off_y },
+                                    cfg->cas_sharpness,
+                                    (cfg->display_gamma > 0.1f) ? (1.0f / cfg->display_gamma) : 1.0f,
+                                    fx_cas[vi],
+                                    0,
+                                    1.0f,
+                                    0.0f
+                                };
+                                [fx_enc setFragmentBytes:&fcp length:sizeof fcp atIndex:0];
+                                [fx_enc setFragmentBytes:&ui_rects length:sizeof ui_rects atIndex:1];
+                                [fx_enc setFragmentTexture:srcs[vi] atIndex:0];
+                                [fx_enc setFragmentSamplerState:s_lin_sampler atIndex:0];
+                                [fx_enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+                                [fx_enc endEncoding];
+                                id<MTLBlitCommandEncoder> fb = [cmd blitCommandEncoder];
+                                [fb copyFromTexture:s_snap_fx_tex
+                                        sourceSlice:0 sourceLevel:0
+                                       sourceOrigin:MTLOriginMake(0, 0, 0)
+                                         sourceSize:MTLSizeMake(out_w, out_h, 1)
+                                           toBuffer:fx_buf[vi]
+                                  destinationOffset:0
+                             destinationBytesPerRow:fx_row
+                           destinationBytesPerImage:fx_row * out_h];
+                                [fb endEncoding];
+                            }
+                            fx_ready = 1;
+                        }
                     }
                 }
                 if (snap_buf) {
@@ -1223,6 +1302,20 @@ static void *metal_present_thread_main(void *arg)
                     write_bmp_bgra(apath, after_buf.contents, ab_w, ab_h);
                     fprintf(stderr, "[METAL PRESENT] rt a/b %ux%u -> %s/snap_%03u_rt_{off,on}.bmp\n",
                             ab_w, ab_h, snap_dir, snap_index);
+                }
+                if (fx_ready) {
+                    static const char *fx_names[4] = { "fx_mfx_on", "fx_mfx_off",
+                                                       "fx_cas_off", "fx_all_off" };
+                    for (int vi = 0; vi < 4; vi++) {
+                        if (!fx_buf[vi])
+                            continue;
+                        char fpath[512];
+                        snprintf(fpath, sizeof fpath, "%s/snap_%03u_%s.bmp",
+                                 snap_dir, snap_index, fx_names[vi]);
+                        write_bmp_bgra(fpath, fx_buf[vi].contents, out_w, out_h);
+                    }
+                    fprintf(stderr, "[METAL PRESENT] fx a/b %ux%u -> %s/snap_%03u_fx_*.bmp\n",
+                            out_w, out_h, snap_dir, snap_index);
                 }
             }
 

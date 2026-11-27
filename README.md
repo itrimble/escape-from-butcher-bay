@@ -80,8 +80,8 @@ Powering on a PlayStation controller, using an Xbox gamepad, or touching the mou
 
 ### Ray Tracing & Light Effects — Before / After
 
-Every image below is the **same presented frame** with the ray-traced visibility term bypassed
-and then composited. `RECOMP_METAL_SNAP_RT_AB=1` re-runs only the pre-scale pass, so camera
+The before/after images below are the **same presented frame** with the ray-traced visibility
+term bypassed and then composited. `RECOMP_METAL_SNAP_RT_AB=1` re-runs only the pre-scale pass, so camera
 position, character animation, lamp flicker and the 4× MSAA resolve are byte-identical on both
 sides; the only difference is the ray-traced shadow term. The captures use
 `rtShadowStrength = 1.0` (shipped default `0.38`) so the term stays legible in a still.
@@ -136,6 +136,12 @@ sides; the only difference is the ray-traced shadow term. The captures use
 | Composite | `mix(1.0, mix(1.0 - strength, 1.0, vis), lit_weight)` on lit pixels only, so stencil shadows are not crushed twice and 2D HUD rects are skipped |
 | Cost | **+0.52 ms** GPU at 4K (4.37 → 4.89 ms total, 100% BLAS hit) — see the benchmark matrix below |
 | Captures | `tools/mac/capture_rt_showcase.py` (A/B, mask and 4K stills) and `tools/mac/compose_rt_assets.py` (figures); raw runs in `pipeline/rt-showcase-*.log` |
+
+The same TLAS also consumes Starbreeze's per-light Kelvin VSH point/spot batches when a level
+records them, so dynamic lamp light casts shadows through the identical pass; this arrival view
+is sun-only (`lights=0/0` in the run log). XDR HDR output (`Shift+F5`, `RGBA16Float` EDR drawable)
+is exercised by the renderer but is not representable in the 8-bit BMP snapshots used above, so
+these figures are SDR.
 
 ## Benchmarks
 

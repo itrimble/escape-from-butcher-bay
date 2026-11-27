@@ -78,6 +78,65 @@ Powering on a PlayStation controller, using an Xbox gamepad, or touching the mou
   </tr>
 </table>
 
+## Benchmarks
+
+All macOS numbers were measured on an **Apple M4 Max** (14-core CPU, 36 GB Unified Memory, macOS 26.6.2) in live `pa1_thedream` Butcher Bay courtyard gameplay. The Original Xbox guest is VBlank-paced at **60.00 Hz** (`16.67 ms` frame budget).
+
+### Before → After Optimization Progression
+
+<p align="center">
+  <img src="docs/screenshots/bench-before-after-fps.png" alt="Before and after FPS progression chart from 9.95 FPS Linux bring-up to locked 60.00 FPS 4K Metal with Hybrid RT and XDR HDR" width="100%">
+  <br>
+  <sub><em>Live gameplay frame-rate progression from initial bring-up (9.95 FPS) through CGL OpenGL optimizations to the decoupled native 4K Metal + MetalFX + Hybrid RT + XDR HDR renderer (locked 60.00 FPS).</em></sub>
+</p>
+
+| Milestone | Backend & Output | Key Engineering Change | Gameplay FPS | Latency / Notes |
+|---|---|---|---|---|
+| **Early Linux Bring-Up** | GLES / llvmpipe · 640×480 | Initial pushbuffer blit & SDL dummy bring-up | **9.95 fps** *(8.39 min)* | Software rasterization; horizontal scanout streaks |
+| **macOS Phase 1 Baseline** | CGL OpenGL 4.1 · 640×480 | First macOS boot; CPU vertex shader interpreter | **15.6 fps** *(15.4–15.8)* | `~64 ms/frame`; CPU vertex path saturated |
+| **macOS Phase 2** | CGL OpenGL 4.1 · 640×480 | Kelvin VSH → GLSL GPU translation | **19.8 fps** *(18.2–20.2)* | Eliminated CPU vertex shading bottleneck |
+| **macOS Phase 3** | CGL OpenGL 4.1 · 640×480 | Batching & redundant state-change elimination | **33.9 fps** *(31.8–35.8)* | Cut GL driver submission overhead |
+| **macOS Phase 3.5** | CGL OpenGL 4.1 · 640×480 | Cubemap & blend-path shader specialization | **44.8 fps** *(43.4–46.2)* | Reduced generic combiner fallbacks |
+| **macOS Phase 4.5** | CGL OpenGL 4.1 · 640×480 | Async visibility queries, HW culling, dot-cube stages | **54.2 fps** *(51.7–57.2)* | `0` combiner rejects |
+| **macOS Phase 5.2** | CGL OpenGL 4.1 · 640×480 | Non-blocking PFB flush, targeted scanout, VBO/shader caches | **59.93 fps** *(59.5–60.1)* | NV2A encode `3.77 ms/frame`; `nv2a_ack` CPU `57.6% → 27.6%` |
+| **Metal Stage 4 (Sync VSync)** | Native Metal · 1080p → 4K | 4× MSAA, MetalFX 4K, CAS, Hybrid RT (main-thread VSync) | **57.0 fps** *(48.9–60.0)* | Main-thread `nextDrawable` stalls & double-VSync spikes |
+| **Current `main` (Decoupled)** | **Native Metal · 1080p → 4K EDR** | **Dedicated `USER_INTERACTIVE` presenter, late-latching, Dynamic RT, XDR HDR, Game Mode** | **60.00 fps** *(59.88–60.00)* | **`0.06–0.10 ms` publish→commit · `0.01 ms` `nextDrawable` · `0` skipped stale · `5.12 ms` total GPU** |
+
+### Resolution & Settings Matrix (Current Build on Apple M4 Max)
+
+Measured live in `pa1_thedream` courtyard gameplay (`~1,200` steady-state frames per preset) via [`tools/mac/bench_matrix.py`](tools/mac/bench_matrix.py) using Metal hardware GPU counters (`MTLCommandBuffer.GPUEndTime - GPUStartTime`). Raw results archived in [`pipeline/bench-matrix-m4max-20261127.json`](pipeline/bench-matrix-m4max-20261127.json).
+
+<p align="center">
+  <img src="docs/screenshots/bench-gpu-frametime-matrix.png" alt="Apple M4 Max hardware GPU frame time across 480p, 720p, 1080p, and 4K presets with and without Hybrid RT and XDR HDR" width="100%">
+  <br>
+  <sub><em>Stacked hardware GPU execution time (Scene GPU + Present/MetalFX/CAS GPU) across resolutions and visual presets vs. the 16.67 ms (60 FPS) frame budget.</em></sub>
+</p>
+
+| Preset | Internal Res | Output Res | MSAA / AF | Features | FPS (Med / Min) | GPU Time *(Scene / Present / Total)* | NV2A Encode | Publish→Commit | Peak RSS |
+|---|---|---|---|---|---|---|---|---|---|
+| **480p OpenGL Fallback (CGL)**\* | 640×480 (4:3) | 640×480 | 1× / 1× | Legacy CGL 4.1 (`RECOMP_NV2A_BACKEND=gl`) | **59.99** / 58.88 | n/a *(OpenGL)* | 3.77 ms | n/a | ~420 MB |
+| **480p Metal Low (1×)** | 640×480 (4:3) | 1280×720 | 1× / 1× | MetalFX Off · CAS Off · RT Off | **60.00** / 59.88 | 1.22 / 0.06 / **1.27 ms** *(7.6%)* | 2.70 ms | 0.06 ms | 460 MB |
+| **720p Metal Balanced (2×)** | 1280×720 (16:9) | 1280×720 | 2× / 8× | MetalFX + CAS · Detail On · RT Off | **60.00** / 59.94 | 1.77 / 0.08 / **1.85 ms** *(11.1%)* | 2.89 ms | 0.07 ms | 469 MB |
+| **1080p Windowed + RT (3×)** | 1920×1080 (16:9) | 1280×720 *(1×)* | 4× / 16× | MetalFX + CAS + Hybrid RT (100% BLAS hit) | **60.00** / 59.88 | 3.64 / 0.34 / **3.98 ms** *(23.9%)* | 2.92 ms | 0.08 ms | 474 MB |
+| **1080p → 1440p Retina + RT**\*\* | 1920×1080 (16:9) | 2560×1440 *(2×)* | 4× / 16× | Default Retina Windowed + MetalFX + CAS + RT | **60.00** / 59.94 | — | — | 0.08 ms | — |
+| **1080p → 4K UHD (RT Off)** | 1920×1080 (16:9) | 3840×2160 | 4× / 16× | MetalFX 4K + CAS + Detail · RT Off | **59.88** / 57.94 | 3.50 / 0.86 / **4.37 ms** *(26.2%)* | 3.54 ms | 0.10 ms | 435 MB |
+| **1080p → 4K UHD + Hybrid RT (SDR)** | 1920×1080 (16:9) | 3840×2160 | 4× / 16× | MetalFX 4K + CAS + Dynamic Hybrid RT | **59.97** / 59.88 | 3.81 / 1.08 / **4.89 ms** *(29.3%)* | 2.93 ms | 0.10 ms | 478 MB |
+| **1080p → 4K UHD + RT + XDR HDR** | 1920×1080 (16:9) | 3840×2160 EDR | 4× / 16× | MetalFX 4K + CAS + Hybrid RT + `RGBA16F` HDR | **59.97** / 59.88 | 4.06 / 1.07 / **5.12 ms** *(30.7%)* | 3.09 ms | 0.09 ms | 475 MB |
+
+<sub>\* CGL OpenGL 4.1 gameplay reference from [`pipeline/m4max-cap-opt-default-timing-20261123-152750.log`](pipeline/m4max-cap-opt-default-timing-20261123-152750.log) & [`pipeline/m4max-cap-final-windowed-60fps-20261123-153216.log`](pipeline/m4max-cap-final-windowed-60fps-20261123-153216.log). \*\* 2× Retina windowed preset from [`pipeline/metal-retina-windowed-60fps-20261124.log`](pipeline/metal-retina-windowed-60fps-20261124.log).</sub>
+
+### Measured Feature Cost & Stability Takeaways
+
+- **Hybrid Metal Ray-Traced Shadows (`+0.52 ms` GPU at 4K):** Comparing identical 4K UHD runs (`4.37 ms` RT Off vs. `4.89 ms` RT On) shows Hybrid RT adds only `+0.31 ms` scene trace/TLAS + `+0.22 ms` prescale mask composite, with a **100.0%** steady-state BLAS cache hit rate in gameplay.
+- **macOS XDR / EDR HDR Output (`+0.23 ms` GPU at 4K):** Switching `CAMetalLayer` from `BGRA8Unorm` SDR (`4.89 ms`) to `RGBA16Float` Extended Linear sRGB (`5.12 ms`) stays locked at `59.97–60.00 fps` with `0.09 ms` publish→commit latency.
+- **MetalFX 4K Spatial Upscaling (`+0.91 ms` GPU):** Scaling from `1280×720` (`3.98 ms`) to `3840×2160` 4K (`4.89 ms`) keeps total GPU load at **29.3%–30.7%** of the `16.67 ms` budget (>3.2× GPU headroom on M4 Max).
+- **Decoupled Presenter & Soak Reliability:** Across all 6 live Metal matrix runs, `skipped_stale = 0` and `nextDrawable avg = 0.01–0.03 ms`. A 13-minute continuous playtest recorded **46,200 VBlanks**, **4,148,763 GPU draws**, **0 declined shaders**, and **0 late VBlank acks** (`16.7–16.7 ms` steady pacing).
+
+To reproduce the matrix on your own Apple Silicon Mac:
+```sh
+python3 tools/mac/bench_matrix.py --measure 20
+```
+
 ## Highlights (Apple Silicon macOS)
 
 - **Locked 4K 60.00 FPS on Apple M4 Max** with native **macOS Game Mode** (`Game Mode: On` in Fullscreen Space) via a direct arm64 Mach-O `.app` bundle.

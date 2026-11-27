@@ -737,7 +737,9 @@ static id<MTLCommandBuffer> commit_cmd_buffer(int wait_complete)
     id<MTLCommandBuffer> cb = s_cmd;
     uint64_t seq = s_cmd_next_seq++;
     [cb addCompletedHandler:^(id<MTLCommandBuffer> _Nonnull completed) {
-        (void)completed;
+        CFTimeInterval dt = completed.GPUEndTime - completed.GPUStartTime;
+        if (dt > 0.0 && dt < 0.5)
+            metal_present_record_scene_gpu_us((uint64_t)(dt * 1e6));
         uint64_t prev = __atomic_load_n(&s_cmd_completed_seq, __ATOMIC_RELAXED);
         while (seq > prev && !__atomic_compare_exchange_n(
                 &s_cmd_completed_seq, &prev, seq, 1, __ATOMIC_RELEASE, __ATOMIC_RELAXED)) {}

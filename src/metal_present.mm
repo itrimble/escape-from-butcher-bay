@@ -274,6 +274,18 @@ static uint64_t s_shown_seq = 0;
 static uint64_t s_presented_count = 0;
 static uint64_t s_fresh_count = 0;
 static uint64_t s_skipped_stale_count = 0;
+static uint64_t s_scene_gpu_us_sum = 0;
+static uint64_t s_scene_gpu_count = 0;
+static uint64_t s_pres_gpu_us_sum = 0;
+static uint64_t s_pres_gpu_count = 0;
+
+extern "C" void metal_present_record_scene_gpu_us(uint64_t us)
+{
+    if (us > 0 && us < 500000ull) {
+        __atomic_add_fetch(&s_scene_gpu_us_sum, us, __ATOMIC_RELAXED);
+        __atomic_add_fetch(&s_scene_gpu_count, 1, __ATOMIC_RELAXED);
+    }
+}
 
 /* Live Toast notification & Native-4K OSD state (protected by s_pres_lock). */
 static char     s_toast_msg[160] = "";
@@ -882,7 +894,11 @@ static void *metal_present_thread_main(void *arg)
             id<MTLCommandBuffer> cmd = [queue commandBuffer];
             cmd.label = @"EFBB Present (MetalFX + CAS)";
             [cmd addCompletedHandler:^(id<MTLCommandBuffer> _Nonnull cb) {
-                (void)cb;
+                CFTimeInterval dt = cb.GPUEndTime - cb.GPUStartTime;
+                if (dt > 0.0 && dt < 0.5) {
+                    __atomic_add_fetch(&s_pres_gpu_us_sum, (uint64_t)(dt * 1e6), __ATOMIC_RELAXED);
+                    __atomic_add_fetch(&s_pres_gpu_count, 1, __ATOMIC_RELAXED);
+                }
                 dispatch_semaphore_signal(sem);
             }];
 
@@ -1101,13 +1117,21 @@ static void *metal_present_thread_main(void *arg)
                 nd_us_sum += nd_us;
                 if (nd_us > nd_us_max) nd_us_max = nd_us;
                 if (++lat_frames >= 120) {
+                    uint64_t sg_us = __atomic_exchange_n(&s_scene_gpu_us_sum, 0, __ATOMIC_RELAXED);
+                    uint64_t sg_n  = __atomic_exchange_n(&s_scene_gpu_count, 0, __ATOMIC_RELAXED);
+                    uint64_t pg_us = __atomic_exchange_n(&s_pres_gpu_us_sum, 0, __ATOMIC_RELAXED);
+                    uint64_t pg_n  = __atomic_exchange_n(&s_pres_gpu_count, 0, __ATOMIC_RELAXED);
+                    double sg_ms = sg_n ? ((double)sg_us / (double)sg_n / 1000.0) : 0.0;
+                    double pg_ms = pg_n ? ((double)pg_us / (double)pg_n / 1000.0) : 0.0;
                     fprintf(stderr,
                             "[METAL PRESENT] latency: publish->commit avg=%.2fms max=%.2fms | "
-                            "nextDrawable avg=%.2fms max=%.2fms | skipped_stale=%llu\n",
+                            "nextDrawable avg=%.2fms max=%.2fms | gpu_scene=%.2fms gpu_present=%.2fms "
+                            "gpu_total=%.2fms | skipped_stale=%llu\n",
                             (double)age_us_sum / (double)lat_frames / 1000.0,
                             (double)age_us_max / 1000.0,
                             (double)nd_us_sum / (double)lat_frames / 1000.0,
                             (double)nd_us_max / 1000.0,
+                            sg_ms, pg_ms, sg_ms + pg_ms,
                             (unsigned long long)__atomic_load_n(&s_skipped_stale_count, __ATOMIC_RELAXED));
                     lat_frames = 0;
                     age_us_sum = 0; age_us_max = 0;

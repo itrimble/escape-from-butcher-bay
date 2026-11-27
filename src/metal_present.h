@@ -50,6 +50,10 @@ void metal_present_notify_osd_dirty(void);
 int  metal_present_set_hdr_display(int enabled);
 int  metal_present_hdr_display_active(void);
 
+/* Record hardware Metal scene GPU duration (microseconds) from nv2a_metal.mm's
+ * command-buffer completion handler for RECOMP_PRESENT_FPS_LOG=1 diagnostics. */
+void metal_present_record_scene_gpu_us(uint64_t us);
+
 #ifdef __cplusplus
 }
 #endif

@@ -364,6 +364,34 @@ debug build trades those controls. Warp runs should use a copy of the save tree
 Verified in `pipeline/rt-showcase-warp8-20261127-133403.log`: Pa1_TheDream → R-stick →
 `Pa3_RecArea_Server.XDF` loads and renders the Rec Area scene.
 
+## Level Coverage — All 39 Packages
+
+The debug warp makes every shipped `*_Server.XDF` reachable, so coverage is now a sweep
+instead of a manual replay: `tools/level_smoke.py` boots to `Pa1_TheDream`, warps each
+package, waits for a lit frame, and records guest FPS plus a thumbnail. The latest run
+(**33 of 39 rendered at ~60.00 FPS**, 4 stayed black, 2 stalled the transition):
+
+<p align="center">
+  <img src="docs/screenshots/level-coverage.jpg" alt="Contact sheet of all 39 shipped level packages with status and guest FPS" width="100%">
+  <br>
+  <sub><em>One captured frame per shipped package, green = rendered at ~60 FPS, red = black or stalled. The full-size per-level table and failure logs are linked below.</em></sub>
+</p>
+
+| Result | Count | Packages |
+|---|---|---|
+| Rendered at ~60 FPS | 33 | All campaign chapters, the DLC/extras packages and the `Pa2_M_*` sub-levels that spawn into a playable view |
+| Black for 40 s | 4 | `Pa2_Intro`, `Pa2_PrisonExit`, `Pa2_Rail`, `Pa3_Intro` |
+| Transition stalled (0 FPS) | 2 | `I1_Abbott`, `Pa1_Infirmary` |
+
+Full per-level table with FPS, frame mean and evidence: [`pipeline/level-smoke.md`](pipeline/level-smoke.md)
+(failure logs in [`pipeline/level-smoke-logs/`](pipeline/level-smoke-logs/), frames in
+[`pipeline/level-smoke-frames/`](pipeline/level-smoke-frames/)).
+
+The `*_Intro` black entries are the expected cinematic cases. `Pa2_Rail` and
+`Pa2_PrisonExit` are the interesting black targets (they never produce a lit frame from a
+fresh warp), `Pa1_Infirmary` never opens its package, and `I1_Abbott` opens it and then stops
+presenting. Those six are the remaining level-specific triage list.
+
 ## Documentation
 
 - [`Handover.md`](Handover.md) — Current architecture, configuration table, build/test commands, and engineering history

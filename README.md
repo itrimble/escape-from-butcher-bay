@@ -147,7 +147,7 @@ these figures are SDR.
 
 A 50/50 slice is the clearest way to show a renderer toggle: both halves are the **same
 presented frame**, so the seam isolates the feature and nothing else. The animated wipes move
-the divider, which makes a difference that a still can hide obvious. RT slices use
+the divider, making differences that a still hides obvious. RT slices use
 `rtShadowStrength = 1.0` (shipped default `0.38`) for visibility; the MetalFX slices use the
 shipped preset.
 

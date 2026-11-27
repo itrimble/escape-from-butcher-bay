@@ -325,6 +325,40 @@ done
 | `F11` / `Cmd+F` / `Alt+Enter` | Toggle macOS Fullscreen Space (`Game Mode: On`) |
 | `F12` / `Shift+F12` | Cycle Button Glyphs (`Auto` / `PS` / `PC` / `Xbox`) / Toggle Aspect (`16:9` ↔ `4:3`) |
 
+## Debug: Level Warp
+
+The retail XBE keeps its console command system and reads controller bindings from
+`game_files/Config_Xbox_1.mpp` at boot. `changemap "<level>", 0` is the engine's own level
+transition (the campaign formats exactly that string), so a debug bind can make a spare pad
+input jump straight to any of the 39 shipped levels. That matters for coverage: only
+`Pa1_Intro` and `Pa1_TheDream` appear in the project's logs, so the other 37 packages have
+never been booted.
+
+```bash
+tools/debug_levels.py --list                  # enumerate game_files/Content/XDF
+tools/debug_levels.py --level Pa3_RecArea     # R-stick click -> changemap Pa3_RecArea, 0
+tools/debug_levels.py --chapters              # Pa1/Pa2/Pa3 starts on R-stick/Black/White
+tools/debug_levels.py --restore               # byte-identical stock config
+```
+
+The tool edits only the local `game_files/Config_Xbox_1.mpp`, keeps a one-time `.bak`, and
+rewrites the existing binding on the chosen input **in place** — binds added after the
+`bindrep` block are ignored by the input setup, and two binds on one axis fail the script
+parse. R-stick click normally toggles night vision (Black/White are zoom/flashlight), so the
+debug build trades those controls. Warp runs should use a copy of the save tree
+(`XDG_DATA_HOME=...`) so checkpoints stay clean.
+
+| `--input` | Stock binding |
+|---|---|
+| `rthumb` | Night vision |
+| `black` | Zoom |
+| `white` | Flashlight |
+| `back` | Objectives |
+| `lthumb` | Crouch |
+
+Verified in `pipeline/rt-showcase-warp8-20261127-133403.log`: Pa1_TheDream → R-stick →
+`Pa3_RecArea_Server.XDF` loads and renders the Rec Area scene.
+
 ## Documentation
 
 - [`Handover.md`](Handover.md) — Current architecture, configuration table, build/test commands, and engineering history

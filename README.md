@@ -157,6 +157,12 @@ shipped preset.
   <sub><em><strong>Hybrid RT Shadows</strong> — the divider sweeps the arrival walkway; the right half picks up the ray-traced barbed-wire shadow on the wall and the contact darkening on Johns.</em></sub>
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/raytracing-detail-slice-wipe.gif" alt="2x ray-tracing detail wipe across the barbed-wire shadow" width="80%">
+  <br>
+  <sub><em><strong>RT Detail, Wiped</strong> — the same 2× crop with the divider sweeping; the wire shadow appears with the RT side.</em></sub>
+</p>
+
 <table>
   <tr>
     <td width="50%" align="center" valign="top">

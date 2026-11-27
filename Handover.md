@@ -4,14 +4,14 @@
 
 **Playable at locked 4K 60.00 FPS on Apple M4 Max with macOS Game Mode active**, native Metal NV2A backend, MetalFX 4K spatial upscaling, CAS sharpening, optional macOS XDR/EDR HDR output (`RGBA16Float` Extended Linear sRGB), dynamic light-aware Hybrid Metal Ray-Traced Shadows, zero-spill 2D UI isolation, native macOS Mouse + Keyboard FPS controls, instant-switching HD PlayStation & Computer (PC) button/diagram glyphs, persistent live Native-4K OSD/hotkeys, click-free 6×1024 CoreAudio output, and a fully self-contained `/Applications/Escape from Butcher Bay.app` bundle.
 
-- **Git state (local-only, never push):** `master`. Recent milestones:
+- **Git state:** `main` (pushed to `github.com/itrimble/escape-from-butcher-bay`, clean source-only history excluding `game_files/`, `src/recomp/gen/`, `src/recomp_missing_entries.c`, and `pipeline/fps60-saves/`). Recent milestones:
   - `52996c6` — Native Metal NV2A backend, 4K `MTLFXSpatialScaler` + CAS presenter, Hybrid RT shadows
   - `5ccf759` — Decoupled `QOS_CLASS_USER_INTERACTIVE` presenter pthread, late-latching, 500 Hz main-thread input polling
   - `63a03fd` — Native Retina windowed scaling, macOS Fullscreen Space hotkeys, PS4 HIDAPI enhanced mode & BT rumble dedup
   - `2f2ffcb` — Direct arm64 Mach-O `CFBundleExecutable` with `macos_bundle_bootstrap()` so Apple `gamepolicyd` activates `Game Mode: On`
   - `f3f6d69` — Tracks 2, 3, 4 & PlayStation/Computer glyphs (dynamic RT lights, 2D UI isolation, PlayStation+PC HD glyphs & `GUI_Controller01` diagrams, native macOS MKB controls, radial stick tuning, Native-4K CoreGraphics OSD + live hotkeys, CoreAudio fade-in ramp, self-contained `.app` with embedded Frameworks)
-  - `HEAD` — Polish pass 1–3: instant Bluetooth connect glyph switch + toast, `settings.ini` persistence for all live hotkeys & sensitivity (`Shift+F7`/`F8`), full `.xtc` glyph audit (100% of game controller/button textures covered), fixed Kelvin `ADD`/`MAD` + 1-hop `MOV` dynamic RT light extraction, optional XDR/EDR HDR display mode (`Shift+F5`), 6×1024 CoreAudio buffer cushion + silence pre-prime, updated `input_sdl_hotplug` + new `input_mkb_tuning` unit tests (9/9 passing across 7 suites)
-- **Local untracked/ignored artifacts:** `game_files/` (local disc files), `settings.ini` (user's local preferences), `pipeline/tracks234-glyphs-bench.log`, `pipeline/polish-1-3-verify.log`.
+  - Polish pass 1–3 — instant Bluetooth connect glyph switch + toast, `settings.ini` persistence for all live hotkeys & sensitivity (`Shift+F7`/`F8`), full `.xtc` glyph audit (100% of game controller/button textures covered), fixed Kelvin `ADD`/`MAD` + 1-hop `MOV` dynamic RT light extraction, optional XDR/EDR HDR display mode (`Shift+F5`), 6×1024 CoreAudio buffer cushion + silence pre-prime, updated `input_sdl_hotplug` + new `input_mkb_tuning` unit tests (9/9 passing across 7 suites)
+- **Local ignored files (kept on disk, never committed):** `game_files/` (local disc files), `src/recomp/gen/` and `src/recomp_missing_entries.c` (generated guest C lifted from `default.xbe`), `pipeline/fps60-saves/` (local Xbox save partitions).
 
 ### Quick Build, Run, Package & Test
 

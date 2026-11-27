@@ -1,9 +1,17 @@
-# Disc images and extracted game data are never committed.
+# Disc images, extracted game data, and local save partitions are never committed.
 game_files/
-# Build trees
+pipeline/fps60-saves/
+# Generated guest C lifted locally from default.xbe is never committed.
+src/recomp/gen/
+src/recomp_missing_entries.c
+# Build trees and local archives
 build/
 build-diagnostic/
 /tmp/
+xr18.tgz
+# Python bytecode caches
+**/__pycache__/
+*.pyc
 # Local run output
 *.log
 !pipeline/*.log

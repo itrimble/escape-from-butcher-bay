@@ -7,9 +7,9 @@ engine's own level transition (the campaign builds exactly that command), so
 replacing one spare pad binding with it turns that input into a level warp.
 
 The debug bind must live where the original binding lived: a `bind` appended
-after the `bindrep` block is ignored by the input setup. This tool therefore
-replaces the existing line for the chosen input in place, always patching from
-a one-time backup so repeated runs are idempotent. `--restore` puts the
+later in the file did not take effect in testing. This tool therefore replaces
+the existing line for the chosen input in place, always patching from a
+one-time backup so repeated runs are idempotent. `--restore` puts the
 original file back.
 
 Usage:

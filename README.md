@@ -342,9 +342,8 @@ tools/debug_levels.py --restore               # byte-identical stock config
 ```
 
 The tool edits only the local `game_files/Config_Xbox_1.mpp`, keeps a one-time `.bak`, and
-rewrites the existing binding on the chosen input **in place** — binds added after the
-`bindrep` block are ignored by the input setup, and two binds on one axis fail the script
-parse. R-stick click normally toggles night vision (Black/White are zoom/flashlight), so the
+rewrites the existing binding on the chosen input **in place**; a bind appended later in the
+file (after the existing `bindrep` lines) did not take effect in testing. R-stick click normally toggles night vision (Black/White are zoom/flashlight), so the
 debug build trades those controls. Warp runs should use a copy of the save tree
 (`XDG_DATA_HOME=...`) so checkpoints stay clean.
 

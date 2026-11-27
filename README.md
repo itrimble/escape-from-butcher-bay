@@ -2,8 +2,81 @@
 
 Static recompilation runtime, native Apple Silicon **Metal / MetalFX / Hybrid RT** NV2A renderer, OpenGL/GLES fallback, input layer, and tooling for *The Chronicles of Riddick: Escape from Butcher Bay* (Original Xbox), built on [`xboxrecomp`](xboxrecomp/).
 
+<p align="center">
+  <img src="docs/screenshots/butcher-bay-4k-metal-johns.jpg" alt="Butcher Bay Correctional Facility gate rendered in 4K via native Apple Silicon Metal, MetalFX, and Hybrid RT Shadows" width="100%">
+  <br>
+  <sub><em>Butcher Bay Correctional Facility gate running on Apple M4 Max — native Metal NV2A backend at 1920×1080 (16:9 Hor+) with 4× MSAA, MetalFX 4K spatial upscaling, CAS sharpening, and Hybrid Metal Ray-Traced Shadows at locked 60.00 FPS.</em></sub>
+</p>
+
 > **No copyrighted game assets or lifted guest code are included in this repository.**
 > You must provide your own legally obtained retail Xbox copy of *The Chronicles of Riddick: Escape from Butcher Bay* to extract `game_files/` and generate `src/recomp/gen/` and `src/recomp_missing_entries.c` locally.
+
+## Screenshots
+
+### Native Apple Silicon 4K Metal + MetalFX + Hybrid RT
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/butcher-bay-4k-metal-courtyard.jpg" alt="Butcher Bay arrival walkway with mission overlay in 4K Metal" width="100%">
+      <br>
+      <sub><strong>Arrival Walkway &amp; Zero-Spill 2D HUD Isolation</strong> — 16:9 Hor+ widescreen with mission briefing UI isolated from Hybrid RT shadow darkening and CAS oversharpening inside the single 4× MSAA render pass.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/butcher-bay-4k-metal-barbedwire.jpg" alt="4K MetalFX and 4x MSAA razor wire and facility entrance detail" width="100%">
+      <br>
+      <sub><strong>4K MetalFX + CAS + 4× MSAA Detail</strong> — Alpha-tested razor wire, volumetric facility lighting, and Hybrid Metal RT contact shadows upscaled cleanly to 3840×2160.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/butcher-bay-main-menu.png" alt="3D metallic cube main menu at locked 60 FPS" width="100%">
+      <br>
+      <sub><strong>3D Metallic Cube Main Menu</strong> — Interactive 3D cube menu rendered with accurate NV2A depth/stencil sorting and locked 60 FPS pacing.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/butcher-bay-controls-xbox.png" alt="In-game Xbox controller configuration diagram" width="100%">
+      <br>
+      <sub><strong>Original Xbox Controls Screen</strong> — Authentic Xbox controller configuration diagram and button prompts preserved when playing with an Xbox controller (or <code>glyphStyle = xbox</code>).</sub>
+    </td>
+  </tr>
+</table>
+
+### Auto-Switching Procedural HD PlayStation & Computer (PC) Glyphs
+
+Powering on a PlayStation controller, using an Xbox gamepad, or touching the mouse/keyboard automatically swaps all in-game button icons (`GUI_Button_{A,B,X,Y}_32`) and the 15-callout controls diagram (`GUI_Controller01`) live at texture-bind time (or cycle manually with `F12`).
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/glyphs-playstation-hd.png" alt="Procedural HD PlayStation DualShock diagram and face button glyphs" width="100%">
+      <br>
+      <sub><strong>PlayStation Mode (Auto on DualShock 4 / DualSense)</strong> — Mipmapped 128×128 ✕ ○ □ △ glass domes and 1024×512 DualShock diagram aligned to all 15 in-game callout boxes.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/glyphs-computer-pc-hd.png" alt="Procedural HD Computer PC Keyboard and Mouse diagram and keycap glyphs" width="100%">
+      <br>
+      <sub><strong>Computer (PC) Mode (Auto on Mouse + Keyboard)</strong> — Mipmapped 128×128 keycaps (<code>SPC</code>, <code>R</code>, <code>E</code>, <code>Q</code>) and 1024×512 WASD + Mouse diagram matching native FPS controls.</sub>
+    </td>
+  </tr>
+</table>
+
+### Porting Progression: Early Bring-Up vs. Native Apple Silicon 4K Metal
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/early-linux-bringup.png" alt="Early Linux GLES bring-up showing horizontal streaks and dark lighting" width="100%">
+      <br>
+      <sub><strong>Before (Early Bring-Up)</strong> — Initial 480p GLES bring-up on Linux with horizontal scanout banding, incomplete NV2A combiners, and uncalibrated lighting.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/butcher-bay-4k-metal-johns.jpg" alt="Final native Apple Silicon 4K Metal gameplay" width="100%">
+      <br>
+      <sub><strong>After (Apple Silicon 4K Metal)</strong> — Native Metal NV2A backend with full Kelvin VSH + register combiner translation, 4× MSAA, MetalFX 4K, Hybrid RT shadows, and locked 60.00 FPS.</sub>
+    </td>
+  </tr>
+</table>
 
 ## Highlights (Apple Silicon macOS)
 

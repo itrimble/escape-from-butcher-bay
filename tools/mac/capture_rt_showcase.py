@@ -112,6 +112,8 @@ def main() -> int:
                     help="RECOMP_PAD_LIVE token sent after arriving (e.g. rthumb:200)")
     ap.add_argument("--tail", type=float, default=0.0,
                     help="extra seconds to observe after the pad steps")
+    ap.add_argument("--pad-wait", type=float, default=2.0,
+                    help="seconds between --pad-after injections")
     ap.add_argument("--fx-ab", action="store_true",
                     help="also dump same-frame MetalFX/CAS A/B images")
     ap.add_argument("--fx-trigger", action="store_true",
@@ -185,7 +187,7 @@ def main() -> int:
             press(pad, token)
             events.append({"t": round(time.monotonic() - t0, 2), "event": f"pad_{token}"})
             print(f"[rt] pad {token} at t={time.monotonic() - t0:.1f}s", flush=True)
-            time.sleep(2.0)
+            time.sleep(args.pad_wait)
         time.sleep(2.0 + args.tail)
         events.append({"t": round(time.monotonic() - t0, 2), "event": "capture_start"})
         for i in range(args.flips):

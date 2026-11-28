@@ -3,6 +3,7 @@ import {
   AbsoluteFill,
   Easing,
   Img,
+  OffthreadVideo,
   Sequence,
   interpolate,
   staticFile,
@@ -20,6 +21,8 @@ export type Beat = {
   seconds: number;
   /** "cover" crops to fill; "contain" letterboxes (charts, tall grids). */
   fit?: "cover" | "contain";
+  /** Play `src` as video (muted) instead of drawing it as a still. */
+  video?: boolean;
 };
 
 export type PostProps = {
@@ -35,22 +38,22 @@ export const defaultPost: PostProps = {
   kicker: "butcher bay // native metal",
   beats: [
     {
-      src: "assets/level-select-menu.jpg",
+      src: "assets/menu.jpg",
       caption: "F2: every level, four chapters",
       seconds: 4,
     },
     {
-      src: "assets/level-select-act4.jpg",
+      src: "assets/menu-act4.jpg",
       caption: "Pick one. It loads in place.",
       seconds: 4,
     },
     {
-      src: "assets/level-switch-cryo.jpg",
+      src: "assets/cryo.jpg",
       caption: "No restart, no config edit",
       seconds: 4,
     },
     {
-      src: "assets/rt-pigsville.jpg",
+      src: "assets/rt-composited.jpg",
       caption: "Hybrid ray-traced shadows",
       seconds: 5,
     },
@@ -136,15 +139,23 @@ const BeatView: React.FC<{beat: Beat; accent: string; first: boolean}> = ({beat,
   return (
     <AbsoluteFill style={{opacity}}>
       {beat.src ? (
-        <Img
-          src={staticFile(beat.src)}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: fit,
-            transform: fit === "cover" ? `scale(${scale})` : undefined,
-          }}
-        />
+        beat.video ? (
+          <OffthreadVideo
+            src={staticFile(beat.src)}
+            muted
+            style={{width: "100%", height: "100%", objectFit: fit}}
+          />
+        ) : (
+          <Img
+            src={staticFile(beat.src)}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: fit,
+              transform: fit === "cover" ? `scale(${scale})` : undefined,
+            }}
+          />
+        )
       ) : (
         <Card title={beat.title ?? ""} accent={accent} />
       )}

@@ -955,6 +955,8 @@ static void *metal_present_thread_main(void *arg)
                 double dt = (double)(now_pres_ns - fps_t0_ns) / 1e9;
                 if (dt > 0.05)
                     s_live_fps = (double)(p_now - fps_frames0) / dt;
+                if (getenv("RECOMP_PRESENT_FPS_LOG"))
+                    fprintf(stderr, "[METAL PRESENT] fps=%.2f\n", s_live_fps);
                 fps_t0_ns = now_pres_ns;
                 fps_frames0 = p_now;
             }
@@ -1097,8 +1099,19 @@ static void *metal_present_thread_main(void *arg)
             uint32_t snap_w = 0, snap_h = 0, mask_w = 0, mask_h = 0, mask_row = 0;
             uint32_t ab_w = 0, ab_h = 0;
             uint64_t pres_now_count = __atomic_load_n(&s_presented_count, __ATOMIC_RELAXED);
-            if (snap_dir && *snap_dir && seq != prev_shown &&
-                (pres_now_count == 10 || (pres_now_count >= s_last_snap_frame + 120))) {
+            /* Capture window for footage: while RECOMP_METAL_SNAP_TRIGGER exists,
+             * dump every (or every Nth) fresh present instead of the 2 s cadence.
+             * Stride 0 or 1 keeps every frame; 2 halves it for 30 fps output. */
+            const char *snap_trigger = getenv("RECOMP_METAL_SNAP_TRIGGER");
+            int snap_triggered = (snap_trigger && *snap_trigger) ? 1 : 0;
+            int snap_window = snap_triggered ? (access(snap_trigger, F_OK) == 0) : 0;
+            const char *snap_stride_s = getenv("RECOMP_METAL_SNAP_STRIDE");
+            unsigned snap_stride = (snap_stride_s && *snap_stride_s)
+                ? (unsigned)atoi(snap_stride_s) : 0;
+            int snap_gate = snap_triggered
+                ? (snap_window && (snap_stride <= 1 || (s_snap_idx % snap_stride) == 0))
+                : (pres_now_count == 10 || (pres_now_count >= s_last_snap_frame + 120));
+            if (snap_dir && *snap_dir && seq != prev_shown && snap_gate) {
                 do_snap = 1;
                 s_last_snap_frame = pres_now_count;
                 snap_w = out_w;

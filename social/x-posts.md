@@ -8,8 +8,8 @@ Nothing here is posted automatically. Posting is an outward action — review th
 the account, then publish one story at a time.
 
 Numbers come from this repo: `pipeline/rt-levels.md`, the benchmark matrix in `README.md`,
-and the 39-package coverage sweep. The level-switcher timing is the measured in-engine
-transition (0.40–0.41 s across test runs).
+and the 39-package coverage sweep. The switch is the engine's own map load in place; there is
+no measured transition time to quote.
 
 ---
 
@@ -37,7 +37,7 @@ transition (0.40–0.41 s across test runs).
 **Hook**
 > One key opens every level in Butcher Bay.
 > F2 lists all 39 packages by chapter; pick one and the engine loads it in place —
-> 0.4 s, no restart, no config edit. Same build, mid-session.
+> no restart, no config edit. Same build, mid-session.
 
 **Reply**
 > F2 is the menu, F3/F4 step levels, Shift steps chapters. It queues the engine's own

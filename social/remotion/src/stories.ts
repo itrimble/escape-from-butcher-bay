@@ -19,9 +19,10 @@ export const stories: Story[] = [
     accent: "#7fd4ff",
     beats: [
       {
-        src: "assets/courtyard-4k.jpg",
+        src: "assets/courtyard-walk.mp4",
+        video: true,
         caption: "A 2004 Xbox game, native on Apple Silicon.",
-        seconds: 6,
+        seconds: 4.8,
       },
       {
         src: "assets/johns-4k.jpg",
@@ -40,7 +41,7 @@ export const stories: Story[] = [
   {
     id: "S2",
     name: "39 levels, one key",
-    kicker: "level switcher // 39 packages",
+    kicker: "",
     accent: "#9ee7a8",
     beats: [
       {
@@ -49,14 +50,10 @@ export const stories: Story[] = [
         seconds: 5,
       },
       {
-        src: "assets/menu-act4.jpg",
-        caption: "Pick one. It loads in place.",
-        seconds: 5,
-      },
-      {
-        src: "assets/cryo.jpg",
-        caption: "0.4 s. No restart.",
-        seconds: 5,
+        src: "assets/level-switch.mp4",
+        video: true,
+        caption: "One key. It loads in place.",
+        seconds: 8,
       },
     ],
     endTitle: "39 levels · one key",

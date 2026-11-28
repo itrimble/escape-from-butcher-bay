@@ -45,6 +45,9 @@ void nv2a_metal_rt_record_light(const float *vsh_constants,
                                 uint32_t guest_w,
                                 uint32_t guest_h);
 
+/* Diagnostic only: count light-pass candidates and recognized shaders. */
+void nv2a_metal_rt_note_light_draw(int recognized);
+
 /* Encode any pending BLAS builds, the per-frame TLAS build, the MSL compute
  * ray-traced shadow pass, and the depth-aware bilateral soften pass into `cmd`.
  * Returns an R8Unorm shadow visibility texture (1.0 = lit, 0.0 = occluded) from

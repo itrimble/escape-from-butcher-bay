@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Capture the ray-traced shadow A/B pair on the levels the warp opened up.
 
-Every boot uses a throwaway `game_files` overlay with one binding changed to
-`changemap "<level>", 0`; the shared `game_files/Config_Xbox_1.mpp` is never
-written, so a session working on the warp path is not disturbed.
+Every boot uses a throwaway `game_files` overlay and the native `--level`
+switcher. Captures begin after the requested active-map event and settling;
+the shared config and saves are not modified.
 
 The presenter dumps, for the same presented frame, the pre-scale image with
 the RT term bypassed (`*_rt_off.bmp`) and the normal composite
@@ -11,10 +11,10 @@ the RT term bypassed (`*_rt_off.bmp`) and the normal composite
 the frame with the largest ray-traced contribution.
 
 Usage:
-    tools/mac/rt_level_sweep.py --levels Pa2_Diner Pa3_RecArea
-    tools/mac/rt_level_sweep.py --all --skip Pa2_Intro Pa2_Rail ...
+    tools/mac/rt_level_sweep.py --levels Pa2_Diner Pa3_RecArea --out /tmp/rt-run.json
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -22,6 +22,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -34,17 +35,14 @@ from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 import numpy as np  # noqa: E402
 
 XDF_DIR = ROOT / "game_files/Content/XDF"
-OUT_JSON = ROOT / "pipeline/rt-levels.json"
-OUT_DIR = ROOT / "pipeline/rt-levels"
-KNOWN_BAD = {"Pa2_Intro", "Pa2_PrisonExit", "Pa2_Rail", "Pa3_Intro",
-             "I1_Abbott", "Pa1_Infirmary"}
+wh.BIN = Path(os.environ.get("EFBB_BIN", ROOT / "build/EscapeFromButcherBay"))
 
 
 def levels() -> list[str]:
     return sorted(p.name[:-len("_Server.XDF")] for p in XDF_DIR.glob("*_Server.XDF"))
 
 
-def env_for(root: Path, data: Path, snaps: Path) -> dict:
+def env_for(root: Path, data: Path, snaps: Path, diag: bool = False) -> dict:
     env = {k: v for k, v in os.environ.items() if not k.startswith("RECOMP_")}
     env.update({
         "XDG_DATA_HOME": str(data),
@@ -52,10 +50,14 @@ def env_for(root: Path, data: Path, snaps: Path) -> dict:
         "RECOMP_METAL_SNAP_DIR": str(snaps),
         "RECOMP_METAL_SNAP_RT_AB": "1",
         "RECOMP_METAL_SNAP_MASK": "1",
+        "RECOMP_METAL_SNAP_TRIGGER": str(root.parent / "snap.trigger"),
         "RECOMP_HYBRID_RT": "1",
         "RECOMP_PRESENT_FPS_LOG": "1",
         "SDL_AUDIODRIVER": "dummy",
     })
+    if diag:
+        env["RECOMP_NV2A_DIAG"] = "1"
+        env["RECOMP_RT_LIGHT_DIAG"] = "1"
     return env
 
 
@@ -79,47 +81,44 @@ def tail(log: Path, before: int) -> str:
     return log.read_bytes()[before:].decode("latin-1", errors="ignore")
 
 
-def capture(level: str, timeout: float) -> dict:
-    ts = time.strftime("%Y%m%d-%H%M%S")
-    run = Path(f"/tmp/efbb-rt-level-{level}-{ts}")
-    shutil.rmtree(run, ignore_errors=True)
-    run.mkdir(parents=True)
+def capture(level: str, timeout: float, diag: bool = False) -> dict:
+    run = Path(tempfile.mkdtemp(prefix=f"efbb-rt-level-{level}-"))
     snaps = run / "snaps"
     snaps.mkdir()
     root = wh.prepare_overlay(run, level)
     cap.clone_saves(run / "data")
     log = run / "run.log"
     pad = root / "pad"
-    env = env_for(root, run / "data", snaps)
+    env = env_for(root, run / "data", snaps, diag)
+    with wh.BIN.open("rb") as binary:
+        digest = hashlib.sha256()
+        for block in iter(lambda: binary.read(1024 * 1024), b""):
+            digest.update(block)
+        binary_sha256 = digest.hexdigest()
     result = {"level": level, "run": str(run), "loaded": False, "fps": None,
-              "note": ""}
+              "binary_sha256": binary_sha256, "note": ""}
     t0 = time.monotonic()
     with log.open("wb") as out:
-        proc = subprocess.Popen([str(wh.BIN)], cwd=str(root), env=env,
+        proc = subprocess.Popen([str(wh.BIN), "--level", level], cwd=str(root), env=env,
                                 stdout=out, stderr=subprocess.STDOUT)
     try:
-        if not cap.drive_to_courtyard(log, proc, pad, t0):
-            result["note"] = "boot failed"
-            return result
-        before = log.stat().st_size
-        existing = [int(f.name[5:8]) for f in snaps.glob("snap_*.bmp")]
-        warp_index = (max(existing) + 1) if existing else 0
-        result["warp_frame"] = warp_index
-        cap.press(pad, "rthumb:300")
-        marker = re.escape(level) + r"_Server\.XDF"
-        deadline = time.monotonic() + timeout
+        marker = re.compile(r"\[WARP\] active map -> (\S+)", re.IGNORECASE)
+        deadline = t0 + 200.0 + timeout
+        next_press = t0 + 20.0
         while time.monotonic() < deadline:
-            window = log.read_bytes()[before:].decode("latin-1", errors="ignore")
-            if re.search(marker, window, re.IGNORECASE):
+            window = log.read_text(errors="ignore")
+            maps = marker.findall(window)
+            if maps and maps[-1].lower() == level.lower():
                 result["loaded"] = True
                 break
             if proc.poll() is not None:
                 break
+            if time.monotonic() >= next_press:
+                cap.press(pad, "a:500")
+                next_press = time.monotonic() + 3.5
             time.sleep(0.4)
         if result["loaded"]:
-            # Wait for the streamed level to actually present at speed; a
-            # 7 s wall-clock wait sampled loading screens and black frames on
-            # several packages.
+            before = log.stat().st_size
             deadline = time.monotonic() + 35.0
             while time.monotonic() < deadline:
                 # Only frames logged after the warp count: the previous
@@ -131,10 +130,34 @@ def capture(level: str, timeout: float) -> dict:
                 if proc.poll() is not None:
                     break
                 time.sleep(0.5)
-            time.sleep(3.0)
+            time.sleep(5.0)
+            maps = marker.findall(log.read_text(errors="ignore"))
+            if not maps or maps[-1].lower() != level.lower():
+                result["loaded"] = False
+                result["note"] = "active map changed before capture"
+                return result
+            # Capture only after the active-map event and settling. Pulse the
+            # trigger to avoid writing full-resolution images every frame.
+            trigger = run / "snap.trigger"
+            for _ in range(3):
+                count = len(list(snaps.glob("*_rt_on.bmp")))
+                trigger.touch()
+                stop = time.monotonic() + 4.0
+                while time.monotonic() < stop and proc.poll() is None:
+                    if len(list(snaps.glob("*_rt_on.bmp"))) > count:
+                        break
+                    time.sleep(0.05)
+                trigger.unlink(missing_ok=True)
+                time.sleep(2.0)
             vals = [float(v) for v in
                     re.findall(r"presented ([\d.]+) fps", tail(log, before))]
-            result["fps"] = max(vals[-6:], default=None)
+            result["fps"] = vals[-6:]
+            maps = marker.findall(log.read_text(errors="ignore"))
+            if not maps or maps[-1].lower() != level.lower():
+                result["loaded"] = False
+                result["note"] = "active map changed during capture"
+        else:
+            result["note"] = "requested active map not observed"
     finally:
         if proc.poll() is None:
             proc.send_signal(signal.SIGTERM)
@@ -169,7 +192,9 @@ def frame_stats(snaps: Path, min_frame: int = 0) -> list[dict]:
         delta = np.abs(b - a)
         row = {"frame": int(idx), "delta_mean": float(delta.mean()),
                "delta_max": float(delta.max()), "changed_pct": float(
-                   (delta.max(axis=2) > 6).mean() * 100.0)}
+                   (delta.max(axis=2) > 6).mean() * 100.0),
+               "mean_luminance": float(a.mean()),
+               "bright_pixel_pct": float((a.max(axis=2) > 16).mean() * 100.0)}
         mask = snaps / f"snap_{idx}_mask.pgm"
         if mask.is_file():
             m = np.asarray(Image.open(mask).convert("L"))
@@ -212,37 +237,48 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--levels", nargs="+", default=None)
     ap.add_argument("--all", action="store_true")
-    ap.add_argument("--skip", nargs="*", default=sorted(KNOWN_BAD))
+    ap.add_argument("--skip", nargs="*", default=[],
+                    help="packages to omit explicitly")
     ap.add_argument("--timeout", type=float, default=60.0)
-    ap.add_argument("--out", type=Path, default=OUT_JSON)
+    ap.add_argument("--diag", action="store_true", help="enable NV2A diagnostics")
+    ap.add_argument("--out", type=Path, required=True,
+                    help="new results JSON; existing evidence is never overwritten")
     args = ap.parse_args()
 
     todo = args.levels or (levels() if args.all else None)
     if not todo:
         ap.error("pass --levels or --all")
+    unknown = set(todo) - set(levels())
+    if unknown:
+        ap.error("unknown level(s): " + ", ".join(sorted(unknown)))
     todo = [l for l in todo if l not in args.skip]
+    if args.out.exists():
+        ap.error("--out already exists; choose a new results file")
+    args.out.parent.mkdir(parents=True, exist_ok=True)
     results = []
-    if args.out.is_file():
-        results = json.loads(args.out.read_text())
-    results = [r for r in results if r["level"] not in todo]
-    done = {r["level"] for r in results if r.get("loaded")}
     for level in todo:
-        if level in done:
-            print(f"[rt] skip {level} (already captured)", flush=True)
-            continue
         if not wait_idle():
             print(f"[rt] {level}: another instance stayed up; stopping", flush=True)
             break
         print(f"[rt] {level}", flush=True)
-        rec = capture(level, args.timeout)
+        rec = capture(level, args.timeout, args.diag)
         if rec.get("loaded"):
             stats = frame_stats(Path(rec["snaps"]), rec.get("warp_frame", 0))
             rec["frames"] = stats
             if stats:
-                best = max(stats, key=lambda s: s["delta_mean"])
+                usable = [s for s in stats if s["mean_luminance"] >= 10.0 and
+                          s["bright_pixel_pct"] >= 5.0 and
+                          "occluded_pct" in s]
+                best = max(usable or stats, key=lambda s: s["delta_mean"])
                 rec["best"] = best
+                if best["mean_luminance"] < 10.0 or best["bright_pixel_pct"] < 5.0:
+                    rec["note"] = "very dark frame (brightness heuristic); RT coverage unverified"
+                elif "occluded_pct" not in best:
+                    rec["note"] = "no RT mask captured; RT coverage unverified"
+                elif best["delta_mean"] < 0.05:
+                    rec["note"] = "no measurable RT contribution in selected entry view"
                 panel(Path(rec["snaps"]), best["frame"],
-                      OUT_DIR / f"{level}-ab.jpg")
+                      args.out.parent / args.out.stem / f"{level}-ab.jpg")
             else:
                 rec["note"] = "no rt a/b dumps"
         results.append(rec)

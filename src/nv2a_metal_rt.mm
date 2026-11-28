@@ -9,7 +9,8 @@
  *
  * Pipeline (encoded asynchronously on the shared scene MTLCommandBuffer):
  *   1. Cached BLAS pool (256 LRU slots keyed by guest phys_addr, tri_count,
- *      vertex_count, and position fingerprint). Cache misses copy compact
+ *      vertex_count, and fingerprints of all positions and triangle indices).
+ *      Cache misses copy compact
  *      float3 positions + uint16 indices into a 3-slot shared staging buffer
  *      and build up to 32 new BLASes/frame on GPU without blocking.
  *   2. Per-frame TLAS (MTLInstanceAccelerationStructure, PreferFastBuild)
@@ -273,6 +274,7 @@ struct BlasEntry {
     uint32_t   vertex_count;
     uint32_t   stride;
     uint64_t   pos_hash;
+    uint64_t   index_hash;
     uint64_t   last_used;
     id<MTLAccelerationStructure> blas;
 };
@@ -336,14 +338,33 @@ static int s_ring_ready = 0;
 static uint64_t s_rt_frames = 0;
 static uint64_t s_rt_blas_hits = 0;
 static uint64_t s_rt_blas_builds = 0;
+static uint64_t s_light_candidates, s_light_recognized, s_light_attempts;
+static uint64_t s_light_bad_input, s_light_bad_viewport, s_light_bad_constant;
+static uint64_t s_light_bad_matrix, s_light_bad_position, s_light_accepted, s_light_full;
 
-static inline uint64_t fast_pos_fingerprint(const uint8_t *base, uint32_t stride, uint32_t vcount)
+static int light_diag_enabled(void)
+{
+    static int enabled = -1;
+    if (enabled < 0)
+        enabled = getenv("RECOMP_RT_LIGHT_DIAG") != NULL;
+    return enabled;
+}
+
+void nv2a_metal_rt_note_light_draw(int recognized)
+{
+    if (light_diag_enabled()) {
+        s_light_candidates++;
+        if (recognized)
+            s_light_recognized++;
+    }
+}
+
+static inline uint64_t pos_fingerprint(const uint8_t *base, uint32_t stride, uint32_t vcount)
 {
     uint64_t h = 0x9E3779B97F4A7C15ull ^ ((uint64_t)vcount << 32) ^ stride;
-    uint32_t samples[4] = {0, vcount / 3u, (vcount * 2u) / 3u, vcount > 0 ? vcount - 1u : 0};
-    for (int i = 0; i < 4; i++) {
+    for (uint32_t i = 0; i < vcount; i++) {
         uint32_t w0 = 0, w1 = 0, w2 = 0;
-        const uint8_t *p = base + (size_t)samples[i] * stride;
+        const uint8_t *p = base + (size_t)i * stride;
         memcpy(&w0, p + 0, 4);
         memcpy(&w1, p + 4, 4);
         memcpy(&w2, p + 8, 4);
@@ -351,6 +372,14 @@ static inline uint64_t fast_pos_fingerprint(const uint8_t *base, uint32_t stride
         h = (h ^ (uint64_t)w2) * 0x94D049BB133111EBull;
     }
     return h ^ (h >> 31);
+}
+
+static inline uint64_t index_fingerprint(const uint8_t *base, size_t bytes)
+{
+    uint64_t h = 0xCBF29CE484222325ull;
+    for (size_t i = 0; i < bytes; i++)
+        h = (h ^ base[i]) * 0x100000001B3ull;
+    return h;
 }
 
 int nv2a_metal_rt_init(id<MTLDevice> device)
@@ -430,8 +459,12 @@ void nv2a_metal_rt_reset_frame(void)
 void nv2a_metal_rt_record_light(const float *c, int light_const_reg,
                                 uint32_t guest_w, uint32_t guest_h)
 {
-    if (!s_rt_supported || !c || light_const_reg < 7 || light_const_reg >= 188)
+    int diag = light_diag_enabled();
+    if (diag) s_light_attempts++;
+    if (!s_rt_supported || !c || light_const_reg < 7 || light_const_reg >= 188) {
+        if (diag) s_light_bad_input++;
         return;
+    }
 
     const float *c4 = c + 4 * 4;
     const float *c5 = c + 5 * 4;
@@ -442,17 +475,23 @@ void nv2a_metal_rt_record_light(const float *c, int light_const_reg,
 
     if (fabsf(c191[0] - (float)guest_w * 0.5f) > 24.0f ||
         fabsf(c191[1] - (float)guest_h * 0.5f) > 24.0f ||
-        fabsf(c190[3]) < 1.0f || !isfinite(c190[3]))
+        fabsf(c190[3]) < 1.0f || !isfinite(c190[3])) {
+        if (diag) s_light_bad_viewport++;
         return;
-    if (!isfinite(lc[0]) || !isfinite(lc[1]) || !isfinite(lc[2]))
+    }
+    if (!isfinite(lc[0]) || !isfinite(lc[1]) || !isfinite(lc[2])) {
+        if (diag) s_light_bad_constant++;
         return;
+    }
 
     float len4_sq = c4[0]*c4[0] + c4[1]*c4[1] + c4[2]*c4[2];
     float len5_sq = c5[0]*c5[0] + c5[1]*c5[1] + c5[2]*c5[2];
     float len6_sq = c6[0]*c6[0] + c6[1]*c6[1] + c6[2]*c6[2];
     if (len4_sq < 1e-4f || len5_sq < 1e-4f || len6_sq < 1e-4f ||
-        len4_sq > 1e4f || len5_sq > 1e4f || len6_sq > 1e4f)
+        len4_sq > 1e4f || len5_sq > 1e4f || len6_sq > 1e4f) {
+        if (diag) s_light_bad_matrix++;
         return;
+    }
 
     /* Transform object-space light position through Starbreeze's Object-to-View c[4..6]. */
     simd_float3 lv = simd_make_float3(
@@ -460,13 +499,16 @@ void nv2a_metal_rt_record_light(const float *c, int light_const_reg,
         c5[0]*lc[0] + c5[1]*lc[1] + c5[2]*lc[2] + c5[3],
         c6[0]*lc[0] + c6[1]*lc[1] + c6[2]*lc[2] + c6[3]);
     float d = simd_length(lv);
-    if (!isfinite(d) || d < 8.0f || d > 2400.0f || lv.z < -350.0f)
+    if (!isfinite(d) || d < 8.0f || d > 2400.0f || lv.z < -350.0f) {
+        if (diag) s_light_bad_position++;
         return;
+    }
 
     /* Cluster nearby light samples so dominant scene lights rise to the top. */
     for (unsigned i = 0; i < s_frame_light_count; i++) {
         if (simd_distance(s_frame_lights[i].pos_view, lv) < 28.0f) {
             s_frame_lights[i].hits++;
+            if (diag) s_light_accepted++;
             return;
         }
     }
@@ -474,6 +516,9 @@ void nv2a_metal_rt_record_light(const float *c, int light_const_reg,
         s_frame_lights[s_frame_light_count].pos_view = lv;
         s_frame_lights[s_frame_light_count].hits = 1;
         s_frame_light_count++;
+        if (diag) s_light_accepted++;
+    } else if (diag) {
+        s_light_full++;
     }
 }
 
@@ -570,7 +615,10 @@ void nv2a_metal_rt_record_draw(id<MTLBuffer> vbo_buf,
     }
 
     const uint8_t *vsrc = (const uint8_t *)vbo_buf.contents + pos_off;
-    uint64_t phash = fast_pos_fingerprint(vsrc, stride, vertex_count);
+    const uint8_t *isrc = (const uint8_t *)ibo_buf.contents + ibo_off;
+    size_t index_bytes = (size_t)tri_count * 3u * sizeof(uint16_t);
+    uint64_t phash = pos_fingerprint(vsrc, stride, vertex_count);
+    uint64_t ihash = index_fingerprint(isrc, index_bytes);
 
     /* Look up BLAS in LRU cache. */
     int slot = -1;
@@ -578,7 +626,8 @@ void nv2a_metal_rt_record_draw(id<MTLBuffer> vbo_buf,
     for (unsigned i = 0; i < RT_BLAS_CACHE_SLOTS; i++) {
         BlasEntry *e = &s_blas_cache[i];
         if (e->valid && e->phys_addr == phys_addr && e->tri_count == tri_count &&
-            e->vertex_count == vertex_count && e->stride == stride && e->pos_hash == phash) {
+            e->vertex_count == vertex_count && e->stride == stride && e->pos_hash == phash &&
+            e->index_hash == ihash) {
             e->last_used = ++s_blas_clock;
             slot = (int)i;
             s_rt_blas_hits++;
@@ -615,7 +664,7 @@ void nv2a_metal_rt_record_draw(id<MTLBuffer> vbo_buf,
         uint8_t *vdst = dst_base + v_off;
         for (uint32_t v = 0; v < vertex_count; v++)
             memcpy(vdst + (size_t)v * 12u, vsrc + (size_t)v * stride, 12u);
-        memcpy(dst_base + i_off, (const uint8_t *)ibo_buf.contents + ibo_off, i_bytes);
+        memcpy(dst_base + i_off, isrc, i_bytes);
         s_staging_used = i_off + i_bytes;
 
         BlasEntry *e = &s_blas_cache[slot];
@@ -625,6 +674,7 @@ void nv2a_metal_rt_record_draw(id<MTLBuffer> vbo_buf,
         e->vertex_count = vertex_count;
         e->stride = stride;
         e->pos_hash = phash;
+        e->index_hash = ihash;
         e->last_used = ++s_blas_clock;
         e->blas = nil;
 
@@ -908,6 +958,21 @@ id<MTLTexture> nv2a_metal_rt_encode_shadows(id<MTLCommandBuffer> cmd,
                     (unsigned long long)s_rt_blas_builds,
                     picked, s_frame_light_count,
                     light_view.x, light_view.y, light_view.z);
+        }
+        if ((s_rt_frames == 1 || (s_rt_frames % 300) == 0) && light_diag_enabled()) {
+            fprintf(stderr, "[NV2A RT LIGHT] cumulative candidates=%llu recognized=%llu "
+                    "attempts=%llu accepted=%llu bad_input=%llu viewport=%llu "
+                    "constant=%llu matrix=%llu position=%llu full=%llu\n",
+                    (unsigned long long)s_light_candidates,
+                    (unsigned long long)s_light_recognized,
+                    (unsigned long long)s_light_attempts,
+                    (unsigned long long)s_light_accepted,
+                    (unsigned long long)s_light_bad_input,
+                    (unsigned long long)s_light_bad_viewport,
+                    (unsigned long long)s_light_bad_constant,
+                    (unsigned long long)s_light_bad_matrix,
+                    (unsigned long long)s_light_bad_position,
+                    (unsigned long long)s_light_full);
         }
 
         nv2a_metal_rt_reset_frame();

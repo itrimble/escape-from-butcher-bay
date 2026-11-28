@@ -5,7 +5,7 @@ Static recompilation runtime, native Apple Silicon **Metal / MetalFX / Hybrid RT
 <p align="center">
   <img src="docs/screenshots/butcher-bay-4k-metal-johns.jpg" alt="Butcher Bay Correctional Facility gate rendered in 4K via native Apple Silicon Metal, MetalFX, and Hybrid RT Shadows" width="100%">
   <br>
-  <sub><em>Butcher Bay Correctional Facility gate running on Apple M4 Max — native Metal NV2A backend at 1920×1080 (16:9 Hor+) with 4× MSAA, MetalFX 4K spatial upscaling, CAS sharpening, and Hybrid Metal Ray-Traced Shadows at locked 60.00 FPS.</em></sub>
+  <sub><em>Butcher Bay Correctional Facility gate running on Apple M4 Max — native Metal NV2A backend at 1920×1080 (16:9 Hor+) with 4× MSAA, MetalFX 4K spatial upscaling, CAS sharpening, and Hybrid Metal Ray-Traced Shadows. Earlier 60 FPS measurements predate the November 28 cache change.</em></sub>
 </p>
 
 > **No copyrighted game assets or lifted guest code are included in this repository.**
@@ -143,38 +143,27 @@ is sun-only (`lights=0/0` in the run log). XDR HDR output (`Shift+F5`, `RGBA16Fl
 is exercised by the renderer but is not representable in the 8-bit BMP snapshots used above, so
 these figures are SDR.
 
-### Ray-Traced Shadows Across the Level Set
+### Finding the Missing Lights — November 28, 2026
 
-The hybrid pass is engine-wide: the same per-frame TLAS and cached BLAS pool shades every
-package the level switcher can reach. `tools/mac/rt_level_sweep.py` boots each package through
-a throwaway `game_files` overlay, warps in, waits for the streamed level to present at speed,
-and keeps the presenter's same-frame A/B pair — `rt_off` re-runs the pre-scale pass with the
-ray-traced visibility term bypassed, `rt_on` is the normal composite, `mask` is the half-res
-visibility buffer. Both images come from one frame, so the pair isolates the ray-traced term
-with no camera motion between them. All captures use the shipped `rtShadowStrength = 0.38`.
+I found two mistakes in the Kelvin vertex-shader light detector: it read one source selector from the wrong bits and missed a valid constant selector. The corrected detector is in [`bfa1090`](https://github.com/itrimble/escape-from-butcher-bay/commit/bfa1090); the same change also fingerprints vertex positions and indices for the ray-tracing geometry cache. The build and a focused decoder test passed.
 
-<p align="center">
-  <img src="docs/screenshots/rt-levels-showcase.jpg" alt="Ray-traced shadows on Guard Quarters, Cargo Transport, Lower Mines and Prison Riot" width="100%">
-  <br>
-  <sub><em>Four of the 21 packages with a visible ray-traced contribution: the guard-quarters gate, the cargo-transport bulkhead, the lower-mines door and the prison-riot corridor. Each row is RT bypassed · RT composited · 8× delta from the same frame.</em></sub>
-</p>
+In one Corporate Office entry view, the earlier diagnostic run reported **zero** extracted local lights. After the fix, a separate run recorded **five candidate lights**, of which the pass selected four. This is encouraging, not proof that those positions or shadows are correct throughout the level. The RT-on/off difference in the selected Corporate Office frame was small: **0.028 mean 8-bit RGB levels**, with **0.20%** of the mask below half visibility.
 
-33 of the 39 packages produced a lit A/B pair; the six that already stall or stay black in the
-coverage sweep were excluded. `pipeline/rt-levels.md` has the full table: the delta column is
-the mean |on − off| in 8-bit units, “changed” the share of pixels that moved, and “occluded”
-the share of the visibility mask in shadow.
+![Corporate Office frame with RT bypassed, RT composited and eight-times amplified difference](docs/screenshots/rt-corporate-20261128.jpg)
 
-| Result | Packages |
-|---|---|
-| Visible ray-traced contribution (delta ≥ 0.05) | 21 |
-| No direct-lit contribution in the entry view | 12 |
-| Strongest | Guard Quarters 6.56, Cargo Transport 3.61, Lower Mines 2.58, Prison Riot 1.83 |
+*Corporate Office entry frame, captured November 28, 2026 at 2:03 p.m. Central. Left: RT composite bypassed; middle: composite enabled; right: 8× amplified same-frame difference. Both images use the same camera and the default 0.38 strength.*
 
-Two things shape the numbers. The pass only darkens pixels the light path marks as lit, so
-ambient-only interiors gain nothing; and the camera is wherever the package's entry point drops
-it, which is sometimes a cutscene or a dark checkpoint room. The strong rows are exteriors and
-light-shafted interiors; the twelve zero rows are entry views with no direct light in frame,
-not a disabled pass.
+![Arrival frame with RT bypassed, RT composited and eight-times amplified difference](docs/screenshots/rt-arrival-20261128.jpg)
+
+*Arrival entry sequence, captured November 28, 2026 at 2:07 p.m. Central. The same-frame comparison shows a 0.431 mean 8-bit RGB difference; 3.4% of pixels changed by more than 6 levels in at least one channel. The title overlay is part of this captured frame.*
+
+![Animated wipe of the Arrival frame with RT bypassed and composited](docs/screenshots/rt-arrival-20261128-wipe.gif)
+
+*Animated comparison of the same Arrival still, captured November 28, 2026. The moving divider is an edit; this is not gameplay video. Both sides receive the same display-gamma lift. [Watch the MP4 version](docs/screenshots/rt-arrival-20261128-wipe.mp4) or see the [full-resolution split still](docs/screenshots/rt-arrival-20261128-split.jpg).*
+
+I also checked Final Battle: its sampled entry view reported two local lights and two RT geometry instances, but no visible RT difference. Some Mine Rift, Tower 19 and Mine Exit captures were too dark to judge. An earlier 33-package sweep could select frames before the requested map became active; its results remain historical leads, not proof of level-wide coverage. The updated [`rt_level_sweep.py`](tools/mac/rt_level_sweep.py) waits for the requested active-map event and flags dark views, though that event alone still does not prove a level finished loading.
+
+Performance is open. Arrival fell to 0–20 FPS with audio underruns during capture under heavy concurrent load. The cost of the new full-geometry fingerprints and the effect of system load have not been isolated. I have not completed a controlled benchmark, a full playthrough, or visual review of the other levels.
 
 ### Sliced Enables — Same Frame, One Seam
 
@@ -236,7 +225,7 @@ any such pair into the split still and the sweep GIF above.
 
 ## Benchmarks
 
-All macOS numbers were measured on an **Apple M4 Max** (14-core CPU, 36 GB Unified Memory, macOS 26.6.2) in live `pa1_thedream` Butcher Bay courtyard gameplay. The Original Xbox guest is VBlank-paced at **60.00 Hz** (`16.67 ms` frame budget).
+These historical measurements predate the November 28 geometry-cache change and do not establish current performance. All macOS numbers were measured on an **Apple M4 Max** (14-core CPU, 36 GB Unified Memory, macOS 26.6.2) in live `pa1_thedream` Butcher Bay courtyard gameplay. The Original Xbox guest is VBlank-paced at **60.00 Hz** (`16.67 ms` frame budget).
 
 ### Before → After Optimization Progression
 
@@ -256,9 +245,9 @@ All macOS numbers were measured on an **Apple M4 Max** (14-core CPU, 36 GB Unifi
 | **macOS Phase 4.5** | CGL OpenGL 4.1 · 640×480 | Async visibility queries, HW culling, dot-cube stages | **54.2 fps** *(51.7–57.2)* | `0` combiner rejects |
 | **macOS Phase 5.2** | CGL OpenGL 4.1 · 640×480 | Non-blocking PFB flush, targeted scanout, VBO/shader caches | **59.93 fps** *(59.5–60.1)* | NV2A encode `3.77 ms/frame`; `nv2a_ack` CPU `57.6% → 27.6%` |
 | **Metal Stage 4 (Sync VSync)** | Native Metal · 1080p → 4K | 4× MSAA, MetalFX 4K, CAS, Hybrid RT (main-thread VSync) | **57.0 fps** *(48.9–60.0)* | Main-thread `nextDrawable` stalls & double-VSync spikes |
-| **Current `main` (Decoupled)** | **Native Metal · 1080p → 4K EDR** | **Dedicated `USER_INTERACTIVE` presenter, late-latching, Dynamic RT, XDR HDR, Game Mode** | **60.00 fps** *(59.88–60.00)* | **`0.06–0.10 ms` publish→commit · `0.01 ms` `nextDrawable` · `0` skipped stale · `5.12 ms` total GPU** |
+| **November 27 baseline (Decoupled)** | **Native Metal · 1080p → 4K EDR** | **Dedicated `USER_INTERACTIVE` presenter, late-latching, Dynamic RT, XDR HDR, Game Mode** | **60.00 fps** *(59.88–60.00)* | **`0.06–0.10 ms` publish→commit · `0.01 ms` `nextDrawable` · `0` skipped stale · `5.12 ms` total GPU** |
 
-### Resolution & Settings Matrix (Current Build on Apple M4 Max)
+### Resolution & Settings Matrix (November 27 Baseline on Apple M4 Max)
 
 Measured live in `pa1_thedream` courtyard gameplay (`~1,200` steady-state frames per preset) via [`tools/mac/bench_matrix.py`](tools/mac/bench_matrix.py) using Metal hardware GPU counters (`MTLCommandBuffer.GPUEndTime - GPUStartTime`). Raw results archived in [`pipeline/bench-matrix-m4max-20261127.json`](pipeline/bench-matrix-m4max-20261127.json).
 
@@ -295,7 +284,7 @@ python3 tools/mac/bench_matrix.py --measure 20
 
 ## Highlights (Apple Silicon macOS)
 
-- **Locked 4K 60.00 FPS on Apple M4 Max** with native **macOS Game Mode** (`Game Mode: On` in Fullscreen Space) via a direct arm64 Mach-O `.app` bundle.
+- **Earlier 4K 60 FPS measurements on Apple M4 Max** (current performance needs a fresh benchmark), with native **macOS Game Mode** (`Game Mode: On` in Fullscreen Space) via a direct arm64 Mach-O `.app` bundle.
 - **Native Metal NV2A Backend (`src/nv2a_metal.mm`, `src/nv2a_vsh_msl.c`, `src/nv2a_combiner_msl.c`)**:
   - 4× MSAA `RGBA16Float` + `Depth32Float_Stencil8` rendering at `1920×1080` (16:9 Hor+) or `1920×1440` (4:3), upscaled to 4K via `MTLFXSpatialScaler` + Contrast Adaptive Sharpening (CAS).
   - Decoupled `QOS_CLASS_USER_INTERACTIVE` triple-buffered `CAMetalLayer` presenter (`src/metal_present.mm`).
@@ -448,10 +437,7 @@ path.
 
 ## Level Coverage — All 39 Packages
 
-The debug warp makes every shipped `*_Server.XDF` reachable, so coverage is now a sweep
-instead of a manual replay: `tools/level_smoke.py` boots to `Pa1_TheDream`, warps each
-package, waits for a lit frame, and records guest FPS plus a thumbnail. The latest run
-(**33 of 39 rendered at ~60.00 FPS**, 4 stayed black, 2 stalled the transition):
+The earlier `tools/level_smoke.py` sweep reported **33 of 39** packages rendered at around 60 FPS, four black and two stalled. These are historical entry-view results, not verified level-wide coverage; the level identity and settling checks require further validation. The contact sheet below is retained as a record of that run:
 
 <p align="center">
   <img src="docs/screenshots/level-coverage.jpg" alt="Contact sheet of all 39 shipped level packages with status and guest FPS" width="100%">

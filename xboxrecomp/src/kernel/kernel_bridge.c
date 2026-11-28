@@ -3424,7 +3424,17 @@ static void kernel_vblank_raise(void)
 
 static uint64_t vblank_due(uint64_t t0_ns, uint64_t n)
 {
-    return t0_ns + n * 1000000000ull / 60u;
+    /* RECOMP_VBLANK_HZ overrides the 60 Hz guest vblank schedule (high-refresh
+     * experiments). The default stays 60 so every existing run is unchanged. */
+    static unsigned hz;
+    if (hz == 0) {
+        const char *e = getenv("RECOMP_VBLANK_HZ");
+        long v = (e && *e) ? strtol(e, NULL, 10) : 60;
+        hz = (v >= 1 && v <= 1000) ? (unsigned)v : 60u;
+        if (hz != 60u)
+            fprintf(stderr, "  [NV2A] vblank schedule %u Hz (RECOMP_VBLANK_HZ)\n", hz);
+    }
+    return t0_ns + n * 1000000000ull / hz;
 }
 
 static int kernel_vblank_tick_ns(uint64_t now_ns, uint64_t *next_due_ns)

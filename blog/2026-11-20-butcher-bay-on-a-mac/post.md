@@ -1,10 +1,10 @@
 ---
 project: Butcher Bay
 title: The Mac Draws the Cell Block at Sixty
-summary: This Mac played the Universal logo at about 59 frames a second, then the window code aborted. A day later it drew the cell block at 59 to 60, with sound. The black band along the bottom was in the game's own art.
+summary: This Mac draws the cell block at sixty, then moves the renderer onto Metal: 4K, 4x MSAA, optional ray-traced shadows at +0.52 ms, and all 39 levels behind one key. Thirty-three present at speed; six do not, and they are named.
 format: longform
 category: games
-stats: This Mac, cell block = 59.2 to 60.3 | 41 consecutive frames, no band | Audio = 0 underruns | 20 Nov logo = about 59, then an abort | Neo menus = about 60 | Neo cells = 1 to 4
+stats: This Mac (M4 Max), 4K Metal = 60.00 fps | RT = +0.52 ms at 4K, visible on 21 of 33 captured levels | 33 of 39 packages at ~60 | F2 reaches all 39 | 20 Nov logo = about 59, then an abort
 ---
 
 I have been trying to make The Chronicles of Riddick: Escape from Butcher Bay run as an ordinary program on my Mac, at a full sixty frames a second. Tonight this Mac compiled its own copy and played the Universal logo at about fifty-nine frames a second. A few seconds later the program aborted. The prison cells are still unmeasured on this machine. On the MacBook Neo, running Omarchy, the menus already hold sixty and the cells do not.
@@ -117,11 +117,69 @@ Ian played it before I finished this and found what my own numbers had missed. T
 
 Profiling that state found the real stall. Every video frame was being uploaded into a texture the graphics driver was still reading from the previous frame, so the driver waited for the chip (`GLDShareGroupRec::waitUsage`, 193 of 214 samples in the hottest path). The renderer now stages those uploads through three rotating textures, so the one being written is never the one in flight. Measured on the intro movie, distinct content frames went from 26 to 37 a second, and the wait disappears from the profile.
 
-That is progress, not arrival: the present rate during the intro still swings between 26 and 59, and I have not re-measured the cutscenes since. What I will not do again is quote a flip rate as if it were the game's speed.So the sentence I would not write last night is now true: this Mac draws the game at sixty. What is still true is that I have run the opening block and one later stream, not a playthrough. The sign over the corridor, the subtitle box, the Help prompt — all of it is the game. Whether a crowded fight holds sixty I do not know yet, and I am not going to claim it.
+That is progress, not arrival: the present rate during the intro still swings between 26 and 59, and I have not re-measured the cutscenes since. What I will not do again is quote a flip rate as if it were the game's speed. So the sentence I would not write last night is now true: this Mac draws the game at sixty. What is still true is that I have run the opening block and one later stream, not a playthrough. The sign over the corridor, the subtitle box, the Help prompt — all of it is the game. Whether a crowded fight holds sixty I do not know yet, and I am not going to claim it.
+
+## The picture moves onto Metal
+
+Between the cell block and now I stopped translating the graphics into OpenGL and wrote a Metal renderer for the same translated game. The NV2A's vertex programs and register combiners are translated to Metal shaders; the draws, textures and depth go through that path. It runs at 4x MSAA with MetalFX spatial upscaling from 1920x1080 to 3840x2160, CAS sharpening at its 0.55 default, and an RGBA16Float offscreen target so the HDR path has somewhere to live. The OpenGL backend stays in the build as the A/B switch.
+
+The measurement I care about is the boring one: a locked 60.00 frames a second at 4K on this Mac, an M4 Max, on a 16.7 ms frame. The 13-minute playtest logged 46,200 vblanks and 4,148,763 GPU draws, none declined and no late acknowledgements. I have not compared every room against an original Xbox and I am not going to call it identical. I am calling it drawn by this Mac at 4K and sixty.
+
+![The facility gate at 4K through the Metal renderer](assets/mac-4k-gate.jpg)
+
+*The facility gate and Johns, read from the game's own framebuffer on this Mac (M4 Max), from the Metal work of 23 November 2026. 4x MSAA, MetalFX to 4K, CAS, ray-traced shadows. The Help prompt and the Johns subtitle are the game's own. What to notice: the barbed wire and the gate's lettering hold up at 4K, and the subtitle is legible.*
+
+## Ray-traced shadows, and the half millisecond
+
+The shadows are a hybrid pass, not a replacement for the game's shadow volumes. Each frame takes about thirty opaque draws into a per-frame top-level acceleration structure built over a 256-entry cache of bottom-level structures, which hits in steady state. One shadow ray per half-resolution pixel at 960x540, a 3x3 depth-aware blur, and a composite that only touches pixels the light path says are lit, so the original stencil shadows are not darkened twice. Strength stays at 0.38.
+
+The cost, measured on this Mac at 4K, is +0.52 ms: 4.37 to 4.89 ms of GPU time for the frame. That is the whole reason it is optional rather than always on.
+
+Across the level set the pass is honest about where it does nothing. Thirty-three of the thirty-nine packages produced a lit A/B pair (the six the coverage run already fails are excluded). Twenty-one show a visible contribution; twelve have none in the camera position the package starts at, because the view is ambient-lit or the entry point is a dark room. The strongest are Guard Quarters at 6.56 mean delta, Cargo Transport at 3.61, Lower Mines at 2.58 and Prison Riot at 1.83.
+
+![The same frame with ray-traced shadows bypassed, composited, and an 8x difference](assets/mac-rt-ab.jpg)
+
+*I1 Pigsville, one frame, 27 November 2026, drawn on this Mac (M4 Max): the ray-traced term bypassed on the left, composited in the middle, and the 8x amplified difference on the right. What to notice: the work lands on the door frame, the wall seams and the recessed panels. It is a contact term, not a new lighting model.*
+
+## Every level behind one key
+
+The level switcher is the change I use most. F2 opens a Native-4K list of all 39 shipped packages, grouped into four chapters: Single Max (11), Guard Quarters (3), Tower 17 and Mines (19), Facility and Finale (6). F3 and F4 step through levels, Shift steps chapters, Enter loads, Escape closes. The pad works too, and the menu holds the pad off the guest while it is open.
+
+Underneath, it does not rewrite a controller binding. The host queues the engine's own `campaignmap "<package>"` command, executes it through `CStrF` and `ConExecute`, and follows the active package from the `Command_ChangeMap` hook rather than assuming the request took. The queue is drained from `CGameContextMod::Simulate` and from the per-frame pad poll, which is why a switch also lands while the game is paused. The disc files are untouched.
+
+The test script does five things in one boot: F4 twice then F3, a warp from the pause menu, a menu selection, and direct warps into `Pa1_PrisonArea`, `I1_Abbott` and `Pa1_Infirmary`. Each opens its server package and presents a lit frame. I am not quoting a switch time because I have not measured one cleanly; the queue drains on the next frame, and the load is the load.
+
+![The level select overlay listing all 39 packages](assets/mac-level-select.jpg)
+
+*The F2 level select on this Mac (M4 Max), 27 November 2026, read from the game's own framebuffer. Four chapter tabs, every package by title and id, Recreation Courtyard marked ACTIVE. What to notice: the row count, 17 of 39, and that the active level is shown rather than assumed.*
+
+![Cryo Pyramids after a switch](assets/mac-level-cryo.jpg)
+
+*Cryo Pyramids, presented after a switch from the same boot, 27 November 2026. The New Mission panel and the Saving banner are the game's own. What to notice: this is the level the switch asked for, with its mission state, not a restart into a menu.*
+
+## Thirty-three of thirty-nine
+
+While the switcher was landing I ran the coverage question properly. `tools/level_smoke.py` boots to the dream cell block, warps each shipped `*_Server.XDF` in turn, waits for a lit frame, and records the guest frame rate and a thumbnail.
+
+Thirty-three of the thirty-nine packages present at about 60.00. Four stayed black: `Pa2_Intro`, `Pa2_PrisonExit`, `Pa2_Rail`, `Pa3_Intro`. Two stalled the transition: `I1_Abbott` and `Pa1_Infirmary`. The two `*_Intro` packages are the expected cinematic cases; `Pa2_Rail` and `Pa2_PrisonExit` never produce a lit frame from a fresh warp, and the two stalled ones open their package and then stop presenting.
+
+There is a wrinkle I am not going to smooth over: the switcher test opened Abbott and Infirmary and presented a lit frame, which the sweep says they do not. Either the two paths differ or the sweep's wait is too short. Until that is explained, those two stay on the list.
+
+![A contact sheet of all 39 level packages, most marked OK at 60 fps](assets/mac-coverage.jpg)
+
+*The coverage sheet, generated on 27 November 2026 from this Mac's own frames: one frame per shipped package, green for rendered at about 60, red for black or stalled. What to notice: the six red entries, and that the sheet counts 39, not the 33 that work.*
+
+## The next wall is the display
+
+The sixty is the guest's vblank. I changed the emulated schedule to 120 as an experiment: the schedule does deliver 120 (600 vblanks in 5,000 ms), and the game produced 93 to 95 frames a second on this Mac with a Windows 11 virtual machine running at the same time. That is not 120, and I have not separated the engine's limit from the virtual machine's.
+
+More important is a question I have not answered: whether the game steps by wall-clock time or by frame. If it is frame-stepped, doubling the vblank doubles the game's speed and the whole approach is wrong. The default is still 60, and nothing about this is committed. When I know, it will be here.
 
 ## What I would tell you
 
-There is now a double-click app on this Mac, with its own icon, the same kind of launcher the Dante port uses. Opening it starts the game. On the night of 20 November this Mac joined the Neo's menus for one logo at about 59 and then the window code aborted; that abort did not come back on 21 November. The cell block is measured on this machine now, at 59.2 to 60.3 frames a second, with the sound running and no underruns. I will keep adding frames with the time and the rate, including a bad one.
+The game now runs through a Metal renderer of its own at 4K and a locked 60, with ray-traced shadows as an option that costs half a millisecond. Every one of the 39 shipped packages is reachable from F2, and 33 of them present at speed. The abort from the first night never came back, the black band was the game's art, and the sound is a deeper buffer rather than a cure.
+
+What is not done: a full playthrough, the six packages above, and high refresh. I have measured the opening block, one later stream, and a sweep of every level's first frame; I have not fought a crowd in the dark and watched the frame time. When I do, I will add it with the number, including a bad one.
 
 ## Sources
 
@@ -134,3 +192,5 @@ On this Mac. The OpenGL 4.1 line is from this machine's SDK header (`kCGLOGLPVer
 Earlier on this blog, from 19 November 2026: [Dante reaches play, God of War III hangs](/dante-recomp-host-plays-gow3-recomp-hangs/2026-11-19/), the short [GoW3 Recomp](/gow3-recomp/2026-11-19/) note, and the [Dante project entry](/dante-recomp-host/2026-11-19/).
 
 The menu and cell rates in the table are from the project handover for 20 November 2026, measured on the Neo. I did not re-run them while writing this draft. The logo rates are from this Mac's window log the same night, the run that aborted at 20:14. The capture is a read of that window's picture, not a photo of the desktop.
+
+The numbers in the new sections come from this repo's own records, not from memory: `README.md` for the Metal feature set and the hybrid RT pass, `Handover.md` for the 13-minute playtest and the 75 s verification, `pipeline/level-smoke.md` and `pipeline/level-smoke-logs/` for the coverage run, and `pipeline/rt-levels.md` for the per-level RT deltas. The 120 Hz paragraph is from uncommitted experiment logs; it is not a shipped result, and I have said so in the text.

@@ -599,3 +599,57 @@ meant to measure.
 
 That is a fixable diagnostic bug, not a rendering fact, and it should be settled before any more
 conclusions are drawn from these channels.
+
+## 2026-11-27 evening (this Mac, M4 Max)
+
+Draft updated for the week's work. Still not published: no branch, no push, no signature,
+no deploy.
+
+What changed since the 21 November entry:
+
+- **Native Metal backend (23 November).** The NV2A vertex programs and register combiners are
+  translated to Metal shaders; 4x MSAA, MetalFX spatial from 1920x1080 to 3840x2160, CAS at its
+  0.55 default, procedural micro-detail, RGBA16Float HDR offscreen. The OpenGL path stays as the
+  A/B switch. Measured locked 60.00 fps at 4K; the 13-minute playtest in `Handover.md` logged
+  46,200 VBlanks, 4,148,763 GPU draws, 0 declined and 0 late acks.
+- **Hybrid RT shadows.** 30 opaque draws/frame into a per-frame TLAS over a 256-entry BLAS pool
+  (100% steady-state hit), a 960x540 half-res `rayQuery` mask, 3x3 depth-aware bilateral, with
+  the composite applied to direct-lit pixels only; `rtShadowStrength = 0.38`. Cost +0.52 ms at
+  4K (4.37 -> 4.89 ms). `pipeline/rt-levels.md`: 33 of 39 packages produced a lit A/B pair; 21
+  show a visible contribution (delta >= 0.05); 12 have no direct-lit contribution in the entry
+  view.
+- **Level switcher (`5660fa3`).** F2 lists all 39 packages by chapter; F3/F4 step,
+  Shift steps chapters; the host queues `campaignmap "<package>"` and follows
+  `Command_ChangeMap`, drained from `Simulate` and the per-frame pad poll, so it also works
+  paused. `tools/mac/test_level_switcher.py` did F4 -> F4 -> F3, a warp from the pause menu, a
+  menu selection, and direct warps for `Pa1_PrisonArea`, `I1_Abbott` and `Pa1_Infirmary` in one
+  boot, each opening its `*_Server.XDF` and presenting a lit frame; `game_files` untouched.
+- **Coverage sweep (27 November).** `tools/level_smoke.py`: 33 of 39 packages at ~60.00 fps;
+  4 black (`Pa2_Intro`, `Pa2_PrisonExit`, `Pa2_Rail`, `Pa3_Intro`); 2 stalled (`I1_Abbott`,
+  `Pa1_Infirmary`). The `*_Intro` black entries are the expected cinematic cases. The switcher
+  test presents a lit frame for Abbott and Infirmary, so the sweep and the switcher disagree
+  about those two; that is why they stay on the list.
+- **High-refresh spike (today, uncommitted).** Added `RECOMP_VBLANK_HZ` (default 60) and a
+  per-second presented-fps log. At 120 the vblank schedule delivers 120 (600 vblanks in 5000
+  ms) and the guest produced 93-95 fps with a Windows 11 VM running on the same machine. Speed
+  correctness is not verified (the engine may be frame-stepped, in which case this doubles game
+  speed), nothing is committed, and the default remains 60. The 165 Hz display was not used;
+  these runs were windowed 1280x720 on the 4K 60 Hz display.
+
+Measured this session: 60 Hz baseline guest 60.00 / presented 60.00; 120 Hz run guest 93-95 /
+presented 85-91; vblank schedule confirmed at 120 Hz.
+
+Not measured: late-chapter playthrough, whether the six non-presenting packages are fixable,
+whether 120 Hz keeps game speed, any run on the 165 Hz display.
+
+Pictures added to `assets/`, each looked at before adding; all are the game's own frames, no
+desktop and no other windows:
+
+- `mac-4k-gate.jpg` from `docs/screenshots/butcher-bay-4k-metal-johns.jpg`, from the Metal work
+  of 23 November 2026. Facility gate, Johns subtitle, Help prompt.
+- `mac-rt-ab.jpg` from `pipeline/rt-levels/I1_Pigsville-ab.jpg`, 27 November 2026. One frame,
+  RT bypassed / composited / 8x delta.
+- `mac-level-select.jpg` from `docs/screenshots/level-select-menu.jpg`, 27 November 2026.
+- `mac-level-cryo.jpg` from `docs/screenshots/level-switch-cryo.jpg`, 27 November 2026.
+- `mac-coverage.jpg` from `docs/screenshots/level-coverage.jpg`, generated 27 November 2026
+  from the coverage run's frames.

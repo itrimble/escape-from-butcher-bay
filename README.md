@@ -395,6 +395,21 @@ controller binding stays stock (R3 still toggles night vision).
 | D-pad, shoulders, A / B | The same navigation on a controller; pad input is held off the guest while the menu is open |
 | `--level <package>` or `EFBB_START_LEVEL` | Boot straight into a package |
 
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/level-select-act4.jpg" alt="Level Select on the Facility and Finale chapter with Cryo Pyramids highlighted" width="100%">
+      <br>
+      <sub><strong>Chapter navigation</strong> — the Facility &amp; Finale tab, Cryo Pyramids highlighted; chapters 1–4 are one key or shoulder press apart.</sub>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/level-switch-cryo.jpg" alt="Cryo Pyramids running with the New Mission HUD after a level switch" width="100%">
+      <br>
+      <sub><strong>Where the switch lands</strong> — Cryo Pyramids presenting with its mission HUD and "Saving" banner after the load, no restart and no config edit.</sub>
+    </td>
+  </tr>
+</table>
+
 F3/F4 queue the transition immediately; rapid presses coalesce to the last target and the
 queue drains on the next frame, so mashing the keys does not wedge the title. The loaded
 package is reported by the `Command_ChangeMap` hook rather than assumed from the request.

@@ -143,6 +143,39 @@ is sun-only (`lights=0/0` in the run log). XDR HDR output (`Shift+F5`, `RGBA16Fl
 is exercised by the renderer but is not representable in the 8-bit BMP snapshots used above, so
 these figures are SDR.
 
+### Ray-Traced Shadows Across the Level Set
+
+The hybrid pass is engine-wide: the same per-frame TLAS and cached BLAS pool shades every
+package the level switcher can reach. `tools/mac/rt_level_sweep.py` boots each package through
+a throwaway `game_files` overlay, warps in, waits for the streamed level to present at speed,
+and keeps the presenter's same-frame A/B pair — `rt_off` re-runs the pre-scale pass with the
+ray-traced visibility term bypassed, `rt_on` is the normal composite, `mask` is the half-res
+visibility buffer. Both images come from one frame, so the pair isolates the ray-traced term
+with no camera motion between them. All captures use the shipped `rtShadowStrength = 0.38`.
+
+<p align="center">
+  <img src="docs/screenshots/rt-levels-showcase.jpg" alt="Ray-traced shadows on Guard Quarters, Cargo Transport, Lower Mines and Prison Riot" width="100%">
+  <br>
+  <sub><em>Four of the 21 packages with a visible ray-traced contribution: the guard-quarters gate, the cargo-transport bulkhead, the lower-mines door and the prison-riot corridor. Each row is RT bypassed · RT composited · 8× delta from the same frame.</em></sub>
+</p>
+
+33 of the 39 packages produced a lit A/B pair; the six that already stall or stay black in the
+coverage sweep were excluded. `pipeline/rt-levels.md` has the full table: the delta column is
+the mean |on − off| in 8-bit units, “changed” the share of pixels that moved, and “occluded”
+the share of the visibility mask in shadow.
+
+| Result | Packages |
+|---|---|
+| Visible ray-traced contribution (delta ≥ 0.05) | 21 |
+| No direct-lit contribution in the entry view | 12 |
+| Strongest | Guard Quarters 6.56, Cargo Transport 3.61, Lower Mines 2.58, Prison Riot 1.83 |
+
+Two things shape the numbers. The pass only darkens pixels the light path marks as lit, so
+ambient-only interiors gain nothing; and the camera is wherever the package's entry point drops
+it, which is sometimes a cutscene or a dark checkpoint room. The strong rows are exteriors and
+light-shafted interiors; the twelve zero rows are entry views with no direct light in frame,
+not a disabled pass.
+
 ### Sliced Enables — Same Frame, One Seam
 
 A 50/50 slice is the clearest way to show a renderer toggle: both halves are the **same

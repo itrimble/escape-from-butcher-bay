@@ -321,6 +321,9 @@ done
 
 | Hotkey | Action |
 |---|---|
+| `F2` | Toggle the Level Select overlay |
+| `F3` / `F4` | Previous / next level in campaign order |
+| `Shift+F3` / `Shift+F4` | Previous / next chapter |
 | `F5` / `Shift+F5` | Toggle Hybrid RT Shadows / Toggle macOS XDR EDR HDR Output |
 | `F6` | Toggle MetalFX 4K Spatial Upscaling |
 | `F7` | Cycle CAS Sharpness (`Off` → `0.35` → `0.55` → `0.80`) |
@@ -331,14 +334,47 @@ done
 | `F11` / `Cmd+F` / `Alt+Enter` | Toggle macOS Fullscreen Space (`Game Mode: On`) |
 | `F12` / `Shift+F12` | Cycle Button Glyphs (`Auto` / `PS` / `PC` / `Xbox`) / Toggle Aspect (`16:9` ↔ `4:3`) |
 
-## Debug: Level Warp
+## Level Switching — Native In-Engine
 
-The retail XBE keeps its console command system and reads controller bindings from
-`game_files/Config_Xbox_1.mpp` at boot. `changemap "<level>", 0` is the engine's own level
-transition (the campaign formats exactly that string), so a debug bind can make a spare pad
-input jump straight to any of the 39 shipped levels. That matters for coverage: only
-`Pa1_Intro` and `Pa1_TheDream` appear in the project's logs, so the other 37 packages have
-never been booted.
+The retail XBE keeps its console command system, and `campaignmap "<package>"` is the
+engine's own chapter transition. The host queues that command on the guest main thread
+(`CGameContextMod::Simulate`), runs it through the engine's `ConExecute` path, and tracks
+the active package from `Command_ChangeMap`, so the UI follows natural transitions,
+checkpoints and warps. The per-frame pad poll drains the same queue, which is what makes a
+switch work while the title is paused. Nothing in `game_files` is edited, and every
+controller binding stays stock (R3 still toggles night vision).
+
+<p align="center">
+  <img src="docs/screenshots/level-select-menu.jpg" alt="Native-4K level select overlay listing all 39 packages by chapter" width="100%">
+  <br>
+  <sub><em>F2 Level Select — four chapter tabs, all 39 packages by title and package id, active level marked.</em></sub>
+</p>
+
+| Input | Action |
+|---|---|
+| `F2` | Open / close the Level Select |
+| `F3` / `F4` | Previous / next level in campaign order |
+| `Shift+F3` / `Shift+F4` | Previous / next chapter |
+| `Up` / `Down`, `W` / `S`, wheel | Move the row |
+| `Left` / `Right`, `1`–`4`, `Tab` | Chapter |
+| `Enter` / `Space` / click / pad A | Load the selection |
+| `Esc` / `Backspace` / pad B / Start | Close |
+| D-pad, shoulders, A / B | The same navigation on a controller; pad input is held off the guest while the menu is open |
+| `--level <package>` or `EFBB_START_LEVEL` | Boot straight into a package |
+
+F3/F4 queue the transition immediately; rapid presses coalesce to the last target and the
+queue drains on the next frame, so mashing the keys does not wedge the title. The loaded
+package is reported by the `Command_ChangeMap` hook rather than assumed from the request.
+
+Verified end-to-end in one boot by `tools/mac/test_level_switcher.py`: F4 → F4 → F3, a warp
+from the pause menu, a menu selection, and direct `warp:<package>` commands for
+`Pa1_PrisonArea`, `I1_Abbott` and `Pa1_Infirmary` all open their `*_Server.XDF` and present
+a lit frame, with `game_files/Config_Xbox_1.mpp` unchanged.
+
+### Automation fallback: config bind
+
+For scripted sweeps that cannot press host keys, the 39-level coverage run rewrites a spare
+pad binding to `changemap "<level>", 0` instead:
 
 ```bash
 tools/debug_levels.py --list                  # enumerate game_files/Content/XDF
@@ -347,11 +383,12 @@ tools/debug_levels.py --chapters              # Pa1/Pa2/Pa3 starts on R-stick/Bl
 tools/debug_levels.py --restore               # byte-identical stock config
 ```
 
-The tool edits only the local `game_files/Config_Xbox_1.mpp`, keeps a one-time `.bak`, and
-rewrites the existing binding on the chosen input **in place**; a bind appended later in the
-file (after the existing `bindrep` lines) did not take effect in testing. R-stick click normally toggles night vision (Black/White are zoom/flashlight), so the
-debug build trades those controls. Warp runs should use a copy of the save tree
-(`XDG_DATA_HOME=...`) so checkpoints stay clean.
+It edits only the local `game_files/Config_Xbox_1.mpp`, keeps a one-time `.bak`, and rewrites
+the existing binding in place; a bind appended later in the file (after the `bindrep` lines)
+did not take effect in testing. R-stick click normally toggles night vision (Black/White are
+zoom/flashlight), so these runs trade those controls, and they should use a copy of the save
+tree (`XDG_DATA_HOME=...`) so checkpoints stay clean. `tools/level_smoke.py` builds on this
+path.
 
 | `--input` | Stock binding |
 |---|---|
@@ -360,9 +397,6 @@ debug build trades those controls. Warp runs should use a copy of the save tree
 | `white` | Flashlight |
 | `back` | Objectives |
 | `lthumb` | Crouch |
-
-Verified in `pipeline/rt-showcase-warp8-20261127-133403.log`: Pa1_TheDream → R-stick →
-`Pa3_RecArea_Server.XDF` loads and renders the Rec Area scene.
 
 ## Level Coverage — All 39 Packages
 

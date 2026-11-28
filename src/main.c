@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <unistd.h>
 #ifdef __APPLE__
 #include <fcntl.h>
@@ -22,6 +23,7 @@
 #include "nv2a_render_config.h"
 #include "xinput_xbox.h"
 #include "mkb_input.h"
+#include "warp_hotkeys.h"
 
 #ifdef HAVE_NV2A_METAL
 #include <SDL_keycode.h>
@@ -241,8 +243,29 @@ static void macos_bundle_bootstrap(int argc, char **argv)
 }
 #endif
 
+static int efbb_live_cmd_handler(const char *cmd)
+{
+    if (!cmd || !*cmd)
+        return 0;
+    if (strncasecmp(cmd, "warp:", 5) == 0) {
+        const char *target = cmd + 5;
+        while (*target == ' ' || *target == '\t')
+            target++;
+        return efbb_warp_to_name(target);
+    }
+    if (strcasecmp(cmd, "next_chapter") == 0) {
+        efbb_warp_step_chapter(1);
+        return 1;
+    }
+    if (strcasecmp(cmd, "prev_chapter") == 0) {
+        efbb_warp_step_chapter(-1);
+        return 1;
+    }
+    return 0;
+}
+
 #ifdef HAVE_NV2A_METAL
-/* Live in-game graphics, controls, and glyph hotkeys (F5..F10, F12, Shift+F12). */
+/* Live in-game graphics, level switcher, controls, and glyph hotkeys (F2..F10, F12). */
 static int efbb_hotkey_handler(int sdl_keycode, int shift_held, int cmd_held)
 {
     (void)cmd_held;
@@ -250,6 +273,27 @@ static int efbb_hotkey_handler(int sdl_keycode, int shift_held, int cmd_held)
     char msg[128];
 
     switch (sdl_keycode) {
+    case SDLK_F2:
+        if (!efbb_warp_enabled())
+            return 0;
+        efbb_warp_toggle_menu();
+        return 1;
+    case SDLK_F3:
+        if (!efbb_warp_enabled())
+            return 0;
+        if (shift_held)
+            efbb_warp_step_chapter(-1);
+        else
+            efbb_warp_step(-1);
+        return 1;
+    case SDLK_F4:
+        if (!efbb_warp_enabled())
+            return 0;
+        if (shift_held)
+            efbb_warp_step_chapter(1);
+        else
+            efbb_warp_step(1);
+        return 1;
     case SDLK_F5:
         if (shift_held) {
             cfg->enable_hdr_display = !cfg->enable_hdr_display;
@@ -390,6 +434,15 @@ int main(int argc, char **argv)
     macos_bundle_bootstrap(argc, argv);
 #endif
 
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--level") == 0 && i + 1 < argc) {
+            efbb_warp_set_start_level(argv[++i]);
+        } else if (strncmp(argv[i], "--level=", 8) == 0 && argv[i][8]) {
+            efbb_warp_set_start_level(argv[i] + 8);
+        }
+    }
+    efbb_warp_init();
+
 #ifdef HAVE_NV2A_METAL
     if (argc == 3 && strcmp(argv[1], "--dump-glyphs") == 0)
         return nv2a_glyphs_dump_pngs(argv[2]);
@@ -500,10 +553,12 @@ int main(int argc, char **argv)
             };
             xbox_HostWindowRegisterMetalHook(&hook);
         }
-        xbox_HostWindowRegisterHotkeyHook(efbb_hotkey_handler);
         metal_registered = 1;
         fprintf(stderr, "[NV2A METAL] native Metal backend enabled (RECOMP_NV2A_BACKEND=gl for OpenGL fallback)\n");
     }
+    xbox_HostWindowRegisterHotkeyHook(efbb_hotkey_handler);
+    xbox_HostWindowRegisterOverlayEventHook(efbb_warp_handle_sdl_event);
+    xbox_HostWindowRegisterLiveCmdHook(efbb_live_cmd_handler);
 #endif
 #ifdef HAVE_NV2A_GL
     if (!metal_registered) {

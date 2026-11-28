@@ -1087,11 +1087,204 @@ int nv2a_glyphs_dump_pngs(const char *out_dir)
     return 0;
 }
 
-/* ── Native-4K CoreGraphics OSD Panel & Toast Banner ── */
+/* ── Native-4K CoreGraphics OSD Panel, Level Select & Toast Banner ── */
+
+static void draw_level_select_overlay(CGContextRef ctx, CGFloat W, CGFloat H,
+                                      const EfbbWarpUiSnapshot *ui)
+{
+    CGFloat sc = H / 1080.0;
+    CGFloat pw = fmin(840.0 * sc, W * 0.92);
+    CGFloat ph = fmin(696.0 * sc, H * 0.92);
+    CGFloat px = (W - pw) * 0.5;
+    CGFloat py = (H - ph) * 0.5;
+    CGRect box = CGRectMake(px, py, pw, ph);
+
+    /* Subtle full-screen vignette dim behind the drawer for readability */
+    CGContextSetRGBFillColor(ctx, 0.02, 0.03, 0.05, 0.48);
+    CGContextFillRect(ctx, CGRectMake(0, 0, W, H));
+
+    /* Outer drop shadow */
+    add_rounded_rect(ctx, CGRectOffset(box, 0, 8.0 * sc), 14.0 * sc);
+    CGContextSetRGBFillColor(ctx, 0.0, 0.0, 0.0, 0.58);
+    CGContextFillPath(ctx);
+
+    /* Panel body */
+    add_rounded_rect(ctx, box, 12.0 * sc);
+    CGContextSetRGBFillColor(ctx, 0.055, 0.075, 0.105, 0.93);
+    CGContextFillPath(ctx);
+
+    add_rounded_rect(ctx, box, 12.0 * sc);
+    CGContextSetRGBStrokeColor(ctx, 0.44, 0.72, 0.88, 0.88);
+    CGContextSetLineWidth(ctx, 2.0 * sc);
+    CGContextStrokePath(ctx);
+
+    /* Header strip */
+    CGRect hdr = CGRectMake(px + 2.0 * sc, py + 2.0 * sc, pw - 4.0 * sc, 42.0 * sc);
+    add_rounded_rect(ctx, hdr, 10.0 * sc);
+    CGContextSetRGBFillColor(ctx, 0.11, 0.17, 0.23, 0.96);
+    CGContextFillPath(ctx);
+
+    draw_ct_text(ctx, "BUTCHER BAY  //  LEVEL SELECT",
+                 hdr.origin.x + 18.0 * sc, hdr.origin.y + 1.0 * sc,
+                 hdr.size.width * 0.5, hdr.size.height,
+                 15.0 * sc, 1, 0, 0.76, 0.92, 1.00, 1.0);
+
+    /* Right-side active map readout in header */
+    char cur_buf[96];
+    if (ui->current_index >= 0 && ui->current_index < ui->level_count) {
+        snprintf(cur_buf, sizeof cur_buf, "ACTIVE: %s  [%d/%d]",
+                 ui->levels[ui->current_index].title,
+                 ui->current_index + 1, ui->level_count);
+    } else if (ui->current_raw[0]) {
+        snprintf(cur_buf, sizeof cur_buf, "ACTIVE: %s", ui->current_raw);
+    } else {
+        snprintf(cur_buf, sizeof cur_buf, "ACTIVE: Main Menu");
+    }
+    draw_ct_text(ctx, cur_buf,
+                 hdr.origin.x + hdr.size.width * 0.44, hdr.origin.y + 1.0 * sc,
+                 hdr.size.width * 0.53, hdr.size.height,
+                 12.5 * sc, 0, 0, 0.56, 0.88, 0.76, 0.95);
+
+    /* Chapter Tabs (y = py + 52*sc .. py + 88*sc) */
+    CGFloat tabs_x = px + 18.0 * sc;
+    CGFloat tabs_y = py + 52.0 * sc;
+    CGFloat tabs_w = pw - 36.0 * sc;
+    CGFloat tabs_h = 36.0 * sc;
+    int nch = ui->chapter_count > 0 ? ui->chapter_count : 1;
+    CGFloat gap = 8.0 * sc;
+    CGFloat tab_w = (tabs_w - gap * (nch - 1)) / (CGFloat)nch;
+
+    for (int c = 0; c < nch; c++) {
+        int active_tab = (c == ui->chapter);
+        CGRect tr = CGRectMake(tabs_x + c * (tab_w + gap), tabs_y, tab_w, tabs_h);
+        add_rounded_rect(ctx, tr, 7.0 * sc);
+        if (active_tab) {
+            CGContextSetRGBFillColor(ctx, 0.16, 0.30, 0.42, 0.96);
+            CGContextFillPath(ctx);
+            add_rounded_rect(ctx, tr, 7.0 * sc);
+            CGContextSetRGBStrokeColor(ctx, 0.44, 0.84, 1.00, 0.95);
+            CGContextSetLineWidth(ctx, 1.6 * sc);
+            CGContextStrokePath(ctx);
+        } else {
+            CGContextSetRGBFillColor(ctx, 0.09, 0.12, 0.16, 0.88);
+            CGContextFillPath(ctx);
+            add_rounded_rect(ctx, tr, 7.0 * sc);
+            CGContextSetRGBStrokeColor(ctx, 0.30, 0.40, 0.48, 0.55);
+            CGContextSetLineWidth(ctx, 1.0 * sc);
+            CGContextStrokePath(ctx);
+        }
+        char tlabel[64];
+        snprintf(tlabel, sizeof tlabel, "[%d] %s (%d)",
+                 c + 1, ui->chapter_names[c] ? ui->chapter_names[c] : "",
+                 ui->chapter_counts[c]);
+        draw_ct_text(ctx, tlabel, tr.origin.x + 6.0 * sc, tr.origin.y + 1.0 * sc,
+                     tr.size.width - 12.0 * sc, tr.size.height,
+                     12.0 * sc, active_tab ? 1 : 0, 1,
+                     active_tab ? 0.96 : 0.72,
+                     active_tab ? 0.99 : 0.80,
+                     active_tab ? 1.00 : 0.88,
+                     active_tab ? 1.00 : 0.90);
+    }
+
+    /* Level Rows (y = py + 102*sc, row_h = 28.0*sc; all 19 Act-3 levels fit cleanly) */
+    CGFloat list_x = px + 18.0 * sc;
+    CGFloat list_y = py + 102.0 * sc;
+    CGFloat list_w = pw - 36.0 * sc;
+    CGFloat row_h  = 28.0 * sc;
+    int ch = ui->chapter;
+    if (ch < 0 || ch >= ui->chapter_count)
+        ch = 0;
+    int count = ui->chapter_counts[ch];
+
+    for (int r = 0; r < count; r++) {
+        int gidx = ui->chapter_rows[ch][r];
+        if (gidx < 0 || gidx >= ui->level_count)
+            continue;
+        const EfbbLevelInfo *lv = &ui->levels[gidx];
+        int is_sel = (r == ui->selected_in_chapter);
+        int is_cur = (gidx == ui->current_index);
+
+        CGRect rr = CGRectMake(list_x, list_y + r * row_h, list_w, row_h - 2.0 * sc);
+        if (is_sel) {
+            add_rounded_rect(ctx, rr, 6.0 * sc);
+            CGContextSetRGBFillColor(ctx, 0.16, 0.34, 0.48, 0.92);
+            CGContextFillPath(ctx);
+            add_rounded_rect(ctx, rr, 6.0 * sc);
+            CGContextSetRGBStrokeColor(ctx, 0.45, 0.85, 1.00, 0.95);
+            CGContextSetLineWidth(ctx, 1.4 * sc);
+            CGContextStrokePath(ctx);
+
+            CGRect bar = CGRectMake(rr.origin.x + 4.0 * sc, rr.origin.y + 4.0 * sc,
+                                    3.5 * sc, rr.size.height - 8.0 * sc);
+            add_rounded_rect(ctx, bar, 1.8 * sc);
+            CGContextSetRGBFillColor(ctx, 0.40, 0.88, 1.00, 1.0);
+            CGContextFillPath(ctx);
+        } else if (r & 1) {
+            add_rounded_rect(ctx, rr, 5.0 * sc);
+            CGContextSetRGBFillColor(ctx, 0.08, 0.11, 0.15, 0.55);
+            CGContextFillPath(ctx);
+        }
+
+        /* Global 1-based level number */
+        char num_buf[12];
+        snprintf(num_buf, sizeof num_buf, "%02d", gidx + 1);
+        draw_ct_text(ctx, num_buf,
+                     rr.origin.x + 14.0 * sc, rr.origin.y,
+                     32.0 * sc, rr.size.height,
+                     12.0 * sc, 1, 0,
+                     is_sel ? 0.55 : 0.45,
+                     is_sel ? 0.90 : 0.60,
+                     is_sel ? 1.00 : 0.72, 0.95);
+
+        /* Human-readable level title */
+        draw_ct_text(ctx, lv->title,
+                     rr.origin.x + 50.0 * sc, rr.origin.y,
+                     rr.size.width * 0.54, rr.size.height,
+                     13.5 * sc, is_sel ? 1 : 0, 0,
+                     is_sel ? 0.98 : (lv->is_cutscene ? 0.68 : 0.88),
+                     is_sel ? 0.99 : (lv->is_cutscene ? 0.74 : 0.92),
+                     is_sel ? 1.00 : (lv->is_cutscene ? 0.82 : 0.96), 0.98);
+
+        /* Active level badge or cutscene tag */
+        if (is_cur) {
+            CGRect pill = CGRectMake(rr.origin.x + rr.size.width - 252.0 * sc,
+                                     rr.origin.y + 4.0 * sc,
+                                     68.0 * sc, rr.size.height - 8.0 * sc);
+            add_rounded_rect(ctx, pill, 4.0 * sc);
+            CGContextSetRGBFillColor(ctx, 0.14, 0.46, 0.34, 0.92);
+            CGContextFillPath(ctx);
+            draw_ct_text(ctx, "ACTIVE", pill.origin.x, pill.origin.y,
+                         pill.size.width, pill.size.height,
+                         10.0 * sc, 1, 1, 0.78, 1.00, 0.88, 1.0);
+        }
+
+        /* Internal XDF map identifier on the right */
+        draw_ct_text(ctx, lv->id,
+                     rr.origin.x + rr.size.width - 176.0 * sc, rr.origin.y,
+                     164.0 * sc, rr.size.height,
+                     11.5 * sc, 0, 0,
+                     is_sel ? 0.76 : 0.50,
+                     is_sel ? 0.92 : 0.64,
+                     is_sel ? 1.00 : 0.74, 0.92);
+    }
+
+    /* Footer controls bar */
+    CGRect ftr = CGRectMake(px + 2.0 * sc, py + ph - 40.0 * sc, pw - 4.0 * sc, 38.0 * sc);
+    add_rounded_rect(ctx, ftr, 10.0 * sc);
+    CGContextSetRGBFillColor(ctx, 0.08, 0.12, 0.17, 0.95);
+    CGContextFillPath(ctx);
+
+    draw_ct_text(ctx,
+                 "[Up/Down] Select   [Left/Right / 1-4 / Tab] Chapter   [Enter / Click / A] Load   [F3/F4] Prev/Next   [Esc / F2 / B] Close",
+                 ftr.origin.x + 12.0 * sc, ftr.origin.y + 1.0 * sc,
+                 ftr.size.width - 24.0 * sc, ftr.size.height,
+                 11.2 * sc, 0, 1, 0.72, 0.84, 0.94, 0.95);
+}
 
 id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
                                       uint32_t tex_w, uint32_t tex_h,
                                       int show_panel,
+                                      const EfbbWarpUiSnapshot *warp_ui,
                                       const char *toast_text,
                                       float toast_alpha,
                                       int active_glyph_style,
@@ -1099,9 +1292,10 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
                                       const char *controller_name,
                                       double present_fps)
 {
+    int show_warp = (warp_ui && warp_ui->open) ? 1 : 0;
     if (!device || !tex_w || !tex_h)
         return nil;
-    if (!show_panel && (!toast_text || !*toast_text || toast_alpha <= 0.01f))
+    if (!show_panel && !show_warp && (!toast_text || !*toast_text || toast_alpha <= 0.01f))
         return nil;
 
     @autoreleasepool {
@@ -1115,9 +1309,13 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
         CGFloat sc = H / 1080.0; /* Scale cleanly across 1080p / 1440p / 2160p */
         if (sc < 0.75) sc = 0.75;
 
-        /* 1. Top-Center Toast Notification Pill */
+        /* 1. F2 Interactive Level Select Overlay (centered, beneath toast pill) */
+        if (show_warp)
+            draw_level_select_overlay(ctx, W, H, warp_ui);
+
+        /* 2. Top-Center Toast Notification Pill */
         if (toast_text && *toast_text && toast_alpha > 0.01f) {
-            CGFloat pw = fmin(W * 0.60, (CGFloat)(strlen(toast_text) * 11.5 + 64.0) * sc);
+            CGFloat pw = fmin(W * 0.65, (CGFloat)(strlen(toast_text) * 11.0 + 72.0) * sc);
             if (pw < 260.0 * sc) pw = 260.0 * sc;
             CGFloat ph = 42.0 * sc;
             CGRect pill = CGRectMake((W - pw) * 0.5, 24.0 * sc, pw, ph);
@@ -1139,15 +1337,15 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
             CGContextFillPath(ctx);
 
             draw_ct_text(ctx, toast_text, pill.origin.x + 18.0 * sc, pill.origin.y + 1.0 * sc,
-                         pill.size.width - 26.0 * sc, ph, 17.5 * sc, 1, 1,
+                         pill.size.width - 26.0 * sc, ph, 17.0 * sc, 1, 1,
                          0.94, 0.97, 1.00, toast_alpha);
         }
 
-        /* 2. F10 Live Settings & Controls Overlay Panel (Top-Left) */
-        if (show_panel) {
+        /* 3. F10 Live Settings & Controls Overlay Panel (Top-Left) */
+        if (show_panel && !show_warp) {
             const Nv2aRenderConfig *cfg = nv2a_render_config_get();
-            CGFloat panel_w = 472.0 * sc;
-            CGFloat panel_h = 466.0 * sc;
+            CGFloat panel_w = 488.0 * sc;
+            CGFloat panel_h = 514.0 * sc;
             CGRect box = CGRectMake(26.0 * sc, 26.0 * sc, panel_w, panel_h);
 
             add_rounded_rect(ctx, box, 12.0 * sc);
@@ -1171,11 +1369,14 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
                          hdr.size.width - 28.0 * sc, hdr.size.height,
                          13.5 * sc, 1, 0, 0.74, 0.90, 1.00, 1.0);
 
-            char lines[17][128];
+            char lines[19][128];
+            char lv_label[96];
             int n = 0;
             const char *gmode = (cfg->glyph_style < 0) ? "Auto" : nv2a_glyphs_style_name(cfg->glyph_style);
+            efbb_warp_current_label(lv_label, sizeof lv_label);
             snprintf(lines[n++], sizeof lines[0], "Frame Rate: %.1f FPS  |  Aspect: %s  |  4x MSAA + 16x AF",
                      present_fps, cfg->widescreen ? "16:9 Hor+" : "4:3");
+            snprintf(lines[n++], sizeof lines[0], "Level: %s", lv_label);
             snprintf(lines[n++], sizeof lines[0], "Input: %s  |  Glyphs: %s (%s)",
                      controller_name ? controller_name : "Unknown",
                      nv2a_glyphs_style_name(active_glyph_style), gmode);
@@ -1183,6 +1384,7 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
                      cfg->stick_deadzone * 100.0f, cfg->stick_sensitivity, cfg->mkb_sensitivity,
                      mkb_captured ? "LOCKED" : "Free");
             snprintf(lines[n++], sizeof lines[0], "---------------------------------------------------------------");
+            snprintf(lines[n++], sizeof lines[0], "[F2]  Level Select Menu   |  [F3/F4] Prev/Next Level (Shift: Act)");
             snprintf(lines[n++], sizeof lines[0], "[F5]  Hybrid RT Shadows:  %s  |  [Shift+F5] XDR HDR: %s",
                      cfg->enable_hybrid_rt_shadows ? "ON " : "OFF",
                      cfg->enable_hdr_display ? "ON " : "OFF");
@@ -1206,7 +1408,7 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
             CGFloat row_h = 23.6 * sc;
             for (int i = 0; i < n; i++) {
                 int is_sep = (lines[i][0] == '-');
-                int is_hdr = (i < 3);
+                int is_hdr = (i < 4);
                 draw_ct_text(ctx, lines[i],
                              box.origin.x + 16.0 * sc, row_y + i * row_h,
                              panel_w - 32.0 * sc, row_h,

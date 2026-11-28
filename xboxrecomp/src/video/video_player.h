@@ -83,9 +83,20 @@ typedef struct {
 void xbox_HostWindowRegisterMetalHook(const XboxMetalPresentHook *hook);
 void xbox_HostWindowWakeMetalPresent(void);
 
-/* Function-key hotkey callback (e.g. F5..F10, F12). Returns 1 if handled. */
+/* Function-key hotkey callback (e.g. F2..F10, F12). Returns 1 if handled. */
 typedef int (*XboxHotkeyHook)(int sdl_keycode, int shift_held, int cmd_held);
 void xbox_HostWindowRegisterHotkeyHook(XboxHotkeyHook hook);
+
+/* Optional modal overlay event hook (e.g. interactive Level Select menu).
+ * Receives `const SDL_Event *` and current window logical size; returns 1 when
+ * the event is consumed by the overlay and must not reach the guest. */
+typedef int (*XboxOverlayEventHook)(const void *sdl_event, int win_w, int win_h);
+void xbox_HostWindowRegisterOverlayEventHook(XboxOverlayEventHook hook);
+
+/* Optional live command hook for RECOMP_HOTKEY_LIVE lines that aren't plain
+ * SDL key names (e.g. "warp:Pa2_Courtyard"). Returns 1 if handled. */
+typedef int (*XboxLiveCmdHook)(const char *cmd);
+void xbox_HostWindowRegisterLiveCmdHook(XboxLiveCmdHook hook);
 
 /* POSIX hosts: the framebuffer window needs the process main thread (AppKit
  * on macOS), so a title that wants it calls this from main() with its boot

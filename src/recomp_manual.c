@@ -26,6 +26,8 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "warp_hotkeys.h"
+
 /* ── ICALL trace ring buffer ───────────────────────────────── */
 
 /*
@@ -155,6 +157,10 @@ static void manual_sub_00415104(void)
     g_seh_ebp = ebp;
     g_esp += 4u;
 }
+
+/* Defined with the level-switcher hooks below; the input poll also drains the
+ * host queue, because CGameContextMod::Simulate is not called while paused. */
+static void efbb_run_pending_command(void);
 
 /* ── Direct XPP XInput* HLE overrides (Phase 5.1) ──────────────────────────
  *
@@ -332,7 +338,13 @@ void sub_004E7C98(void)
     }
     uint32_t port = handle - XPP_HANDLE_BASE;
     uint8_t report[20];
-    usb_gamepad_report((int)port, report, 20);
+    efbb_run_pending_command();
+    if (efbb_warp_menu_is_open()) {
+        memset(report, 0, sizeof report);
+        report[1] = 20;
+    } else {
+        usb_gamepad_report((int)port, report, 20);
+    }
     if (!xpp_prev_valid[port] || memcmp(xpp_prev_report[port], report + 2, 18) != 0) {
         memcpy(xpp_prev_report[port], report + 2, 18);
         xpp_prev_valid[port] = 1;
@@ -456,6 +468,131 @@ void sub_00241B70(void);
 void sub_00241C00(void);
 void sub_00242500(void);
 void sub_00242570_body(void);
+void sub_00014120(void);
+void sub_000258B0(void);
+void sub_002F1030(void);
+void sub_003C7F60(void);
+extern int guest_vmem_committed(uint32_t address, uint32_t bytes);
+
+/* Execute a Starbreeze console script string directly on the guest main thread
+ * via CStrF (0x002F1030) + ConExecute (0x003C7F60), preserving all guest CPU
+ * registers and stack state. */
+static void guest_con_execute(const char *cmd)
+{
+    uint8_t *mem = (uint8_t *)g_xbox_mem_offset;
+    size_t len;
+    uint32_t saved_eax, saved_ecx, saved_edx, saved_ebx;
+    uint32_t saved_esi, saved_edi, saved_ebp, saved_seh;
+    uint32_t saved_eflags, saved_esp;
+    uint32_t sp, fmt_va, str_va, cstr_va, dummy_ret = 0u;
+    uint32_t ok;
+
+    if (!mem || !cmd || !*cmd)
+        return;
+    len = strlen(cmd);
+    if (len >= 240u)
+        return;
+
+    saved_eax = g_eax; saved_ecx = g_ecx; saved_edx = g_edx; saved_ebx = g_ebx;
+    saved_esi = g_esi; saved_edi = g_edi; saved_ebp = g_ebp; saved_seh = g_seh_ebp;
+    saved_eflags = g_eflags; saved_esp = g_esp;
+
+    /* Scratch area below caller's stack: [fmt "%s", cmd, 8-byte CStr]. */
+    sp = (saved_esp - 288u) & ~15u;
+    fmt_va  = sp;
+    str_va  = sp + 4u;
+    cstr_va = sp + 256u;
+    memcpy(mem + fmt_va, "%s", 3u);
+    memcpy(mem + str_va, cmd, len + 1u);
+    memset(mem + cstr_va, 0, 8u);
+
+    /* Construct CStr at cstr_va via cdecl sub_002F1030(cstr_va, "%s", str_va). */
+    g_esp = cstr_va;
+    g_esp -= 4u; memcpy(mem + g_esp, &str_va, 4u);
+    g_esp -= 4u; memcpy(mem + g_esp, &fmt_va, 4u);
+    g_esp -= 4u; memcpy(mem + g_esp, &cstr_va, 4u);
+    g_esp -= 4u; memcpy(mem + g_esp, &dummy_ret, 4u);
+    sub_002F1030();
+    g_esp += 12u; /* clean 3 cdecl args -> g_esp == cstr_va (8-byte CStr) */
+
+    /* Execute via stdcall sub_003C7F60(CStr) — destroys & pops the 8-byte CStr. */
+    g_esp -= 4u; memcpy(mem + g_esp, &dummy_ret, 4u);
+    sub_003C7F60();
+    ok = g_eax & 0xFFu;
+
+    g_eax = saved_eax; g_ecx = saved_ecx; g_edx = saved_edx; g_ebx = saved_ebx;
+    g_esi = saved_esi; g_edi = saved_edi; g_ebp = saved_ebp; g_seh_ebp = saved_seh;
+    g_eflags = saved_eflags; g_esp = saved_esp;
+
+    fprintf(stderr, "  [WARP] ConExecute(%s) -> %s\n", cmd, ok ? "ok" : "deferred/not-ready");
+    fflush(stderr);
+}
+
+/* CGameContextMod::Simulate (0x00014120, vtable 0x004EFBB0+0x68).
+ * Called once per frame via RECOMP_ICALL from the main loop (both in menus and
+ * gameplay). Drains any host-queued level-switch console command right before
+ * Simulate() processes CGameContext's deferred script queue. */
+static RECOMP_TLS int s_warp_exec;
+
+static void efbb_run_pending_command(void)
+{
+    char cmd[256];
+
+    if (s_warp_exec)
+        return;
+    if (!efbb_warp_guest_pop_command(cmd, sizeof cmd))
+        return;
+    s_warp_exec = 1;
+    guest_con_execute(cmd);
+    s_warp_exec = 0;
+}
+
+static void manual_sub_00014120(void)
+{
+    efbb_run_pending_command();
+    sub_00014120();
+}
+
+/* CGameContext::Command_ChangeMap (0x000258B0, vtable 0x004EFBB0+0x88).
+ * Read-only observer wrapper: reads the guest CStr map name parameter so the
+ * host level switcher always tracks the active level across natural transitions,
+ * checkpoints, and debug warps. */
+static void manual_sub_000258B0(void)
+{
+    const uint8_t *mem = (const uint8_t *)g_xbox_mem_offset;
+    if (mem && g_esp >= 0x10000u && g_esp < 0x7FFE0000u) {
+        uint32_t pdata = xpp_mem32_read(g_esp + 8u); /* CStr._Map.m_pData */
+        int readable = (pdata >= 0x10000u && pdata < 0x03FFFF80u) ||
+                       (pdata >= 0x04000000u && pdata < 0x7FFE0000u &&
+                        guest_vmem_committed(pdata, 4u));
+        if (readable) {
+            uint16_t hdr = xpp_mem16_read(pdata);
+            char name[64];
+            size_t i = 0;
+            if ((hdr & 0xA000u) == 0u) {
+                /* Narrow ASCII CStrData: NUL-terminated chars start at pdata+2. */
+                while (i + 1u < sizeof name) {
+                    uint8_t c = mem[pdata + 2u + i];
+                    if (c == 0u)
+                        break;
+                    name[i++] = (char)c;
+                }
+            } else if ((hdr & 0x8000u) != 0u && (hdr & 0x2000u) == 0u) {
+                /* UTF-16LE CStrData: wchar_t chars start at pdata+2. */
+                while (i + 1u < sizeof name) {
+                    uint16_t wc = xpp_mem16_read(pdata + 2u + (uint32_t)(i * 2u));
+                    if (wc == 0u)
+                        break;
+                    name[i++] = (wc < 128u) ? (char)wc : '?';
+                }
+            }
+            name[i] = '\0';
+            if (name[0])
+                efbb_warp_note_map_loaded(name);
+        }
+    }
+    sub_000258B0();
+}
 
 /* These routines manipulate the same queue on the Xbox interrupt path.
  * The host runs the GPU callback and vblank on separate threads. */
@@ -698,6 +835,10 @@ recomp_func_t recomp_lookup_manual(uint32_t xbox_va)
         return present_retire;
     if (xbox_va == 0x00241C00u)
         return present_enqueue;
+    if (xbox_va == 0x00014120u)
+        return manual_sub_00014120;
+    if (xbox_va == 0x000258B0u)
+        return manual_sub_000258B0;
     {
         static int no_41a0d4 = -1, no_415104 = -1;
         if (no_41a0d4 < 0)

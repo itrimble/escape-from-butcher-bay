@@ -112,6 +112,7 @@ add_executable(EscapeFromButcherBay
     src/main.c
     src/nv2a_render_config.c
     src/recomp_manual.c
+    src/warp_hotkeys.c
     src/recomp_ui.c
     src/recomp_missing_entries.c
     ${RECOMP_GEN_SOURCES}
@@ -167,11 +168,11 @@ if(APPLE)
         src/nv2a_metal_rt.mm
         src/metal_present.mm
     )
-    set_property(SOURCE src/main.c APPEND PROPERTY
+    set_property(SOURCE src/main.c src/warp_hotkeys.c APPEND PROPERTY
         COMPILE_DEFINITIONS HAVE_NV2A_METAL)
     set_property(SOURCE src/nv2a_metal.mm APPEND PROPERTY
         COMPILE_DEFINITIONS HAVE_NV2A_METAL_RT)
-    set_property(SOURCE src/main.c src/nv2a_vsh_msl.c src/nv2a_combiner_msl.c
+    set_property(SOURCE src/main.c src/warp_hotkeys.c src/nv2a_vsh_msl.c src/nv2a_combiner_msl.c
         src/nv2a_glyphs.mm src/nv2a_metal.mm src/nv2a_metal_rt.mm src/metal_present.mm APPEND PROPERTY
         INCLUDE_DIRECTORIES "${XBOXRECOMP_DIR}/src/kernel" "${XBOXRECOMP_DIR}/src/input")
     set_property(SOURCE src/nv2a_render_config.c src/nv2a_vsh_msl.c

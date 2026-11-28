@@ -49,6 +49,7 @@ int nv2a_glyphs_dump_pngs(const char *out_dir);
 
 #ifdef __OBJC__
 #import <Metal/Metal.h>
+#include "warp_hotkeys.h"
 
 /* Return a cached, mipmapped HD Metal texture replacing the guest glyph for
  * `style` (XBOX_GLYPH_PS or XBOX_GLYPH_PC), or nil for XBOX_GLYPH_XBOX. */
@@ -57,11 +58,13 @@ id<MTLTexture> nv2a_glyphs_get_texture(id<MTLDevice> device,
                                        Nv2aGlyphId glyph_id,
                                        int style);
 
-/* Render (or update) the Native-4K CoreGraphics OSD + Toast Banner overlay
- * texture. Pass `toast_text` (or NULL/empty) and `show_panel` (F10 panel). */
+/* Render (or update) the Native-4K CoreGraphics OSD + Level Select + Toast Banner
+ * overlay texture. Pass `toast_text` (or NULL/empty), `show_panel` (F10 panel),
+ * and `warp_ui` (F2 interactive Level Select state). */
 id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
                                       uint32_t tex_w, uint32_t tex_h,
                                       int show_panel,
+                                      const EfbbWarpUiSnapshot *warp_ui,
                                       const char *toast_text,
                                       float toast_alpha,
                                       int active_glyph_style,

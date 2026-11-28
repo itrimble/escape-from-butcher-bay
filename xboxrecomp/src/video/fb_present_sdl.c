@@ -43,8 +43,10 @@
 #endif
 #include <pthread.h>
 #include "host_window.h"
+#include <ctype.h>
 #include <sched.h>
 #include <stdint.h>
+#include <strings.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -97,6 +99,8 @@ static uint32_t s_frame_draws;
 static XboxMetalPresentHook s_metal_hook;
 static volatile int s_metal_active;
 static XboxHotkeyHook s_hotkey_hook;
+static XboxOverlayEventHook s_overlay_hook;
+static XboxLiveCmdHook s_live_cmd_hook;
 
 void xbox_HostWindowRegisterMetalHook(const XboxMetalPresentHook *hook)
 {
@@ -109,6 +113,16 @@ void xbox_HostWindowRegisterMetalHook(const XboxMetalPresentHook *hook)
 void xbox_HostWindowRegisterHotkeyHook(XboxHotkeyHook hook)
 {
     s_hotkey_hook = hook;
+}
+
+void xbox_HostWindowRegisterOverlayEventHook(XboxOverlayEventHook hook)
+{
+    s_overlay_hook = hook;
+}
+
+void xbox_HostWindowRegisterLiveCmdHook(XboxLiveCmdHook hook)
+{
+    s_live_cmd_hook = hook;
 }
 
 void xbox_HostWindowWakeMetalPresent(void)
@@ -129,6 +143,98 @@ static uint64_t now_ms(void)
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec * 1000ull + (uint64_t)ts.tv_nsec / 1000000ull;
+}
+
+/* RECOMP_HOTKEY_LIVE=<file>: hotkeys driven from a file, for automated runs.
+ *
+ * The function keys are host input, so a test run needs either Accessibility
+ * permission for synthetic keystrokes or a second process pressing them. The
+ * pad has RECOMP_PAD_LIVE for exactly this reason; append one name per line
+ * ("f3", "shift+f5", "f12") and the same handler the window calls runs. */
+static void hotkey_live_dispatch(char *token)
+{
+    SDL_Keycode sym;
+    int shift = 0;
+    char *p;
+
+    while (*token == ' ' || *token == '\t')
+        token++;
+    if (!*token)
+        return;
+    if (s_live_cmd_hook && s_live_cmd_hook(token)) {
+        fprintf(stderr, "  [HOTKEY] live cmd: %s\n", token);
+        fflush(stderr);
+        return;
+    }
+    if (strncasecmp(token, "shift+", 6) == 0) {
+        shift = 1;
+        token += 6;
+    }
+    for (p = token; *p; p++)
+        *p = (char)toupper((unsigned char)*p);
+    sym = SDL_GetKeyFromName(token);
+    if (sym == SDLK_UNKNOWN) {
+        fprintf(stderr, "  [HOTKEY] live: unknown key \"%s\"\n", token);
+        return;
+    }
+    fprintf(stderr, "  [HOTKEY] live %s%s\n", shift ? "shift+" : "", token);
+    fflush(stderr);
+    if (s_overlay_hook) {
+        SDL_Event fake;
+        memset(&fake, 0, sizeof fake);
+        fake.type = SDL_KEYDOWN;
+        fake.key.state = SDL_PRESSED;
+        fake.key.keysym.sym = sym;
+        fake.key.keysym.scancode = SDL_GetScancodeFromKey(sym);
+        fake.key.keysym.mod = shift ? KMOD_SHIFT : 0;
+        if (s_overlay_hook(&fake, 1280, 720))
+            return;
+    }
+    if (s_hotkey_hook)
+        s_hotkey_hook((int)sym, shift, 0);
+}
+
+static void hotkey_live_poll(void)
+{
+    static const char *path;
+    static int checked;
+    static long consumed;
+    static uint64_t last_poll;
+    static char pending[64];
+    static size_t npending;
+    uint64_t now = now_ms();
+    FILE *f;
+    int c;
+
+    if (!checked) {
+        checked = 1;
+        path = getenv("RECOMP_HOTKEY_LIVE");
+    }
+    if (!path || !*path || !s_hotkey_hook)
+        return;
+    if (last_poll && now - last_poll < 50)
+        return;
+    last_poll = now;
+    f = fopen(path, "rb");
+    if (!f)
+        return;
+    if (fseek(f, consumed, SEEK_SET) != 0) {
+        fclose(f);
+        return;
+    }
+    while ((c = fgetc(f)) != EOF) {
+        consumed++;
+        if (c == '\n' || c == '\r') {
+            if (npending) {
+                pending[npending] = 0;
+                hotkey_live_dispatch(pending);
+                npending = 0;
+            }
+        } else if (npending + 1 < sizeof pending) {
+            pending[npending++] = (char)c;
+        }
+    }
+    fclose(f);
 }
 
 void xbox_FramebufferWindowSet(uint32_t fb_va, uint32_t pitch)
@@ -530,6 +636,8 @@ int xbox_HostWindowMain(int (*guest_main)(void))
     while (!quit && !guest_done) {
         SDL_Event ev;
         uint64_t seq, now;
+
+        hotkey_live_poll();
         const uint8_t *px = NULL;
         uint32_t bpp = 0, pitch = 0;
         int new_frame_uploaded = 0;
@@ -539,21 +647,32 @@ int xbox_HostWindowMain(int (*guest_main)(void))
          * thread, while waking immediately on any SDL input or window event. */
         if (SDL_WaitEventTimeout(&ev, use_metal_layer ? 2 : 4)) {
             do {
-                /* Keys for the pad stand-in, and the window events that
-                 * release them; it only reads the event. */
-                xbox_InputSdlEvent(&ev);
                 int consumed_hw = host_window_event(win, &ev, &hw);
+                int consumed_ov = 0;
                 int consumed_hk = 0;
-                if (!consumed_hw && ev.type == SDL_KEYDOWN && !ev.key.repeat && s_hotkey_hook) {
+                if (!consumed_hw && s_overlay_hook) {
+                    int ww = 0, wh = 0;
+                    SDL_GetWindowSize(win, &ww, &wh);
+                    consumed_ov = s_overlay_hook(&ev, ww, wh);
+                }
+                if (!consumed_hw && !consumed_ov &&
+                    ev.type == SDL_KEYDOWN && !ev.key.repeat && s_hotkey_hook) {
                     SDL_Keycode sym = ev.key.keysym.sym;
-                    if ((sym >= SDLK_F5 && sym <= SDLK_F8) ||
+                    if ((sym >= SDLK_F2 && sym <= SDLK_F8) ||
                         sym == SDLK_F10 || sym == SDLK_F12) {
                         consumed_hk = s_hotkey_hook((int)sym,
                                                     (ev.key.keysym.mod & KMOD_SHIFT) != 0,
                                                     (ev.key.keysym.mod & KMOD_GUI) != 0);
+                        if (consumed_hk && sym == SDLK_F2 && mkb_is_captured())
+                            mkb_set_captured(win, 0);
                     }
                 }
-                if (!consumed_hw && !consumed_hk) {
+                if (!consumed_ov) {
+                    /* Keys for the pad stand-in, and the window events that
+                     * release them; it only reads the event. */
+                    xbox_InputSdlEvent(&ev);
+                }
+                if (!consumed_hw && !consumed_ov && !consumed_hk) {
                     mkb_sdl_event(win, &ev);
                     if (ev.type == SDL_KEYDOWN && !ev.key.repeat &&
                         ev.key.keysym.sym == SDLK_F9 && s_hotkey_hook) {

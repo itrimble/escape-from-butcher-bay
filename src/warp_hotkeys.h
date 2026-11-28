@@ -89,9 +89,15 @@ int  efbb_warp_handle_sdl_event(const void *sdl_event, int win_w, int win_h);
 
 /* ── Guest-thread hooks called from src/recomp_manual.c ── */
 
-/* Called once per frame from CGameContextMod::Simulate (0x00014120).
+/* Called from CGameContextMod::Simulate (0x00014120, from_simulate=1) and
+ * XInputGetState (0x004E7C98, from_simulate=0, so warps also land while paused).
+ * Only Simulate ticks advance the --level startup timer; XInputGetState drains
+ * user-queued warps once Simulate has ticked at least once.
  * Pops a queued console command (if any) into `cmd_out` and returns 1. */
-int  efbb_warp_guest_pop_command(char *cmd_out, size_t cap);
+int  efbb_warp_guest_pop_command(char *cmd_out, size_t cap, int from_simulate);
+
+/* Re-queue a popped command when ConExecute returned 0 (console not ready yet). */
+void efbb_warp_guest_requeue_command(const char *cmd);
 
 /* Called from CGameContext::Command_ChangeMap (0x000258B0) to track the active level. */
 void efbb_warp_note_map_loaded(const char *raw_map_name);

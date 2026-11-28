@@ -160,7 +160,7 @@ static void manual_sub_00415104(void)
 
 /* Defined with the level-switcher hooks below; the input poll also drains the
  * host queue, because CGameContextMod::Simulate is not called while paused. */
-static void efbb_run_pending_command(void);
+static void efbb_run_pending_command(int from_simulate);
 
 /* ── Direct XPP XInput* HLE overrides (Phase 5.1) ──────────────────────────
  *
@@ -338,7 +338,7 @@ void sub_004E7C98(void)
     }
     uint32_t port = handle - XPP_HANDLE_BASE;
     uint8_t report[20];
-    efbb_run_pending_command();
+    efbb_run_pending_command(0);
     if (efbb_warp_menu_is_open()) {
         memset(report, 0, sizeof report);
         report[1] = 20;
@@ -476,8 +476,8 @@ extern int guest_vmem_committed(uint32_t address, uint32_t bytes);
 
 /* Execute a Starbreeze console script string directly on the guest main thread
  * via CStrF (0x002F1030) + ConExecute (0x003C7F60), preserving all guest CPU
- * registers and stack state. */
-static void guest_con_execute(const char *cmd)
+ * registers and stack state. Returns 1 on dispatch, 0 if console not ready. */
+static int guest_con_execute(const char *cmd)
 {
     uint8_t *mem = (uint8_t *)g_xbox_mem_offset;
     size_t len;
@@ -488,10 +488,10 @@ static void guest_con_execute(const char *cmd)
     uint32_t ok;
 
     if (!mem || !cmd || !*cmd)
-        return;
+        return 1;
     len = strlen(cmd);
     if (len >= 240u)
-        return;
+        return 1;
 
     saved_eax = g_eax; saved_ecx = g_ecx; saved_edx = g_edx; saved_ebx = g_ebx;
     saved_esi = g_esi; saved_edi = g_edi; saved_ebp = g_ebp; saved_seh = g_seh_ebp;
@@ -526,6 +526,7 @@ static void guest_con_execute(const char *cmd)
 
     fprintf(stderr, "  [WARP] ConExecute(%s) -> %s\n", cmd, ok ? "ok" : "deferred/not-ready");
     fflush(stderr);
+    return ok ? 1 : 0;
 }
 
 /* CGameContextMod::Simulate (0x00014120, vtable 0x004EFBB0+0x68).
@@ -534,22 +535,23 @@ static void guest_con_execute(const char *cmd)
  * Simulate() processes CGameContext's deferred script queue. */
 static RECOMP_TLS int s_warp_exec;
 
-static void efbb_run_pending_command(void)
+static void efbb_run_pending_command(int from_simulate)
 {
     char cmd[256];
 
     if (s_warp_exec)
         return;
-    if (!efbb_warp_guest_pop_command(cmd, sizeof cmd))
+    if (!efbb_warp_guest_pop_command(cmd, sizeof cmd, from_simulate))
         return;
     s_warp_exec = 1;
-    guest_con_execute(cmd);
+    if (!guest_con_execute(cmd))
+        efbb_warp_guest_requeue_command(cmd);
     s_warp_exec = 0;
 }
 
 static void manual_sub_00014120(void)
 {
-    efbb_run_pending_command();
+    efbb_run_pending_command(1);
     sub_00014120();
 }
 
@@ -716,6 +718,23 @@ void recomp_present_spin_yield(void)
     if (ram[0x55C450u / 4] != 0)
         goto out;
     if (ram[0x557A58u / 4] == 0) {
+        static _Thread_local unsigned empty_spins;
+        if (++empty_spins == 1000u || (empty_spins > 1000u && (empty_spins % 8000u) == 0u)) {
+            fprintf(stderr,
+                    "[PRESENT] spin empty #%u ready=%08X/%08X free=%08X/%08X "
+                    "vblank=%08X/%08X aux=%08X display=%08X last=%08X target=%08X "
+                    "mode=%08X flag=%08X intv=%08X vbcnt=%08X slot=%u\n",
+                    empty_spins,
+                    ram[0x55C450u / 4], ram[0x55C454u / 4],
+                    ram[0x55C458u / 4], ram[0x55C45Cu / 4],
+                    ram[0x557A58u / 4], ram[0x557A5Cu / 4],
+                    ram[0x55C460u / 4], ram[0x55C464u / 4],
+                    ram[0x55C468u / 4], ram[0x55C46Cu / 4],
+                    ram[0x53BFE0u / 4], ram[0x53BFDCu / 4],
+                    ram[0x53BFE4u / 4], ram[0x557A54u / 4],
+                    ram[0x55D588u / 4]);
+            fflush(stderr);
+        }
         usleep(250);
         drain_deferred();
         goto out;
@@ -962,6 +981,41 @@ void recomp_icall_not_code_log(uint32_t va)
                     "(null or wild function pointer, at call #%llu)\n",
             va, (unsigned long long)hits[i],
             (unsigned long long)g_icall_count);
+    if (hits[i] == 1) {
+        uint32_t ret_va = 0u;
+        if (g_xbox_mem_offset && g_esp >= 0x10000u && g_esp <= 0x03FFFFFCu)
+            memcpy(&ret_va, (const void *)((uintptr_t)g_xbox_mem_offset + g_esp), 4);
+        fprintf(stderr, "  [ICALL] caller_ret=0x%08X esp=0x%08X ecx=0x%08X eax=0x%08X recent:",
+                ret_va, g_esp, g_ecx, g_eax);
+        for (int k = 8; k < 16; k++) {
+            int idx = (g_icall_trace_idx - 16 + k) & 15;
+            if (g_icall_trace[idx])
+                fprintf(stderr, " %08X", g_icall_trace[idx]);
+        }
+        fputc('\n', stderr);
+        if (g_xbox_mem_offset && g_ecx >= 0x10000u) {
+            uint32_t obj = g_ecx;
+            uint32_t obj_lo = (obj >= 0x80000000u && obj < 0x84000000u) ? (obj & 0x03FFFFFFu) : obj;
+            if (obj_lo >= 0x10000u && obj_lo < 0x03FFFFE0u) {
+                uint32_t w0 = 0, w1 = 0, w2 = 0, w3 = 0;
+                memcpy(&w0, (const void *)((uintptr_t)g_xbox_mem_offset + obj_lo), 4);
+                memcpy(&w1, (const void *)((uintptr_t)g_xbox_mem_offset + obj_lo + 4), 4);
+                memcpy(&w2, (const void *)((uintptr_t)g_xbox_mem_offset + obj_lo + 8), 4);
+                memcpy(&w3, (const void *)((uintptr_t)g_xbox_mem_offset + obj_lo + 12), 4);
+                fprintf(stderr, "  [ICALL] [ecx]=%08X %08X %08X %08X", w0, w1, w2, w3);
+                uint32_t vt = (w0 >= 0x80000000u && w0 < 0x84000000u) ? (w0 & 0x03FFFFFFu) : w0;
+                if (vt >= 0x10000u && vt < 0x03FFFFE0u) {
+                    uint32_t v0 = 0, v1 = 0, v2 = 0, v3 = 0;
+                    memcpy(&v0, (const void *)((uintptr_t)g_xbox_mem_offset + vt), 4);
+                    memcpy(&v1, (const void *)((uintptr_t)g_xbox_mem_offset + vt + 4), 4);
+                    memcpy(&v2, (const void *)((uintptr_t)g_xbox_mem_offset + vt + 8), 4);
+                    memcpy(&v3, (const void *)((uintptr_t)g_xbox_mem_offset + vt + 12), 4);
+                    fprintf(stderr, " [[ecx]]=%08X %08X %08X %08X", v0, v1, v2, v3);
+                }
+                fputc('\n', stderr);
+            }
+        }
+    }
     fflush(stderr);
 }
 

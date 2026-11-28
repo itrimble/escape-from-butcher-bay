@@ -290,6 +290,35 @@ char *nv2a_psh_emit_msl(const Nv2aCombinerProgram *cp, int w_depth, int early_z)
                 }
                 mb_emit(&b, "    rT%u = float4(0.0f);\n", st);
                 break;
+            case 9: {
+                /* PS_TEXTUREMODES_DOT_ST (DOT_PRODUCT_TEXTURE_2D_NV):
+                 * dot2 = dot(tc[st].xyz, _dm(rT[in_st])), then sample 2D
+                 * texture at (dot[st-1], dot[st]) * rc_tex_scale[st]. */
+                if (st >= 2) {
+                    unsigned bm = (cp->border_mask >> (st * 2u)) & 3u;
+                    mb_emit(&b,
+                            "    {\n"
+                            "        dot%u = dot(tc[%u].xyz, _dm%u(rT%u));\n"
+                            "        float2 _uv = float2(dot%u, dot%u) * u.rc_tex_scale[%u];\n"
+                            "        float4 _tx = tex%u.sample(samp%u, _uv, bias(u.lod_bias));\n",
+                            st, st, dmap, in_st, st - 1, st, st, st, st);
+                    if (bm) {
+                        mb_emit(&b,
+                                "        bool _oob = %s;\n"
+                                "        rT%u = _oob ? u.rc_border_color[%u] : _tx;\n",
+                                bm == 3 ? "(_uv.x < 0.0f || _uv.x > 1.0f || _uv.y < 0.0f || _uv.y > 1.0f)"
+                                : bm == 1 ? "(_uv.x < 0.0f || _uv.x > 1.0f)"
+                                          : "(_uv.y < 0.0f || _uv.y > 1.0f)",
+                                st, st);
+                    } else {
+                        mb_emit(&b, "        rT%u = _tx;\n", st);
+                    }
+                    mb_emit(&b, "    }\n");
+                } else {
+                    mb_emit(&b, "    rT%u = float4(0.0f);\n", st);
+                }
+                break;
+            }
             case 14:
                 if (st == 3) {
                     mb_emit(&b,

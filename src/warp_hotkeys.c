@@ -810,25 +810,33 @@ int efbb_warp_handle_sdl_event(const void *sdl_event, int win_w, int win_h)
     return consumed;
 }
 
-int efbb_warp_guest_pop_command(char *cmd_out, size_t cap)
+int efbb_warp_guest_pop_command(char *cmd_out, size_t cap, int from_simulate)
 {
     int got = 0;
     char start_toast[128] = "";
 
     pthread_mutex_lock(&s_lock);
-    s_sim_ticks++;
+    if (from_simulate) {
+        s_sim_ticks++;
 
-    /* Auto-load --level / EFBB_START_LEVEL once the game loop is live (~1.5s). */
-    if (s_start_level[0] && !s_start_dispatched && s_sim_ticks >= 90u) {
-        int idx;
-        load_catalog_locked();
-        s_start_dispatched = 1;
-        idx = find_level_locked(s_start_level);
-        if (idx >= 0) {
-            queue_level_locked(idx, start_toast, sizeof start_toast);
-        } else {
-            fprintf(stderr, "  [WARP] EFBB_START_LEVEL unknown: \"%s\"\n", s_start_level);
+        /* Auto-load --level / EFBB_START_LEVEL once CGameContextMod::Simulate
+         * has ticked ~1.5s so the console and subsystems are fully live. */
+        if (s_start_level[0] && !s_start_dispatched && s_sim_ticks >= 90u) {
+            int idx;
+            load_catalog_locked();
+            s_start_dispatched = 1;
+            idx = find_level_locked(s_start_level);
+            if (idx >= 0) {
+                queue_level_locked(idx, start_toast, sizeof start_toast);
+            } else {
+                fprintf(stderr, "  [WARP] EFBB_START_LEVEL unknown: \"%s\"\n", s_start_level);
+            }
         }
+    } else if (s_sim_ticks == 0u) {
+        /* Never run ConExecute from early-boot XInputGetState before Simulate
+         * has started ticking at least once. */
+        pthread_mutex_unlock(&s_lock);
+        return 0;
     }
 
     if (s_cmd_pending && cmd_out && cap > 1u) {
@@ -841,6 +849,18 @@ int efbb_warp_guest_pop_command(char *cmd_out, size_t cap)
     if (start_toast[0])
         show_toast(start_toast);
     return got;
+}
+
+void efbb_warp_guest_requeue_command(const char *cmd)
+{
+    if (!cmd || !*cmd)
+        return;
+    pthread_mutex_lock(&s_lock);
+    if (!s_cmd_pending) {
+        snprintf(s_cmd_buf, sizeof s_cmd_buf, "%s", cmd);
+        s_cmd_pending = 1;
+    }
+    pthread_mutex_unlock(&s_lock);
 }
 
 void efbb_warp_note_map_loaded(const char *raw_map_name)

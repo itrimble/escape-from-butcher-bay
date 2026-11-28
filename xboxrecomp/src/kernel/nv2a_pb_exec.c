@@ -3820,12 +3820,13 @@ static int xf_try_flat_draw(void)
         for (unsigned stage = 0; stage < 4 && generic; stage++) {
             uint32_t mode = first->rc_stage[stage];
             const Texture *t = &s_gpu.texs[stage];
+            int is_dot_st = (mode == 9 && stage >= 2);
             int is_dot_cube = (mode == 14 && stage == 3);
             int cube = ((mode == 3 || is_dot_cube) && t->cube);
             program.stage_mode[stage] = (uint8_t)((mode == 3 && !t->cube) ? 33u :
                                                   (is_dot_cube && !t->cube) ? 34u : mode);
             program.tex_scale[stage][0] = program.tex_scale[stage][1] = 1.0f;
-            if ((mode < 1 || mode > 3) && !is_dot_cube)
+            if ((mode < 1 || mode > 3) && !is_dot_st && !is_dot_cube)
                 continue;
             unsigned min = (t->filter >> 16) & 255, mag = (t->filter >> 24) & 15;
             if ((cube && cubes++) ||
@@ -4626,12 +4627,13 @@ static int try_gpu_vsh_draw(void)
             for (unsigned stage = 0; stage < 4 && generic; stage++) {
                 uint32_t mode = rc_stage[stage];
                 const Texture *t = &s_gpu.texs[stage];
+                int is_dot_st = (mode == 9 && stage >= 2);
                 int is_dot_cube = (mode == 14 && stage == 3);
                 int cube = ((mode == 3 || is_dot_cube) && t->cube);
                 program.stage_mode[stage] = (uint8_t)((mode == 3 && !t->cube) ? 33u :
                                                       (is_dot_cube && !t->cube) ? 34u : mode);
                 program.tex_scale[stage][0] = program.tex_scale[stage][1] = 1.0f;
-                if ((mode < 1 || mode > 3) && !is_dot_cube)
+                if ((mode < 1 || mode > 3) && !is_dot_st && !is_dot_cube)
                     continue;
                 unsigned min = (t->filter >> 16) & 255, mag = (t->filter >> 24) & 15;
                 if ((cube && cubes++) ||

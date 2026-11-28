@@ -3394,7 +3394,7 @@ static char *generate_combiner(const Nv2aCombinerProgram *cp)
         n = 8;
     for (unsigned st = 0; st < 4; st++) {
         unsigned m = cp->stage_mode[st];
-        if (m == 14 || m == 17 || m == 34)
+        if (m == 9 || m == 14 || m == 17 || m == 34)
             has_dot = 1;
     }
     if (has_dot) {
@@ -3471,6 +3471,28 @@ static char *generate_combiner(const Nv2aCombinerProgram *cp)
                      ge ? ">=" : "<");
             }
             emit(&out, "  rT%u = vec4(0.0);\n", st);
+            break;
+        case 9:
+            if (st >= 2) {
+                unsigned bm = (cp->border_mask >> (st * 2u)) & 3u;
+                const char *swz = tex_nobgra_diag() ? "rgba" : "bgra";
+                emit(&out, "  { dot%u = dot(tc[%u].xyz, _dm%u(rT%u));\n"
+                           "    vec2 _uv = vec2(dot%u, dot%u) * rc_tex_scale[%u];\n"
+                           "    vec4 _tx = texture(%s, _uv).%s;\n",
+                     st, st, dmap, in_st, st - 1, st, st, stage_samplers[st], swz);
+                if (bm) {
+                    emit(&out, "    bool _oob = %s;\n"
+                               "    rT%u = _oob ? rc_border_color[%u] : _tx; }\n",
+                         bm == 3 ? "(_uv.x < 0.0 || _uv.x > 1.0 || _uv.y < 0.0 || _uv.y > 1.0)"
+                         : bm == 1 ? "(_uv.x < 0.0 || _uv.x > 1.0)"
+                                   : "(_uv.y < 0.0 || _uv.y > 1.0)",
+                         st, st);
+                } else {
+                    emit(&out, "    rT%u = _tx; }\n", st);
+                }
+            } else {
+                emit(&out, "  rT%u = vec4(0.0);\n", st);
+            }
             break;
         case 14:
             if (st == 3) {
@@ -3715,7 +3737,8 @@ static void generic_key(const Nv2aCombinerProgram *cp, Nv2aCombiner *key, uint32
     for (unsigned st = 0; st < 4; st++) {
         if (cp->stage_mode[st] == 5)
             *clip |= cp->clip_plane_mode & (0xFu << (st * 4));
-        if (cp->stage_mode[st] == 14 || cp->stage_mode[st] == 17 || cp->stage_mode[st] == 34)
+        if (cp->stage_mode[st] == 9 || cp->stage_mode[st] == 14 ||
+            cp->stage_mode[st] == 17 || cp->stage_mode[st] == 34)
             has_dot = 1;
     }
     if (!has_dot) {
@@ -4403,8 +4426,8 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
     used_self_rt = 0;
     for (unsigned stage = 0; stage < texture_count; stage++) {
         if (combiner && (combiner->stage_mode[stage] < 1 || combiner->stage_mode[stage] > 3) &&
-            combiner->stage_mode[stage] != 14 && combiner->stage_mode[stage] != 33 &&
-            combiner->stage_mode[stage] != 34)
+            combiner->stage_mode[stage] != 9 && combiner->stage_mode[stage] != 14 &&
+            combiner->stage_mode[stage] != 33 && combiner->stage_mode[stage] != 34)
             continue;
         if (!upload_source_texture(&textures[stage], stage, surface, write_color))
             return 0;
@@ -4780,8 +4803,8 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
     used_self_rt = 0;
     for (unsigned stage = 0; stage < texture_count; stage++) {
         if (combiner && (combiner->stage_mode[stage] < 1 || combiner->stage_mode[stage] > 3) &&
-            combiner->stage_mode[stage] != 14 && combiner->stage_mode[stage] != 33 &&
-            combiner->stage_mode[stage] != 34)
+            combiner->stage_mode[stage] != 9 && combiner->stage_mode[stage] != 14 &&
+            combiner->stage_mode[stage] != 33 && combiner->stage_mode[stage] != 34)
             continue;
         if (!upload_source_texture(&textures[stage], stage, surface, write_color))
             return 0;
@@ -6512,8 +6535,8 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
     unsigned upload_count = cube_blend ? 3u : texture_count;
     for (unsigned stage = 0; stage < upload_count; stage++) {
         if (combiner && (combiner->stage_mode[stage] < 1 || combiner->stage_mode[stage] > 3) &&
-            combiner->stage_mode[stage] != 14 && combiner->stage_mode[stage] != 33 &&
-            combiner->stage_mode[stage] != 34)
+            combiner->stage_mode[stage] != 9 && combiner->stage_mode[stage] != 14 &&
+            combiner->stage_mode[stage] != 33 && combiner->stage_mode[stage] != 34)
             continue;
         if (!upload_source_texture(&textures[stage], stage, surface, write_color))
             return 0;

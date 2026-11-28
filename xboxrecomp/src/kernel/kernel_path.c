@@ -218,6 +218,42 @@ static int resolve_symlink(const char* xbox_path, char* out, size_t out_size)
     return 0;
 }
 
+/* Return 1 when xbox_path is a clean bare relative filename/subpath (no drive
+ * letter, no leading slash/backslash, no ".." component, no wildcards/control
+ * or non-ASCII garbage). Bare relative opens happen when a title auto-saves
+ * before selecting a profile (e.g. Butcher Bay's "Checkpoint", "_filler000",
+ * "16.Recreation Area" after --level / F2 warps); routing them under
+ * <user_dir>/Relative keeps them out of the host CWD / repo / .app bundle,
+ * while rejecting absolute/traversal/unmapped paths cleanly. */
+static int is_safe_relative_xbox_path(const char *p)
+{
+    const char *seg;
+    if (!p || !p[0])
+        return 0;
+    if (p[0] == '\\' || p[0] == '/')
+        return 0;
+    if (isalpha((unsigned char)p[0]) && p[1] == ':')
+        return 0;
+
+    seg = p;
+    for (const char *q = p; ; q++) {
+        unsigned char c = (unsigned char)*q;
+        if (c == '\0' || c == '\\' || c == '/') {
+            size_t len = (size_t)(q - seg);
+            if (len == 2 && seg[0] == '.' && seg[1] == '.')
+                return 0;
+            if (c == '\0')
+                break;
+            seg = q + 1;
+            continue;
+        }
+        if (c < 0x20u || c >= 0x7Fu || c == ':' || c == '*' || c == '?' ||
+            c == '"' || c == '<' || c == '>' || c == '|')
+            return 0;
+    }
+    return 1;
+}
+
 /* ======================================================================== */
 /* Shared by both backends, for the same reason as xbox_LastFileError: the
  * bridge calls it unconditionally, and a _WIN32-only definition breaks every
@@ -615,9 +651,17 @@ BOOL xbox_translate_path(const char* xbox_path, xbox_host_char* host_path_buf, D
         }
     }
 
+    if (is_safe_relative_xbox_path(xbox_path)) {
+        remainder = xbox_path;
+        base_dir  = s_user_dir;
+        sub_dir   = "\\Relative";
+        xbox_log(XBOX_LOG_INFO, XBOX_LOG_PATH,
+                 "Relative Xbox path routed to user data: %s", xbox_path);
+        goto translate;
+    }
+
     xbox_log(XBOX_LOG_WARN, XBOX_LOG_PATH, "Unrecognized Xbox path: %s", xbox_path);
-    MultiByteToWideChar(CP_ACP, 0, xbox_path, -1, host_path_buf, buf_size);
-    return TRUE;
+    return FALSE;
 
 translate:
     if (g_xbox_path_hook)
@@ -929,12 +973,17 @@ BOOL xbox_translate_path(const char* xbox_path, xbox_host_char* host_path_buf, D
         }
     }
 
-    /* Unrecognized path: pass through, just normalize separators. */
+    if (is_safe_relative_xbox_path(xbox_path)) {
+        remainder = xbox_path;
+        base_dir  = s_user_dir;
+        sub_dir   = "/Relative";
+        xbox_log(XBOX_LOG_INFO, XBOX_LOG_PATH,
+                 "Relative Xbox path routed to user data: %s", xbox_path);
+        goto translate;
+    }
+
     xbox_log(XBOX_LOG_WARN, XBOX_LOG_PATH, "Unrecognized Xbox path: %s", xbox_path);
-    snprintf(host_path_buf, buf_size, "%s", xbox_path);
-    for (char* p = host_path_buf; *p; p++)
-        if (*p == '\\') *p = '/';
-    return TRUE;
+    return FALSE;
 
 translate:
     {

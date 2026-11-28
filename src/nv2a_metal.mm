@@ -1242,7 +1242,8 @@ static void generic_combiner_key(const Nv2aCombinerProgram *cp, Nv2aCombiner *ke
     for (unsigned st = 0; st < 4; st++) {
         if (cp->stage_mode[st] == 5)
             *clip |= cp->clip_plane_mode & (0xFu << (st * 4));
-        if (cp->stage_mode[st] == 14 || cp->stage_mode[st] == 17 || cp->stage_mode[st] == 34)
+        if (cp->stage_mode[st] == 9 || cp->stage_mode[st] == 14 ||
+            cp->stage_mode[st] == 17 || cp->stage_mode[st] == 34)
             has_dot = 1;
     }
     if (!has_dot) {
@@ -3235,8 +3236,8 @@ extern "C" int nv2a_metal_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshB
         unsigned upload_count = cube_blend ? 3u : texture_count;
         for (unsigned st = 0; st < upload_count; st++) {
             if (combiner && (combiner->stage_mode[st] < 1 || combiner->stage_mode[st] > 3) &&
-                combiner->stage_mode[st] != 14 && combiner->stage_mode[st] != 33 &&
-                combiner->stage_mode[st] != 34)
+                combiner->stage_mode[st] != 9 && combiner->stage_mode[st] != 14 &&
+                combiner->stage_mode[st] != 33 && combiner->stage_mode[st] != 34)
                 continue;
             if (!prepare_stage_texture(&textures[st], st, target, write_color, &bound[st]))
                 return 0;
@@ -3654,8 +3655,8 @@ extern "C" int nv2a_metal_draw_flat(const Nv2aSurface *surface, const Nv2aAccelV
         id<MTLSamplerState> cube_samp = s_util_linear_samp;
         for (unsigned st = 0; st < texture_count; st++) {
             if (combiner && (combiner->stage_mode[st] < 1 || combiner->stage_mode[st] > 3) &&
-                combiner->stage_mode[st] != 14 && combiner->stage_mode[st] != 33 &&
-                combiner->stage_mode[st] != 34)
+                combiner->stage_mode[st] != 9 && combiner->stage_mode[st] != 14 &&
+                combiner->stage_mode[st] != 33 && combiner->stage_mode[st] != 34)
                 continue;
             if (!prepare_stage_texture(&textures[st], st, target, write_color, &bound[st]))
                 return 0;

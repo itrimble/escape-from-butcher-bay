@@ -362,6 +362,46 @@ static void test_case_folding(void)
 }
 #endif
 
+/* Bare relative opens (e.g. a title auto-saving before a profile prefix is
+ * bound: "Checkpoint", "_filler000", "16.Recreation Area") must land under
+ * <user_dir>/Relative rather than polluting the host CWD or failing inside a
+ * read-only .app bundle. Traversals, host-absolute paths, unmapped drives and
+ * non-ASCII/wildcard probes must be rejected outright. */
+static void test_relative_and_unrecognized(void)
+{
+    char want[1200], dir[700];
+    xbox_host_char buf[MAX_PATH];
+
+    printf("\nrelative & unrecognized paths\n");
+    set_env("RECOMP_SAVE_DIR", NULL);
+    xbox_path_init(g_game, g_save);
+
+    snprintf(want, sizeof want, "%s" SEP "Relative" SEP "Checkpoint", g_save);
+    expect("Checkpoint", want, "bare Checkpoint routes to <save>/Relative");
+    snprintf(want, sizeof want, "%s" SEP "Relative" SEP "16.Recreation Area", g_save);
+    expect("16.Recreation Area", want, "relative name with space routes to <save>/Relative");
+    snprintf(want, sizeof want, "%s" SEP "Relative" SEP "_filler000", g_save);
+    expect("_filler000", want, "relative _filler000 routes to <save>/Relative");
+    snprintf(dir, sizeof dir, "%s" SEP "Relative", g_save);
+    check(is_dir(dir), "translating a relative name creates <save>/Relative");
+    check(!under(host("Checkpoint"), g_game), "relative saves never land in the game dir");
+    check(xbox_path_tree("Checkpoint") == XBOX_TREE_UNKNOWN,
+          "xbox_path_tree still reports relative names as unknown");
+
+    set_env("RECOMP_SAVE_DIR", g_user);
+    xbox_path_init(g_game, g_save);
+    snprintf(want, sizeof want, "%s" SEP "Relative" SEP "Checkpoint", g_user);
+    expect("Checkpoint", want, "relative name follows RECOMP_SAVE_DIR");
+
+    check(!xbox_translate_path("../escape", buf, MAX_PATH), "rejects leading .. traversal");
+    check(!xbox_translate_path("sub\\..\\escape", buf, MAX_PATH), "rejects nested .. traversal");
+    check(!xbox_translate_path("/etc/passwd", buf, MAX_PATH), "rejects POSIX absolute path");
+    check(!xbox_translate_path("\\Device\\Bogus\\file", buf, MAX_PATH), "rejects unmapped device path");
+    check(!xbox_translate_path("K:\\save.dat", buf, MAX_PATH), "rejects unmapped drive letter");
+    check(!xbox_translate_path("?", buf, MAX_PATH), "rejects wildcard probe");
+    check(!xbox_translate_path(" \xEF" "a", buf, MAX_PATH), "rejects non-ASCII garbage probe");
+}
+
 int main(int argc, char **argv)
 {
     /* argv[1]: write the report there (Proton drops a console exe's stdout) */
@@ -392,6 +432,7 @@ int main(int argc, char **argv)
     test_default_root();
     test_save_dir_root();
     test_legacy_saves();
+    test_relative_and_unrecognized();
 #if !defined(_WIN32)
     test_case_folding();
 #endif

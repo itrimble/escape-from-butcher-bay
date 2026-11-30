@@ -689,3 +689,41 @@ The end-to-end check passes eight of nine steps. The ninth, Pa1_Infirmary, is a 
 the guest opens its package, calls a null function pointer and stops presenting, so it
 never finishes loading. The coverage sweep already listed it as one of the two packages
 that stall, and the old check passed it anyway because the request line was enough.
+
+## 2026-11-30 — checking the picture, not just the signal
+
+The load signal says the engine finished loading the level it was asked for. That is a
+statement about the engine, and it said nothing about what was on the screen.
+
+The check is now explicit. One boot per level: frame the scene being left, switch, wait for
+the guest's own scene-ready line for that request, let the new scene settle, frame the scene
+arrived at. Both frames sit next to the level's reference frame from the coverage sweep, so
+the transition can be looked at rather than argued about. A frame only counts once two
+consecutive lit snapshots have been presented, because a frame caught mid-fade is not a
+rendered level.
+
+Twelve of thirteen transitions landed on the requested level's geometry. Eight of the nine
+with a reference frame match it essentially frame for frame: the same door, the same sign,
+the same corridor.
+
+The thirteenth is the correction. I1_Abbott reports the scene ready and then the guest stops
+presenting altogether — zero frames per second, and it does not recover. The switcher had
+scored that level as a pass because a lit frame appeared; the frame was a close-up of a door
+captured while the level was still loading. A lit picture is not a rendered level.
+
+Two other results move the earlier record. Pa1_Infirmary does load: in a fresh boot it
+presents the infirmary corridor, so the stall in the earlier run belonged to that run's
+state rather than to the package. Pa2_PrisonExit and Pa2_Rail render geometry as well,
+though Pa2_Rail comes up far too bright. The coverage sweep reached those levels through a
+config bind while this run uses the in-game warp command; that difference is the likely
+reason for the disagreement, but it was not isolated, so it stays a lead.
+
+One boot per level is deliberate. The first attempt drove all thirteen through a single
+boot and wedged: asked to switch to the level it was already in, the guest never completed
+the next load and spun with nothing on screen.
+
+Frames, comparisons and the per-level logs are in
+`pipeline/level-scene-signal-20261130/visual-verify/`. Twenty-six shipped packages have not
+been through the visual check yet, and no host-side proof that a presented frame belongs to
+the requested level exists — the check reads the picture, it does not derive the answer from
+engine state.

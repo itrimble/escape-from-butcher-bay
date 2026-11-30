@@ -1,0 +1,486 @@
+#!/usr/bin/env python3
+"""Check the picture behind every scene-ready transition.
+
+The guest's `[WARP] scene ready -> <name> (req <n>)` line is the engine
+saying the level it was asked for is loaded: the level name the engine keeps
+matches the request and every level-load scope has closed. That is a claim
+about engine state, not about the picture on screen.
+
+One boot per level drives through the list. For each level the tool takes a
+frame of the scene it is leaving, issues the switch, waits for the guest's own
+scene-ready line for that request, waits for the new scene to settle, and takes
+another frame. Both frames are put next to the level's reference frame from
+`pipeline/level-smoke-frames/`, so the transition can be judged by eye: the
+"after" frame has to show the requested level's geometry and not the geometry
+of the level it came from.
+
+A level that never renders is reported as such. The tool never claims a
+transition succeeded because the guest said the load finished.
+
+Usage:
+    tools/mac/verify_scene_ready.py
+    tools/mac/verify_scene_ready.py --levels Pa1_Arrival Pa2_Courtyard
+    tools/mac/verify_scene_ready.py --out /tmp/efbb-verify
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/mac"))
+import capture_rt_showcase as cap  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont, ImageStat  # noqa: E402
+
+REFERENCE_DIR = ROOT / "pipeline/level-smoke-frames"
+BIN = Path(os.environ.get("EFBB_BIN", ROOT / "build/EscapeFromButcherBay"))
+
+REQUEST_RE = re.compile(r"\[WARP\] map request -> (\S+) \(req (\d+)\)")
+READY_RE = re.compile(r"\[WARP\] scene ready -> (\S+) \(req (\d+)\)([^\n]*)")
+TIMEOUT_RE = re.compile(r"\[WARP\] scene timeout -> (\S+) \(req (\d+)\)")
+MISMATCH_RE = re.compile(r"\[WARP\] scene mismatch -> engine=(\S+) requested=(\S+) \(req (\d+)\)")
+
+# Every level gets its own boot, so a guest that wedges on one switch cannot
+# cost the run the levels after it. The tutorial level is the boot level and
+# is not in this list: warping to the level the guest is already in puts it
+# into a state where the next load never finishes.
+DEFAULT_LEVELS = [
+    "Pa1_Arrival",
+    "Pa1_PrisonArea",
+    "Pa1_Aquila",
+    "Pa2_Courtyard",
+    "Pa2_Hangar",
+    "Pa2_Diner",
+    "Pa3_CorpOffice",
+    "Pa3_CryoPyramids",
+    "I1_Pigsville",
+    "I1_Abbott",
+    "Pa2_PrisonExit",
+    "Pa2_Rail",
+    "Pa1_Infirmary",
+]
+
+FRAME_SIZE = (960, 540)
+THUMB_SIZE = (640, 360)
+
+
+def tail(log: Path, before: int) -> str:
+    return log.read_bytes()[before:].decode("latin-1", errors="ignore")
+
+
+def scene_failure(text: str) -> tuple[str, str]:
+    """Classify a transition that never reached the scene-ready line."""
+    mismatch = MISMATCH_RE.search(text)
+    if mismatch:
+        return "scene mismatch", mismatch.group(0)
+    timeout = TIMEOUT_RE.search(text)
+    if timeout:
+        return "scene timeout", timeout.group(0)
+    return "no scene ready", ""
+
+
+def scene_ready_for(text: str, level: str) -> tuple[str | None, str | None]:
+    """Find the request id for `level` and the scene-ready line for that id.
+
+    The guest tags every request with an id and reports the scene ready under
+    the same id, so a scene-ready line from an earlier request can never be
+    mistaken for this one's.
+    """
+    request_id = None
+    for m in REQUEST_RE.finditer(text):
+        if m.group(1).lower() == level.lower():
+            request_id = m.group(2)
+    if request_id is None:
+        return None, None
+    for m in READY_RE.finditer(text):
+        if m.group(2) == request_id and m.group(1).lower() == level.lower():
+            return request_id, m.group(0).rstrip("\n")
+    return request_id, None
+
+
+def snap_index(path: Path) -> int:
+    match = re.search(r"snap_(\d+)\.bmp$", path.name)
+    return int(match.group(1)) if match else -1
+
+
+def snapshots(snaps: Path) -> list[Path]:
+    return sorted(snaps.glob("snap_*.bmp"), key=snap_index)
+
+
+def load_complete(path: Path) -> Image.Image | None:
+    """A snapshot file name can appear before its writer has finished."""
+    try:
+        with Image.open(path) as img:
+            img.load()
+            if img.width < 2 or img.height < 2:
+                return None
+            return img.convert("RGB")
+    except (OSError, ValueError):
+        return None
+
+
+def frame_stats(img: Image.Image) -> tuple[float, float]:
+    stat = ImageStat.Stat(img.convert("L"))
+    return stat.mean[0], stat.stddev[0]
+
+
+def frame_diff(a: Image.Image, b: Image.Image) -> float:
+    """Mean absolute difference of two frames, downscaled to 320x180."""
+    ga = a.convert("L").resize((320, 180), Image.LANCZOS)
+    gb = b.convert("L").resize((320, 180), Image.LANCZOS)
+    pa, gb_px = ga.load(), gb.load()
+    total = 0
+    for y in range(180):
+        for x in range(320):
+            total += abs(pa[x, y] - gb_px[x, y])
+    return total / (320 * 180)
+
+
+def capture_frame(snaps: Path, trigger: Path, proc, timeout: float,
+                  min_mean: float = 5.0, min_std: float = 2.0):
+    """Snapshot the presented frame once it is lit.
+
+    Two consecutive lit snapshots are required, so a frame captured mid-fade
+    or mid-transition is not mistaken for a settled scene. The newest lit
+    snapshot of the window is returned.
+    """
+    before = {p.name for p in snaps.glob("snap_*.bmp")}
+    picked = None
+    picked_img = None
+    stats = {}
+    streak = 0
+    trigger.touch()
+    try:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline and proc.poll() is None:
+            for path in snapshots(snaps):
+                if path.name in before:
+                    continue
+                img = load_complete(path)
+                if img is None:
+                    continue
+                before.add(path.name)
+                mean, std = frame_stats(img)
+                if mean > min_mean and std > min_std:
+                    streak += 1
+                    picked, picked_img = path, img
+                    stats = {"mean": round(mean, 2), "std": round(std, 2)}
+                    if streak >= 2:
+                        return picked, picked_img, stats
+                else:
+                    streak = 0
+            time.sleep(0.05)
+    finally:
+        trigger.unlink(missing_ok=True)
+    # A single lit frame between black ones is a fade, not a settled scene.
+    if streak < 2:
+        return None, None, {}
+    return picked, picked_img, stats
+
+
+def discard_other_snaps(snaps: Path, keep: Path | None) -> None:
+    """Keep the picked frame only; the capture window can be large."""
+    for path in snapshots(snaps):
+        if keep is None or path.name != keep.name:
+            try:
+                path.unlink()
+            except OSError:
+                pass
+
+
+def save_frame(img: Image.Image, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.resize(FRAME_SIZE, Image.LANCZOS).save(path, quality=88)
+
+
+def load_font(size: int):
+    for candidate in ("/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+                      "/System/Library/Fonts/Supplemental/Arial.ttf",
+                      "/System/Library/Fonts/Helvetica.ttc"):
+        try:
+            return ImageFont.truetype(candidate, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def build_compare(before_img, after_img, reference_img, level: str,
+                  path: Path) -> None:
+    """One row: the scene left behind, the scene arrived at, the reference."""
+    panel_w, panel_h = THUMB_SIZE
+    label_h = 34
+    canvas = Image.new("RGB", (panel_w * 3, panel_h + label_h), (12, 12, 16))
+    draw = ImageDraw.Draw(canvas)
+    font = load_font(17)
+    small = load_font(14)
+    for i, (img, label) in enumerate(((before_img, "before"),
+                                      (after_img, "after (scene ready)"),
+                                      (reference_img, "reference"))):
+        x = i * panel_w
+        if img is not None:
+            canvas.paste(img.resize((panel_w, panel_h), Image.LANCZOS), (x, 0))
+        else:
+            draw.rectangle([x, 0, x + panel_w, panel_h], fill=(30, 30, 36))
+            draw.text((x + 12, panel_h // 2 - 8), "no frame", font=small,
+                      fill=(150, 150, 160))
+        draw.rectangle([x, panel_h, x + panel_w, panel_h + label_h], fill=(22, 22, 28))
+        draw.text((x + 10, panel_h + 8), f"{level} — {label}", font=font,
+                  fill=(235, 235, 240))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(path, quality=88)
+
+
+def build_sheet(after_images: list[tuple[str, Image.Image]], path: Path) -> list[Path]:
+    """Contact sheet of every captured scene, six per sheet."""
+    cols, rows = 3, 2
+    cell_w, cell_h = 480, 270
+    label_h = 26
+    per_sheet = cols * rows
+    written = []
+    for sheet_index in range(0, len(after_images), per_sheet):
+        chunk = after_images[sheet_index:sheet_index + per_sheet]
+        canvas = Image.new("RGB", (cols * cell_w, rows * (cell_h + label_h)), (10, 10, 14))
+        draw = ImageDraw.Draw(canvas)
+        font = load_font(15)
+        for i, (level, img) in enumerate(chunk):
+            x = (i % cols) * cell_w
+            y = (i // cols) * (cell_h + label_h)
+            canvas.paste(img.resize((cell_w, cell_h), Image.LANCZOS), (x, y))
+            draw.rectangle([x, y + cell_h, x + cell_w, y + cell_h + label_h],
+                           fill=(24, 24, 30))
+            draw.text((x + 8, y + cell_h + 5), level, font=font, fill=(235, 235, 240))
+        target = path.with_name(f"{path.stem}-{sheet_index // per_sheet + 1:02d}{path.suffix}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        canvas.save(target, quality=86)
+        written.append(target)
+    return written
+
+
+def run_level(level: str, out: Path, run: Path, args) -> dict:
+    """Boot a fresh game, switch to `level`, and capture the transition.
+
+    Every level gets its own boot. A guest that wedges on one switch then
+    cannot spoil the levels after it, and each transition is measured from
+    the same starting point: the tutorial courtyard.
+    """
+    snaps = run / "snaps"
+    if snaps.exists():
+        shutil.rmtree(snaps)
+    snaps.mkdir()
+    data = run / "data"
+    if data.exists():
+        shutil.rmtree(data)
+    cap.clone_saves(data)
+    pad = run / "pad"
+    pad.write_text("")
+    keys = run / "hotkeys"
+    keys.write_text("")
+    trigger = run / "snap.trigger"
+    log = run / "run.log"
+    if log.exists():
+        log.unlink()
+
+    env = {k: v for k, v in os.environ.items() if not k.startswith("RECOMP_")}
+    env.update({
+        "XDG_DATA_HOME": str(data),
+        "RECOMP_PAD_LIVE": str(pad),
+        "RECOMP_HOTKEY_LIVE": str(keys),
+        "RECOMP_METAL_SNAP_DIR": str(snaps),
+        "RECOMP_METAL_SNAP_TRIGGER": str(trigger),
+        "RECOMP_METAL_SNAP_STRIDE": "12",
+        "RECOMP_PRESENT_FPS_LOG": "1",
+        "SDL_AUDIODRIVER": "dummy",
+    })
+
+    record = {"level": level, "request_id": None, "status": "unknown",
+              "scene_ready_line": None, "before": None, "after": None,
+              "reference": None, "boot_transitions": [], "notes": ""}
+
+    proc = None
+    t0 = time.monotonic()
+    try:
+        with log.open("wb") as handle:
+            proc = subprocess.Popen([str(BIN)], cwd=str(ROOT), env=env,
+                                    stdout=handle, stderr=subprocess.STDOUT)
+        if not cap.drive_to_courtyard(log, proc, pad, t0):
+            record["status"] = "boot failed"
+            return record
+        time.sleep(2.0)
+
+        # The boot itself is a level switch: the title hands over to the intro
+        # package and then to the tutorial. Both are scene-ready transitions.
+        for m in READY_RE.finditer(log.read_text(errors="ignore")):
+            record["boot_transitions"].append(m.group(0).rstrip("\n"))
+
+        before_path, before_img, before_stats = capture_frame(
+            snaps, trigger, proc, timeout=15.0)
+        if before_img is not None:
+            save_frame(before_img, out / "frames" / f"{level}-before.jpg")
+            record["before"] = {"path": f"frames/{level}-before.jpg", **before_stats}
+        discard_other_snaps(snaps, before_path)
+
+        offset = log.stat().st_size
+        cap.press(keys, f"warp:{level}")
+
+        deadline = time.monotonic() + args.timeout
+        request_id = None
+        ready_line = None
+        while time.monotonic() < deadline and proc.poll() is None:
+            request_id, ready_line = scene_ready_for(tail(log, offset), level)
+            if ready_line is not None:
+                break
+            time.sleep(0.2)
+        record["request_id"] = request_id
+
+        if ready_line is None:
+            record["status"], record["notes"] = scene_failure(tail(log, offset))
+            discard_other_snaps(snaps, None)
+            return record
+        record["scene_ready_line"] = ready_line
+
+        time.sleep(args.settle)
+        after_path, after_img, after_stats = capture_frame(
+            snaps, trigger, proc, timeout=15.0)
+        discard_other_snaps(snaps, after_path)
+
+        if after_img is None:
+            record["status"] = "no frame after scene ready"
+            record["notes"] = "presentation produced no settled frame"
+            return record
+
+        save_frame(after_img, out / "frames" / f"{level}-after.jpg")
+        record["after"] = {"path": f"frames/{level}-after.jpg", **after_stats}
+        if before_img is not None:
+            record["diff_before_after"] = round(frame_diff(before_img, after_img), 2)
+
+        reference = REFERENCE_DIR / f"{level}.jpg"
+        reference_img = None
+        if reference.is_file():
+            record["reference"] = f"pipeline/level-smoke-frames/{level}.jpg"
+            reference_img = Image.open(reference).convert("RGB")
+            record["diff_after_reference"] = round(
+                frame_diff(after_img, reference_img), 2)
+
+        build_compare(before_img, after_img, reference_img, level,
+                      out / "compare" / f"{level}.jpg")
+
+        if record["after"]["mean"] <= 5.0:
+            record["status"] = "black after scene ready"
+        elif record.get("diff_before_after", 99.0) < 1.5:
+            record["status"] = "unchanged across transition"
+        else:
+            record["status"] = "captured"
+        record["after_image"] = after_img
+    finally:
+        if proc is not None and proc.poll() is None:
+            proc.send_signal(signal.SIGTERM)
+            try:
+                proc.wait(timeout=6)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+        if log.is_file():
+            shutil.copy2(log, out / "logs" / f"{level}.txt")
+    return record
+
+
+def write_summary(out: Path, summary: dict, records: list[dict],
+                  sheets: list[Path]) -> Path:
+    """Write the human-readable report next to the frames it describes."""
+    lines = ["# Scene-ready visual verification", "",
+             f"Generated {summary['generated']} · {len(records)} levels · "
+             f"settle {summary['settle_seconds']:g}s after the guest's scene-ready line.", "",
+             "Each level gets its own boot. The `before` frame is the tutorial",
+             "courtyard the game boots into; the `after` frame is captured once the",
+             "guest reported the requested level loaded. `diff` is the mean absolute",
+             "difference between the two, so a small value would mean the picture",
+             "did not change even though the guest said the load finished.", "",
+             "| Level | Status | Req | Before mean | After mean | Diff before/after | Reference |",
+             "|---|---|---|---|---|---|---|"]
+    for r in records:
+        before = r["before"]["mean"] if r.get("before") else ""
+        after = r["after"]["mean"] if r.get("after") else ""
+        diff = r.get("diff_before_after", "")
+        lines.append(f"| `{r['level']}` | {r['status']} | {r['request_id'] or ''} | "
+                     f"{before} | {after} | {diff} | "
+                     f"{'yes' if r.get('reference') else 'no'} |")
+    lines += ["", "## Contact sheets", ""]
+    for sheet in sheets:
+        lines.append(f"![{sheet.stem}]({sheet.name})")
+        lines.append("")
+    lines += ["", "## Comparisons", ""]
+    for r in records:
+        if (out / "compare" / f"{r['level']}.jpg").is_file():
+            lines.append(f"### {r['level']} — {r['status']}")
+            lines.append("")
+            lines.append(f"![{r['level']}](compare/{r['level']}.jpg)")
+            lines.append("")
+    target = out / "summary.md"
+    target.write_text("\n".join(lines) + "\n")
+    return target
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--levels", nargs="*", default=DEFAULT_LEVELS)
+    ap.add_argument("--out", default=None,
+                    help="output directory (default /tmp/efbb-verify-<stamp>)")
+    ap.add_argument("--settle", type=float, default=3.0,
+                    help="seconds to wait after scene ready before capturing")
+    ap.add_argument("--timeout", type=float, default=60.0,
+                    help="seconds to wait for a scene-ready line")
+    args = ap.parse_args()
+
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    out = Path(args.out) if args.out else Path(f"/tmp/efbb-verify-{stamp}")
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    (out / "frames").mkdir()
+    (out / "compare").mkdir()
+    (out / "logs").mkdir()
+
+    run = out / "run"
+    run.mkdir()
+
+    records = []
+    after_images: list[tuple[str, Image.Image]] = []
+    for index, level in enumerate(args.levels, 1):
+        print(f"[verify] ({index}/{len(args.levels)}) {level}", flush=True)
+        record = run_level(level, out, run, args)
+        image = record.pop("after_image", None)
+        if image is not None:
+            after_images.append((level, image))
+        records.append(record)
+        print(f"[verify]   {record['status']} req={record['request_id']} "
+              f"diff={record.get('diff_before_after')}", flush=True)
+
+    sheets = build_sheet(after_images, out / "sheet.jpg")
+
+    summary = {
+        "generated": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "binary": str(BIN),
+        "levels": args.levels,
+        "settle_seconds": args.settle,
+        "records": records,
+    }
+    (out / "manifest.json").write_text(json.dumps(summary, indent=2) + "\n")
+
+    write_summary(out, summary, records, sheets)
+
+    captured = sum(1 for r in records if r["status"] == "captured")
+    print(f"[verify] {captured}/{len(records)} transitions captured a changed scene",
+          flush=True)
+    print(f"[verify] wrote {out}", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

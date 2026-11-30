@@ -1,0 +1,325 @@
+{
+  "generated": "2026-11-30 15:48:46",
+  "binary": "/Users/ian/projects/escape-from-butcher-bay/build/EscapeFromButcherBay",
+  "levels": [
+    "Pa1_Arrival",
+    "Pa1_PrisonArea",
+    "Pa1_Aquila",
+    "Pa2_Courtyard",
+    "Pa2_Hangar",
+    "Pa2_Diner",
+    "Pa3_CorpOffice",
+    "Pa3_CryoPyramids",
+    "I1_Pigsville",
+    "I1_Abbott",
+    "Pa2_PrisonExit",
+    "Pa2_Rail",
+    "Pa1_Infirmary"
+  ],
+  "settle_seconds": 3.0,
+  "records": [
+    {
+      "level": "Pa1_Arrival",
+      "request_id": "3",
+      "status": "captured",
+      "scene_ready_line": "[WARP] scene ready -> Pa1_Arrival (req 3) frame 1910",
+      "before": {
+        "path": "frames/Pa1_Arrival-before.jpg",
+        "mean": 34.5,
+        "std": 19.78
+      },
+      "after": {
+        "path": "frames/Pa1_Arrival-after.jpg",
+        "mean": 64.7,
+        "std": 33.02
+      },
+      "reference": "pipeline/level-smoke-frames/Pa1_Arrival.jpg",
+      "boot_transitions": [
+        "[WARP] scene ready -> pa1_intro (req 1) frame 391",
+        "[WARP] scene ready -> pa1_thedream (req 2) frame 950"
+      ],
+      "notes": "",
+      "diff_before_after": 35.57,
+      "diff_after_reference": 31.66
+    },
+    {
+      "level": "Pa1_PrisonArea",
+      "request_id": "3",
+      "status": "captured",
+      "scene_ready_line": "[WARP] scene ready -> Pa1_PrisonArea (req 3) frame 1911",
+      "before": {
+        "path": "frames/Pa1_PrisonArea-before.jpg",
+        "mean": 34.55,
+        "std": 19.82
+      },
+      "after": {
+        "path": "frames/Pa1_PrisonArea-after.jpg",
+        "mean": 38.25,
+        "std": 28.55
+      },
+      "reference": "pipeline/level-smoke-frames/Pa1_PrisonArea.jpg",
+      "boot_transitions": [
+        "[WARP] scene ready -> pa1_intro (req 1) frame 392",
+        "[WARP] scene ready -> pa1_thedream (req 2) frame 950"
+      ],
+      "notes": "",
+      "diff_before_after": 22.49,
+      "diff_after_reference": 2.13
+    },
+    {
+      "level": "Pa1_Aquila",
+      "request_id": "3",
+      "status": "captured",
+      "scene_ready_line": "[WARP] scene ready -> Pa1_Aquila (req 3) frame 1938",
+      "before": {
+        "path": "frames/Pa1_Aquila-before.jpg",
+        "mean": 34.27,
+        "std": 19.93
+      },
+      "after": {
+        "path": "frames/Pa1_Aquila-after.jpg",
+        "mean": 19.88,
+        "std": 10.22
+      },
+      "reference": "pipeline/level-smoke-frames/Pa1_Aquila.jpg",
+      "boot_transitions": [
+        "[WARP] scene ready -> pa1_intro (req 1) frame 392",
+        "[WARP] scene ready -> pa1_thedream (req 2) frame 968"
+      ],
+      "notes": "",
+      "diff_before_after": 18.46,
+      "diff_after_reference": 0.51
+    },
+    {
+      "level": "Pa2_Courtyard",
+      "request_id": "3",
+      "status": "captured",
+      "scene_ready_line": "[WARP] scene ready -> Pa2_Courtyard (req 3) frame 1915",
+      "before": {
+        "path": "frames/Pa2_Courtyard-before.jpg",
+        "mean": 34.54,
+        "std": 19.89
+      },
+      "after": {
+        "path": "frames/Pa2_Courtyard-after.jpg",
+        "mean": 38.5,
+        "std": 13.34
+      },
+      "reference": "pipeline/level-smoke-frames/Pa2_Courtyard.jpg",
+      "boot_transitions": [
+        "[WARP] scene ready -> pa1_intro (req 1) frame 393",
+        "[WARP] scene ready -> pa1_thedream (req 2) frame 965"
+      ],
+      "notes": "",
+      "diff_before_after": 16.46,
+      "diff_after_reference": 1.25
+    },
+    {
+      "level": "Pa2_Hangar",
+      "request_id": "3",
+      "status": "captured",
+      "scene_ready_line": "[WARP] scene ready -> Pa2_Hangar (req 3) frame 1896",
+      "before": {
+        "path": "frames/Pa2_Hangar-before.jpg",
+        "mean": 34.5,
+        "std": 19.78
+      },
+      "after": {
+        "path": "frames/Pa2_Hangar-after.jpg",
+        "mean": 46.53,
+        "std": 22.99
+      },
+      "reference": "pipeline/level-smoke-frames/Pa2_Hangar.jpg",
+      "boot_transitions": [
+        "[WARP] scene ready -> pa1_intro (req 1) frame 393",
+        "[WARP] scene ready -> pa1_thedream (req 2) frame 941"
+      ],
+      "notes": "",
+      "diff_before_after": 22.25,
+      "diff_after_reference": 1.44
+    },
+    {
+      "level": "Pa2_Diner",
+      "request_id": "3",
+      "status": "captured",
+      "scene_ready_line": "[WARP] scene ready -> Pa2_Diner (req 3) frame 2144",
+      "before": {
+        "path": "frames/Pa2_Diner-before.jpg",
+        "mean": 34.49,
+        "std": 19.77
+      },
+      "after": {
+        "path": "frames/Pa2_Diner-after.jpg",
+        "mean": 54.59,
+        "std": 16.1
+      },
+      "reference": "pipeline/level-smoke-frames/Pa2_Diner.jpg",
+      "boot_transitions": [
+        "[WARP] scene ready -> pa1_intro (req 1) frame 572",
+        "[WARP] scene ready -> pa1_thedream (req 2) frame 1181"
+      ],
+      "notes": "",
+      "diff_before_after": 25.28,
+      "diff_after_reference": 2.55
+    },
+    {
+      "level": "Pa3_CorpOffice",
+      "request_id": "3",
+      "status": "captured",
+      "scene_ready_line": "[WARP] scene ready -> Pa3_CorpOffice (req 3) frame 1937",
+      "before": {
+        "path": "frames/Pa3_CorpOffice-before.jpg",
+        "mean": 34.46,
+        "std": 19.75
+      },
+      "after": {
+        "path": "frames/Pa3_CorpOffice-after.jpg",
+        "mean": 70.31,
+        "std": 33.89
+      },
+      "reference": "pipeline/level-smoke-frames/Pa3_CorpOffice.jpg",
+      "boot_transitions": [
+        "[WARP] scene ready -> pa1_intro (req 1) frame 393",
+        "[WARP] scene ready -> pa1_thedream (req 2) frame 964"
+      ],
+      "notes": "",
+      "diff_before_after": 39.82,
+      "diff_after_reference": 11.81
+    },
+    {
+      "level": "Pa3_CryoPyramids",
+      "request_id": "3",
+      "status": "captured",
+      "scene_ready_line": "[WARP] scene ready -> Pa3_CryoPyramids (req 3) frame 1875",
+      "before": {
+        "path": "frames/Pa3_CryoPyramids-before.jpg",
+        "mean": 34.44,
+        "std": 19.87
+      },
+      "after": {
+        "path": "frames/Pa3_CryoPyramids-after.jpg",
+        "mean": 82.99,
+        "std": 39.18
+      },
+      "reference": "pipeline/level-smoke-frames/Pa3_CryoPyramids.jpg",
+      "boot_transitions": [
+        "[WARP] scene ready -> pa1_intro (req 1) frame 394",
+        "[WARP] scene ready -> pa1_thedream (req 2) frame 911"
+      ],
+      "notes": "",
+      "diff_before_after": 53.3,
+      "diff_after_reference": 0.46
+    },
+    {
+      "level": "I1_Pigsville",
+      "request_id": "3",
+      "status": "captured",
+      "scene_ready_line": "[WARP] scene ready -> I1_Pigsville (req 3) frame 1935",
+      "before": {
+        "path": "frames/I1_Pigsville-before.jpg",
+        "mean": 34.54,
+        "std": 19.81
+      },
+      "after": {
+        "path": "frames/I1_Pigsville-after.jpg",
+        "mean": 54.89,
+        "std": 28.13
+      },
+      "reference": "pipeline/level-smoke-frames/I1_Pigsville.jpg",
+      "boot_transitions": [
+        "[WARP] scene ready -> pa1_intro (req 1) frame 392",
+        "[WARP] scene ready -> pa1_thedream (req 2) frame 967"
+      ],
+      "notes": "",
+      "diff_before_after": 29.92,
+      "diff_after_reference": 9.42
+    },
+    {
+      "level": "I1_Abbott",
+      "request_id": "3",
+      "status": "no frame after scene ready",
+      "scene_ready_line": "[WARP] scene ready -> I1_Abbott (req 3) frame 1927",
+      "before": {
+        "path": "frames/I1_Abbott-before.jpg",
+        "mean": 34.55,
+        "std": 19.89
+      },
+      "after": null,
+      "reference": null,
+      "boot_transitions": [
+        "[WARP] scene ready -> pa1_intro (req 1) frame 387",
+        "[WARP] scene ready -> pa1_thedream (req 2) frame 966"
+      ],
+      "notes": "presentation produced no settled frame"
+    },
+    {
+      "level": "Pa2_PrisonExit",
+      "request_id": "3",
+      "status": "captured",
+      "scene_ready_line": "[WARP] scene ready -> Pa2_PrisonExit (req 3) frame 2258",
+      "before": {
+        "path": "frames/Pa2_PrisonExit-before.jpg",
+        "mean": 34.49,
+        "std": 19.89
+      },
+      "after": {
+        "path": "frames/Pa2_PrisonExit-after.jpg",
+        "mean": 38.43,
+        "std": 17.0
+      },
+      "reference": null,
+      "boot_transitions": [
+        "[WARP] scene ready -> pa1_intro (req 1) frame 677",
+        "[WARP] scene ready -> pa1_thedream (req 2) frame 1289"
+      ],
+      "notes": "",
+      "diff_before_after": 16.31
+    },
+    {
+      "level": "Pa2_Rail",
+      "request_id": "3",
+      "status": "captured",
+      "scene_ready_line": "[WARP] scene ready -> Pa2_Rail (req 3) frame 1948",
+      "before": {
+        "path": "frames/Pa2_Rail-before.jpg",
+        "mean": 34.49,
+        "std": 19.89
+      },
+      "after": {
+        "path": "frames/Pa2_Rail-after.jpg",
+        "mean": 130.89,
+        "std": 67.06
+      },
+      "reference": null,
+      "boot_transitions": [
+        "[WARP] scene ready -> pa1_intro (req 1) frame 391",
+        "[WARP] scene ready -> pa1_thedream (req 2) frame 976"
+      ],
+      "notes": "",
+      "diff_before_after": 98.13
+    },
+    {
+      "level": "Pa1_Infirmary",
+      "request_id": "3",
+      "status": "captured",
+      "scene_ready_line": "[WARP] scene ready -> Pa1_Infirmary (req 3) frame 1883",
+      "before": {
+        "path": "frames/Pa1_Infirmary-before.jpg",
+        "mean": 34.57,
+        "std": 19.83
+      },
+      "after": {
+        "path": "frames/Pa1_Infirmary-after.jpg",
+        "mean": 50.58,
+        "std": 15.02
+      },
+      "reference": null,
+      "boot_transitions": [
+        "[WARP] scene ready -> pa1_intro (req 1) frame 393",
+        "[WARP] scene ready -> pa1_thedream (req 2) frame 925"
+      ],
+      "notes": "",
+      "diff_before_after": 25.13
+    }
+  ]
+}

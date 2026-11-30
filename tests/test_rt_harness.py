@@ -27,6 +27,7 @@ sweep = load("rt_level_sweep")
 bench = load("bench_matrix")
 clip = load("capture_clip")
 switcher = load("test_level_switcher")
+verify = load("verify_scene_ready")
 depth_decode = load("rt_depth_decode")
 color_probe = load("rt_color_probe")
 
@@ -672,6 +673,109 @@ class CaptureEvidenceTests(unittest.TestCase):
         self.assertTrue(sweep.pad_press_consumed("", 0))
         self.assertFalse(sweep.pad_press_consumed("", 1))
         self.assertTrue(sweep.pad_press_consumed('PAD: live "a:500"', 1))
+
+    def test_verify_scene_ready_must_match_the_same_request_id(self):
+        target = "Pa2_Diner"
+        request = f"[WARP] map request -> {target} (req 7)\n"
+        ready = f"[WARP] scene ready -> {target} (req 7) frame 900\n"
+
+        # Nothing to match against before the guest accepts the request.
+        self.assertEqual(verify.scene_ready_for(ready, target), (None, None))
+        # A request on its own is not a loaded level.
+        self.assertEqual(verify.scene_ready_for(request, target), ("7", None))
+        # A scene-ready line for a different request id is not this request.
+        self.assertEqual(
+            verify.scene_ready_for(request + "[WARP] scene ready -> Pa2_Diner (req 6)\n",
+                                   target),
+            ("7", None))
+        # The matching request id closes it.
+        self.assertEqual(verify.scene_ready_for(request + ready, target),
+                         ("7", ready.strip()))
+        # A newer request supersedes the older one, so the older ready line
+        # cannot close the newer request.
+        self.assertEqual(
+            verify.scene_ready_for(request + ready +
+                                   "[WARP] map request -> Pa2_Diner (req 8)\n" + ready,
+                                   target),
+            ("8", None))
+        # The guest's own case for the level still matches.
+        self.assertEqual(
+            verify.scene_ready_for("[WARP] map request -> pa2_diner (req 2)\n" +
+                                   "[WARP] scene ready -> Pa2_Diner (req 2)\n",
+                                   "Pa2_Diner"),
+            ("2", "[WARP] scene ready -> Pa2_Diner (req 2)"))
+
+    def test_verify_classifies_a_transition_that_never_loaded(self):
+        self.assertEqual(verify.scene_failure(""), ("no scene ready", ""))
+        status, note = verify.scene_failure(
+            "[WARP] scene mismatch -> engine=Pa2_Diner requested=Pa1_Infirmary (req 9)\n")
+        self.assertEqual(status, "scene mismatch")
+        self.assertIn("requested=Pa1_Infirmary", note)
+        status, note = verify.scene_failure(
+            "[WARP] scene timeout -> Pa1_Infirmary (req 9) frame 9000\n")
+        self.assertEqual(status, "scene timeout")
+        self.assertIn("Pa1_Infirmary", note)
+
+    def test_verify_needs_two_consecutive_lit_snapshots(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            snaps = root / "snaps"
+            snaps.mkdir()
+            trigger = root / "trigger"
+            process = mock.Mock()
+            process.poll.return_value = None
+            lit = root / "lit.bmp"
+            black = root / "black.bmp"
+            lit_image = Image.new("RGB", (32, 32), (30, 30, 30))
+            lit_image.paste((210, 210, 210), (0, 0, 16, 32))
+            lit_image.save(lit)
+            Image.new("RGB", (32, 32), (0, 0, 0)).save(black)
+            # Each frame needs its own file name: a snapshot that has been seen
+            # is not offered again.
+            second = root / "lit2.bmp"
+            third = root / "lit3.bmp"
+            lit_image.save(second)
+            lit_image.save(third)
+
+            def run(queue):
+                pending = list(queue)
+
+                def fake_snapshots(_snaps):
+                    return [pending.pop(0)] if pending else []
+
+                with mock.patch.object(verify, "snapshots", side_effect=fake_snapshots):
+                    return verify.capture_frame(snaps, trigger, process, timeout=1.0)
+
+            # One lit frame is not a settled scene.
+            picked, _, stats = run([lit, black])
+            self.assertIsNone(picked)
+            # A black frame between two lit ones breaks the streak.
+            picked, _, stats = run([lit, black, second, third])
+            self.assertIsNotNone(picked)
+            self.assertGreater(stats["mean"], 5.0)
+            self.assertGreater(stats["std"], 2.0)
+            self.assertFalse(trigger.exists())
+
+    def test_verify_ignores_a_truncated_snapshot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            truncated = root / "snap_000.bmp"
+            truncated.write_bytes(b"not a bitmap")
+            self.assertIsNone(verify.load_complete(truncated))
+            empty = root / "snap_001.bmp"
+            empty.write_bytes(b"")
+            self.assertIsNone(verify.load_complete(empty))
+
+    def test_verify_writes_one_contact_sheet_per_six_levels(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            images = [(f"Level{index}", Image.new("RGB", (32, 32), (index * 8, 40, 60)))
+                      for index in range(13)]
+            written = verify.build_sheet(images, root / "sheet.jpg")
+            self.assertEqual([p.name for p in written],
+                             ["sheet-01.jpg", "sheet-02.jpg", "sheet-03.jpg"])
+            for path in written:
+                self.assertTrue(path.is_file())
 
     def test_clip_ignores_stale_fps_and_wrong_map(self):
         with tempfile.TemporaryDirectory() as directory:

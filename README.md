@@ -420,6 +420,36 @@ pointer and stops presenting, so it never reaches "scene ready". The coverage sw
 listed it as one of the two packages that stall; the old check passed it anyway because the
 request line was enough. Raw log in `pipeline/level-scene-signal-20261130/`.
 
+#### Checking the picture behind the signal
+
+The signal says the engine finished loading the level it was asked for. It does not say what
+is on the screen. `tools/mac/verify_scene_ready.py` checks that part: it boots the game once
+per level, takes a frame of the scene it is leaving, issues the switch, waits for the guest's
+own scene-ready line for that request, lets the new scene settle, and takes another frame.
+
+```bash
+tools/mac/verify_scene_ready.py --out /tmp/efbb-verify
+```
+
+Each level's two frames are put next to that level's reference frame from
+`pipeline/level-smoke-frames/`, so the transition can be judged by eye: the frame after the
+switch has to show the requested level's geometry and not the geometry of the level it came
+from. A frame is only accepted once two consecutive lit snapshots have been presented, so a
+frame caught mid-fade is not mistaken for a settled scene, and a level whose picture did not
+change is reported as `unchanged across transition` rather than as a success.
+
+Every level gets its own boot. A guest that wedges on one switch then cannot spoil the levels
+after it, and each transition is measured from the same starting point.
+
+Run on 13 levels on 2026-11-30, 12 of the 13 scene-ready transitions landed on the requested
+level's geometry, and 8 of the 9 that have a reference frame match it essentially frame for
+frame. The one failure is the interesting one: `I1_Abbott` reports the scene ready and then
+the guest's presentation collapses to zero frames per second and never recovers, so no
+settled frame exists. The switcher had scored that level as `ok` on the strength of a single
+lit snapshot, which turned out to be a close-up of a door captured while the level was still
+loading. Frames, comparisons, contact sheets and the per-level logs are in
+`pipeline/level-scene-signal-20261130/visual-verify/`.
+
 ### Automation fallback: config bind
 
 For scripted sweeps that cannot press host keys, the 39-level coverage run rewrites a spare

@@ -20,7 +20,11 @@ Startup still initializes the guest and reaches the simulation loop before `--le
 
 0. Done on 2026-11-30: step 1 below. The guest's own level identity and level-load
    counter were found and validated; see `pipeline/level-scene-signal-20261130.md`.
-   The remaining order is unchanged.
+   The picture behind the signal was checked on the same day with
+   `tools/mac/verify_scene_ready.py`: 12 of 13 scene-ready transitions landed on the
+   requested level's geometry, and the one that did not (`I1_Abbott`) is a level the
+   switcher had scored as a pass on the strength of a single lit frame. The remaining
+   order is unchanged.
 
 1. Find and validate a real guest load-completion/scene identity signal, plus explicit request IDs, failure/timeout and supersession. Keep package-open and fresh-frame checks as corroboration rather than claiming proof.
 2. Run and document a same-process switch matrix: early, middle, late and cutscene maps, repeated and rapid transitions, fresh isolated save state, target scene, spawn/camera and post-switch frames. Check continued responsiveness and preserve raw evidence.

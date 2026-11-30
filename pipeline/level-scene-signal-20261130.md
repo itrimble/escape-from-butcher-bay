@@ -91,6 +91,83 @@ the spawn point or quest flags are right, or that the capture is reproducible. T
 scene is still reviewed by eye, and the package open plus fresh frames remain corroboration
 rather than proof.
 
+## Does the picture match the signal?
+
+The signal is a statement about the engine. Whether the screen shows the level that was
+asked for is a separate question, and it was checked on 2026-11-30 with
+`tools/mac/verify_scene_ready.py`. Each level gets its own boot. The tool frames the scene
+it is leaving, issues the switch, waits for the guest's scene-ready line for that request,
+lets the new scene settle, and frames the scene it arrived at. The two frames are put next
+to that level's reference frame from `pipeline/level-smoke-frames/`.
+
+A frame counts only when two consecutive lit snapshots have been presented, so a frame
+caught mid-fade is not mistaken for a settled scene.
+
+| Level | Status | Diff before/after | Against the earlier reference frame |
+|---|---|---|---|
+| `Pa1_Arrival` | captured | 35.57 | same level, different camera |
+| `Pa1_PrisonArea` | captured | 22.49 | essentially the same frame |
+| `Pa1_Aquila` | captured | 18.46 | essentially the same frame |
+| `Pa2_Courtyard` | captured | 16.46 | essentially the same frame |
+| `Pa2_Hangar` | captured | 22.25 | essentially the same frame |
+| `Pa2_Diner` | captured | 25.28 | essentially the same frame |
+| `Pa3_CorpOffice` | captured | 39.82 | essentially the same frame |
+| `Pa3_CryoPyramids` | captured | 53.30 | essentially the same frame |
+| `I1_Pigsville` | captured | 29.92 | essentially the same frame |
+| `I1_Abbott` | no frame after scene ready | — | no frame exists |
+| `Pa2_PrisonExit` | captured | 16.31 | no reference frame |
+| `Pa2_Rail` | captured | 98.13 | no reference frame |
+| `Pa1_Infirmary` | captured | 25.13 | no reference frame |
+
+Twelve of the thirteen transitions landed on the requested level's geometry. Nine of them
+have a reference frame from the earlier coverage sweep; eight of those nine match it
+essentially frame for frame — the same door, the same sign, the same corridor. `Pa1_Arrival`
+matches the reference level but not the reference camera, so the two frames differ in
+framing.
+
+The frames and the side-by-side comparisons are in
+`pipeline/level-scene-signal-20261130/visual-verify/`.
+
+### Three results that change the earlier record
+
+**`I1_Abbott` is a false pass, not a success.** The guest reports the scene ready and then
+the presentation collapses to zero frames per second and never recovers:
+
+```
+  [WARP] scene ready -> I1_Abbott (req 3) frame 1927
+[ICALL] target 0xBEEF0001 is not code -- skipped 1 time(s) ...
+  [FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps
+```
+
+The switcher had reported this level as `ok`. Its check accepts a single lit snapshot, and
+the snapshot it accepted was a close-up of a door captured while the level was still
+loading (`snap_007.bmp` in the switcher's run). One lit frame is not a rendered level. This
+is the case the scene-ready signal alone cannot catch, and it is why the picture still has
+to be checked.
+
+**`Pa1_Infirmary` does load.** In an isolated boot the guest opens its package, reports the
+scene ready, and presents the infirmary: a green tiled corridor with a heavy metal door and
+a medical display above it. The stall in the switcher run was a property of that boot's
+state, not of the package.
+
+**`Pa2_PrisonExit` and `Pa2_Rail` render as well.** The coverage sweep recorded both as
+black. Here they present geometry: a corridor with a "LOADING DOCKS" sign, and a mine
+tunnel with rails and hazard-striped walls. `Pa2_Rail`'s frame is far brighter than every
+other level and looks over-exposed; the geometry is right, the lighting is not.
+
+The three levels the earlier sweep could not present were all reached through a different
+request path: the coverage sweep rewrites a config bind to `changemap "<level>", 0`, while
+this run uses the in-game `warp:<level>` deferred script. That difference is the likely
+reason for the disagreement, but it was not isolated here, so it stays a lead.
+
+### One level per boot
+
+The first attempt drove all thirteen levels through a single boot and wedged. The guest was
+asked to switch to the level it was already in, and after that the next load never finished:
+the guest spun in a kernel loop and presented zero frames per second. One boot per level
+avoids the problem and gives every transition the same starting point, so that is how the
+tool works.
+
 ## How the fields were found
 
 Static reading gave the candidate offsets but could not say when they moved, so the fields
@@ -103,11 +180,15 @@ guessing at the layout.
 ## Still open
 
 - A single host-side proof that the presented frame belongs to the requested level, without
-  reading the picture.
-- Whether the same signal holds for the packages the coverage sweep could not present
-  (`Pa2_Intro`, `Pa2_PrisonExit`, `Pa2_Rail`, `Pa3_Intro`, `I1_Abbott`, `Pa1_Infirmary`).
-- Whether the sweep and the switcher still disagree about `I1_Abbott` and `Pa1_Infirmary`
-  now that the sweep waits for the guest to report the level loaded.
+  reading the picture. The visual check reads the picture; it does not derive the answer
+  from engine state.
+- Why the coverage sweep's `changemap` bind and the in-game `warp:` deferred script disagree
+  about `I1_Abbott`, `Pa1_Infirmary`, `Pa2_PrisonExit` and `Pa2_Rail`.
+- Whether the request path is the reason, or whether the boot state is. The three levels
+  above were not run through both paths.
+- `Pa2_Rail` renders geometry but far too brightly. Whether that is a fade-in caught early
+  or a lighting fault is not established.
+- The remaining twenty-six shipped packages were not run through the visual check.
 
 ## Validation
 
@@ -126,7 +207,7 @@ F3 previous: ok Pa1_Arrival     map request -> Pa1_Arrival (req 5) frame 2648
 F4 while paused: ok Pa1_PrisonArea
 F2 menu load: ok Pa1_Aquila
 warp:Pa1_PrisonArea: ok
-warp:I1_Abbott: ok
+warp:I1_Abbott: ok            <- see below: the picture says otherwise
 warp:Pa1_Infirmary: FAIL  waiting for scene ready
 ```
 
@@ -147,7 +228,33 @@ already listed `Pa1_Infirmary` as one of the two packages that stall; the old re
 check passed it anyway, because the request line and the package open were enough. The
 scene-ready signal reports it as what it is.
 
+That was the right reading of *this* boot, but not the whole story: in an isolated boot the
+infirmary loads and presents. See "Does the picture match the signal?" above.
+
+The `warp:I1_Abbott: ok` line is a false pass that the visual check caught. The guest
+reported the scene ready and then stopped presenting entirely, but the switcher's check
+only asks for one lit snapshot and found a door close-up captured mid-load. The step is
+recorded here as it was run; the picture check supersedes it.
+
 The run also hit the presentation stall once while sitting in `Pa1_TheDream` (the
 `[PRESENT] spin empty` spin documented in `Handover.md`). It is intermittent and it is not
 caused by this work: the pre-change switcher check, run against the same binary, reached
 the same stall.
+
+## Visual validation
+
+`tools/mac/verify_scene_ready.py`, 2026-11-30: 13 levels, one boot each, 12 of 13 scene-ready
+transitions landed on the requested level's geometry and 1 (`I1_Abbott`) presented no settled
+frame at all. Frames, side-by-side comparisons, contact sheets, the per-level game logs and
+the manifest are in `pipeline/level-scene-signal-20261130/visual-verify/`.
+
+```
+$ tools/mac/verify_scene_ready.py --out /tmp/efbb-verify
+[verify] (1/13) Pa1_Arrival
+[verify]   captured req=3 diff=35.57
+...
+[verify]   no frame after scene ready req=3 diff=None
+...
+[verify] 12/13 transitions captured a changed scene
+```
+

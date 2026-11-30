@@ -1,0 +1,54 @@
+[
+  {
+    "level": "Pa3_CorpOffice",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-rwp7o4n_",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      54.89,
+      60.0,
+      45.95,
+      60.0,
+      48.95,
+      60.0
+    ],
+    "binary_sha256": "fbe84047ebfbbc347e45d88b02e72c1bdf88027121d7464cfcf8f649bf0b1489",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-rwp7o4n_/level-00",
+    "mask": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-rwp7o4n_/level-00/snap_002_mask.pgm",
+    "histogram": {
+      "96": 1499,
+      "128": 256,
+      "191": 515938,
+      "223": 707
+    }
+  },
+  {
+    "level": "Pa3_FinalBattle",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-rwp7o4n_",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      46.95,
+      60.0,
+      39.0,
+      60.0,
+      47.0,
+      59.94
+    ],
+    "binary_sha256": "fbe84047ebfbbc347e45d88b02e72c1bdf88027121d7464cfcf8f649bf0b1489",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-rwp7o4n_/level-01",
+    "mask": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-rwp7o4n_/level-01/snap_006_mask.pgm",
+    "histogram": {
+      "96": 1499,
+      "128": 50,
+      "191": 516814,
+      "223": 37
+    }
+  }
+]

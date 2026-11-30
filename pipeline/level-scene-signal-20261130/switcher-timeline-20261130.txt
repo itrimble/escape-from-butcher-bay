@@ -1,0 +1,31 @@
+2130:  [WARP] map request -> pa1_intro (req 1) frame 1506
+2136:  [WARP] scene ready -> pa1_intro (req 1) frame 1511
+2240:  [WARP] map request -> pa1_thedream (req 2) frame 2113
+2254:  [WARP] scene ready -> pa1_thedream (req 2) frame 2126
+2286:  [WARP] queued -> Pa1_Arrival (Landing Bay / Arrival) [deferredscript "cg_clearmenus; pause 0; campaignmap \"Pa1_Arrival\""]
+2288:  [WARP] map request -> Pa1_Arrival (req 3) frame 2182
+2312:  [WARP] scene ready -> Pa1_Arrival (req 3) frame 2191
+2356:  [WARP] queued -> Pa1_PrisonArea (Prison Yard) [deferredscript "cg_clearmenus; pause 0; campaignmap \"Pa1_PrisonArea\""]
+2358:  [WARP] map request -> Pa1_PrisonArea (req 4) frame 2427
+2365:  [WARP] scene ready -> Pa1_PrisonArea (req 4) frame 2440
+2433:  [WARP] queued -> Pa1_Arrival (Landing Bay / Arrival) [deferredscript "cg_clearmenus; pause 0; campaignmap \"Pa1_Arrival\""]
+2435:  [WARP] map request -> Pa1_Arrival (req 5) frame 2671
+2450:  [WARP] scene ready -> Pa1_Arrival (req 5) frame 2680
+2500:  [WARP] queued -> Pa1_PrisonArea (Prison Yard) [deferredscript "cg_clearmenus; pause 0; campaignmap \"Pa1_PrisonArea\""]
+2502:  [WARP] map request -> Pa1_PrisonArea (req 6) frame 2976
+2546:  [WARP] scene ready -> Pa1_PrisonArea (req 6) frame 2988
+2592:  [WARP] queued -> Pa1_Aquila (Aquila Territory) [deferredscript "cg_clearmenus; pause 0; campaignmap \"Pa1_Aquila\""]
+2594:  [WARP] map request -> Pa1_Aquila (req 7) frame 3293
+2607:  [WARP] scene ready -> Pa1_Aquila (req 7) frame 3295
+2623:  [WARP] queued -> Pa1_PrisonArea (Prison Yard) [deferredscript "cg_clearmenus; pause 0; campaignmap \"Pa1_PrisonArea\""]
+2626:  [WARP] map request -> Pa1_PrisonArea (req 8) frame 3391
+2641:  [WARP] scene ready -> Pa1_PrisonArea (req 8) frame 3404
+2707:  [WARP] queued -> I1_Abbott (Abbott's Apartment) [deferredscript "cg_clearmenus; pause 0; campaignmap \"I1_Abbott\""]
+2710:  [WARP] map request -> I1_Abbott (req 9) frame 3615
+2717:  [WARP] scene ready -> I1_Abbott (req 9) frame 3622
+2720:[ICALL] target 0xBEEF0001 is not code -- skipped 1 time(s) (null or wild function pointer, at call #242872552)
+2756:  [WARP] queued -> Pa1_Infirmary (Infirmary) [deferredscript "cg_clearmenus; pause 0; campaignmap \"Pa1_Infirmary\""]
+2759:  [WARP] map request -> Pa1_Infirmary (req 10) frame 3858
+2763:[ICALL] target 0x00000000 is not code -- skipped 1 time(s) (null or wild function pointer, at call #246019726)
+2766:[ICALL] target 0x00000000 is not code -- skipped 10 time(s) (null or wild function pointer, at call #246022078)
+2767:[ICALL] target 0xBEEF0000 is not code -- skipped 1 time(s) (null or wild function pointer, at call #246061977)

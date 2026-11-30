@@ -1,0 +1,42 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "24f3d5561ccc4233c70244c198c2996622756bd00089798e3d787d424760b10f",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-stamp-z25956qj",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-stamp-z25956qj/run.log",
+  "ready": true,
+  "reason": "capture files produced",
+  "elapsed_seconds": 58.7,
+  "associations": [
+    {
+      "index": 0,
+      "seq": 241,
+      "published_frame": 143,
+      "mask_frame": 143,
+      "reference_frame": 143
+    }
+  ],
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 0.8563398718833923,
+      "delta_max": 23.0,
+      "changed_pct": 0.32913773148148145,
+      "mean_luminance": 24.718830108642578,
+      "bright_pixel_pct": 89.73644868827161,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "mask_frame": 143,
+      "mask_frame_scope": "RT mask only; color frame is not verified",
+      "classification_counts": {
+        "128": 7834,
+        "223": 510558
+      },
+      "camera_depth_match_pct": 98.48878840722851,
+      "reference_mask_frame": 143,
+      "geometry_depth_transitions": {
+        "128->223": 1595
+      }
+    }
+  ],
+  "limitations": "Marker proves only the producing RT mask frame modulo 2^32; it does not identify color or depth texture provenance, visual correctness or performance."
+}

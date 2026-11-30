@@ -1,0 +1,44 @@
+{
+  "source": "rt-budget-timing-20261129.json",
+  "binary_sha256": "24f3d5561ccc4233c70244c198c2996622756bd00089798e3d787d424760b10f",
+  "records": [
+    {
+      "budget": 32,
+      "fps_median": 60.0,
+      "fps_min": 59.0,
+      "fps_samples": 16,
+      "rt_frames": 967,
+      "mean_builds": 32,
+      "mean_build_drops": 7.932781799379525,
+      "mean_deform_drops": 5.932781799379525,
+      "frames_with_any_build_drops": 967,
+      "frames_with_deform_drops": 967,
+      "max_build_drops": 8,
+      "max_deform_drops": 6,
+      "mean_of_interval_scene_command_means_ms": 4.87125,
+      "mean_of_interval_present_command_means_ms": 5.25125,
+      "gpu_samples": 8,
+      "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-budget-timing-3klmuo_l/budget-32.log"
+    },
+    {
+      "budget": 64,
+      "fps_median": 60.0,
+      "fps_min": 57.94,
+      "fps_samples": 16,
+      "rt_frames": 959,
+      "mean_builds": 37.979144942648595,
+      "mean_build_drops": 0.03753910323253389,
+      "mean_deform_drops": 0.03753910323253389,
+      "frames_with_any_build_drops": 3,
+      "frames_with_deform_drops": 3,
+      "max_build_drops": 12,
+      "max_deform_drops": 12,
+      "mean_of_interval_scene_command_means_ms": 5.215,
+      "mean_of_interval_present_command_means_ms": 5.35375,
+      "gpu_samples": 8,
+      "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-budget-timing-3klmuo_l/budget-64.log"
+    }
+  ],
+  "correction": "The original script recorded a GPU total that adds means per command buffer; that sum is not per-frame GPU time and must not be used. This report omits it.",
+  "limitations": "Separate non-deterministic runs, diagnostic logging enabled, 16-second window, no scene/pose match, no sustained or controlled performance acceptance."
+}

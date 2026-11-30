@@ -1,0 +1,26 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "a3ad76dd256b9b74a0668101486959db812bb521fc3eeb49a101ea41e68841fd",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-new-shadow-id-t090jhf0",
+  "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-new-shadow-id-t090jhf0/snaps",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-new-shadow-id-t090jhf0/run.log",
+  "diagnostics": {
+    "RECOMP_RT_DIAG_DEFORM_VSH": "1",
+    "RECOMP_RT_DIAG_GEOMETRY_AB": "1",
+    "RECOMP_RT_TRACE_DIAG": "9"
+  },
+  "target_package_opened": true,
+  "movement_ack": true,
+  "fresh_after_move": true,
+  "capture_file_observed": true,
+  "reason": "captured",
+  "files": [
+    "snap_000.bmp",
+    "snap_000_mask.pgm",
+    "snap_000_rt_off.bmp",
+    "snap_000_rt_on.bmp",
+    "snap_000_static_mask.pgm"
+  ],
+  "elapsed_seconds": 74.2,
+  "warnings": "Mode 9 classifies only rays whose unfiltered visibility darkens by more than 1/255 versus static-only, after approximate depth matching. Same-structure hits can be real; different BLAS can duplicate geometry. No proof of shadow correctness, exact viewpoint or performance."
+}

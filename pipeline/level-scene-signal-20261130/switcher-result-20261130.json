@@ -1,0 +1,62 @@
+{
+  "steps": [
+    {
+      "step": "boot",
+      "ok": true,
+      "detail": "Pa1_TheDream"
+    },
+    {
+      "step": "F4 next",
+      "ok": true,
+      "detail": "Pa1_Arrival scene ready"
+    },
+    {
+      "step": "F4 next (2)",
+      "ok": true,
+      "detail": "Pa1_PrisonArea scene ready"
+    },
+    {
+      "step": "F3 previous",
+      "ok": true,
+      "detail": "Pa1_Arrival scene ready"
+    },
+    {
+      "step": "F4 while paused",
+      "ok": true,
+      "detail": "Pa1_PrisonArea scene ready"
+    },
+    {
+      "step": "F2 menu load",
+      "ok": true,
+      "detail": "Pa1_Aquila scene ready"
+    },
+    {
+      "step": "warp:Pa1_PrisonArea",
+      "ok": true,
+      "detail": "Pa1_PrisonArea scene ready"
+    },
+    {
+      "step": "warp:I1_Abbott",
+      "ok": true,
+      "detail": "I1_Abbott scene ready"
+    },
+    {
+      "step": "warp:Pa1_Infirmary",
+      "ok": false,
+      "detail": "Pa1_Infirmary waiting for scene ready"
+    }
+  ],
+  "config_unchanged": true,
+  "log": "/tmp/efbb-switch-20261130-141635/run.log",
+  "readiness_limit": "guest scene-ready signal plus fresh frames and a lit image; the rendered scene itself is still reviewed by eye",
+  "fps_log": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ]
+}

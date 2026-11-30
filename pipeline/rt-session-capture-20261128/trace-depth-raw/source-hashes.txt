@@ -1,0 +1,3 @@
+64f52a9993e3b8a339bb6bfc21963f627c978e2751e7eacbf9424d7f3fa909b1  build/EscapeFromButcherBay
+e08778e93858710a047b5dc6895b156fae7a8a83f62f62e213243667f5d0c52d  tools/mac/rt_level_sweep.py
+81bd115cd2637363b93aa681284202bfa8826cdbeefe927547280fd2c3778f7a  tools/mac/rt_depth_decode.py

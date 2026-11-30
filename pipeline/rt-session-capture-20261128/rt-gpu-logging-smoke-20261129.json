@@ -1,0 +1,19 @@
+{
+  "binary_sha256": "08c7bf873e635bfc406bdb7daae0b18ef884750af6c48132476f2afabf7dd7a1",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-gpu-logging-0p8uoewq/run.log",
+  "ready": true,
+  "reason": "new-format latency observed after request",
+  "records": [
+    {
+      "publish": 0.39,
+      "drawable": 0.31,
+      "scene": 1.12,
+      "present": 1.77,
+      "scene_commands": 216,
+      "present_commands": 119,
+      "stale": 3
+    }
+  ],
+  "elapsed_seconds": 56.3,
+  "limitations": "Latency is per-command means in logged intervals, not per-frame GPU time; scene identity and sustained behavior unverified."
+}

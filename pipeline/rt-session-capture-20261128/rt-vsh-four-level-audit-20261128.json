@@ -1,0 +1,35 @@
+{
+  "binary_sha256": "5683d5c338a4164c0cf7a15509bb9ee7f465bb40a97a2656ad698f674e1aaf8f",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-stall-xg6tcxd6",
+  "note": "sampled at most once per shader per 5 seconds; map event does not establish representative gameplay; diagnostic performance is not benchmark",
+  "levels": {
+    "Pa1_Infirmary": {
+      "audit_samples": 70,
+      "unique_sampled_programs": 28,
+      "relative_programs_sampled": 13,
+      "relative_s16_position_programs_sampled": 6,
+      "relative_f32_opaque_candidate_programs_sampled": []
+    },
+    "Pa2_Diner": {
+      "audit_samples": 110,
+      "unique_sampled_programs": 34,
+      "relative_programs_sampled": 14,
+      "relative_s16_position_programs_sampled": 7,
+      "relative_f32_opaque_candidate_programs_sampled": []
+    },
+    "Pa2_Courtyard": {
+      "audit_samples": 103,
+      "unique_sampled_programs": 37,
+      "relative_programs_sampled": 15,
+      "relative_s16_position_programs_sampled": 8,
+      "relative_f32_opaque_candidate_programs_sampled": []
+    },
+    "Pa3_CorpOffice": {
+      "audit_samples": 74,
+      "unique_sampled_programs": 29,
+      "relative_programs_sampled": 13,
+      "relative_s16_position_programs_sampled": 6,
+      "relative_f32_opaque_candidate_programs_sampled": []
+    }
+  }
+}

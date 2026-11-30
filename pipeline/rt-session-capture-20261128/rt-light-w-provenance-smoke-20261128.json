@@ -1,0 +1,15 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "6d290316966b4cc70e6c0bcba0742f32fd903ca8912faf2062fd2f8a70cc5811",
+  "active_map_seen": true,
+  "fresh_samples": [
+    39.0,
+    19.0,
+    51.0
+  ],
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-light-fix-smoke-ts3waxqy",
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-light-w-provenance-smoke-20261128.log",
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 55.14
+}

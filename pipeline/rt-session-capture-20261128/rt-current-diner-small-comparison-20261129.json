@@ -1,0 +1,22 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "d4f1cacb16d72a0e839b7c082e720aa78ffb3fb8c17a6bde1ab2fd233153cd03",
+  "session_dir": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-current-diner-4rsma031",
+  "raw_frames_dir": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-current-diner-4rsma031/snaps",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-current-diner-4rsma031/run.log",
+  "small_mesh_diagnostic": true,
+  "target_package_opened": true,
+  "movement": "lup:4000",
+  "movement_ack": true,
+  "fresh_after_move": true,
+  "capture_file_observed": true,
+  "reason": "captured",
+  "files": [
+    "snap_000.bmp",
+    "snap_000_mask.pgm",
+    "snap_000_rt_off.bmp",
+    "snap_000_rt_on.bmp"
+  ],
+  "elapsed_seconds": 80.1,
+  "warnings": "Map completion, exact viewpoint, visual validity and performance are unverified. Uses isolated prior smoke data; preserves every raw output."
+}

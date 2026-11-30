@@ -1,0 +1,24 @@
+{
+  "source": "pipeline/rt-session-capture-20261128/rt-switch-multi-smoke-20261129.json",
+  "events_from_log": [
+    {
+      "most_recent_request": "Pa2_Diner",
+      "snapshot": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-switch-multi-0d24pu7_/snaps/snap_000.bmp"
+    },
+    {
+      "most_recent_request": "Pa2_Courtyard",
+      "snapshot": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-switch-multi-0d24pu7_/snaps/snap_001.bmp"
+    },
+    {
+      "most_recent_request": "Pa3_CorpOffice",
+      "snapshot": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-switch-multi-0d24pu7_/snaps/snap_002.bmp"
+    }
+  ],
+  "visual_review": [
+    "first frame shows FEED WARD door",
+    "second frame shows RECREATION AREA door",
+    "third frame shows a futuristic door and a vehicle HUD; exact Corporate Office scene not independently identified"
+  ],
+  "driver_bug": "Original new_snapshots lists were empty because the snapshot wait mutated the set used for set subtraction; file mapping here comes from log ordering.",
+  "limitations": "Requests and file ordering do not prove load completion, story state, or exact scene identity; later map results may retain earlier state."
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "level": "Pa3_CorpOffice",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-ltublisc",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      42.96,
+      58.0,
+      52.0,
+      60.0,
+      55.0,
+      60.0
+    ],
+    "binary_sha256": "38d2ede54e1212fc7b5ea473f05c311dc60bfe1f92b5a15bcfaf9e3706642b8e",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-ltublisc/level-00",
+    "trace_diagnostic": 4,
+    "save_reused": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-ed3himv1/data",
+    "frames": [
+      {
+        "frame": 0,
+        "delta_mean": 3.4277503490448,
+        "delta_max": 25.0,
+        "changed_pct": 20.31076388888889,
+        "mean_luminance": 39.81664276123047,
+        "bright_pixel_pct": 84.60956790123457,
+        "occluded_pct": 0.00019290123456790125
+      },
+      {
+        "frame": 1,
+        "delta_mean": 3.420323133468628,
+        "delta_max": 25.0,
+        "changed_pct": 20.151523919753085,
+        "mean_luminance": 39.73538589477539,
+        "bright_pixel_pct": 84.67491319444444,
+        "occluded_pct": 0.00019290123456790125
+      },
+      {
+        "frame": 2,
+        "delta_mean": 3.402804136276245,
+        "delta_max": 25.0,
+        "changed_pct": 19.91671489197531,
+        "mean_luminance": 39.58468246459961,
+        "bright_pixel_pct": 84.66174768518519,
+        "occluded_pct": 0.00019290123456790125
+      },
+      {
+        "frame": 3,
+        "delta_mean": 3.437868118286133,
+        "delta_max": 25.0,
+        "changed_pct": 20.45037615740741,
+        "mean_luminance": 39.912452697753906,
+        "bright_pixel_pct": 84.69266010802468,
+        "occluded_pct": 0.00019290123456790125
+      }
+    ],
+    "mask_histogram": {
+      "96": 1,
+      "191": 518399
+    }
+  }
+]

@@ -1,0 +1,55 @@
+{
+  "level": "Pa3_FinalBattle",
+  "binary_sha256": "a7474518fdd4afedcea95ad5218086abf750613e6e80ac404fd450bd64267cb5",
+  "active_map_seen": true,
+  "input_ack": true,
+  "direct_s16_records": [],
+  "fresh_samples": [
+    "59.88",
+    "60.00",
+    "61.00",
+    "59.00",
+    "60.94"
+  ],
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 51.11,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-small-ab-normaldistance-finalbattle-back-20261128.log",
+  "snaps": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/raw-frames/efbb-small-ab-normaldistance-finalbattle-back-20261128",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 0.01398276723921299,
+      "delta_max": 53.0,
+      "changed_pct": 0.05010609567901235,
+      "mean_luminance": 20.475460052490234,
+      "bright_pixel_pct": 57.627555941358025,
+      "mask_valid": true,
+      "mask_kind": "quantized_ray_distance",
+      "distance_hit_count": 2269,
+      "distance_miss_count": 513564,
+      "distance_skipped_count": 2567,
+      "distance_both_hit_count": 14,
+      "distance_primary_nearer_count": 0,
+      "distance_reference_nearer_count": 0,
+      "distance_quantized_tie_count": 14
+    }
+  ],
+  "capture_complete": true,
+  "input_action": "ldown:3000",
+  "trace_mode": 7,
+  "new_small_hit_distance": {
+    "count": 2255,
+    "code_percentiles_0_10_25_50_75_90_100": [
+      5.0,
+      6.0,
+      7.0,
+      9.0,
+      12.0,
+      14.0,
+      15.0
+    ]
+  },
+  "note": "Same-frame normal-shadow eligible distance diagnostic after backing away from wall; reference excludes sub-eight-triangle meshes. Distance codes are relative to each ray range. Not proof of self-intersection or a performance benchmark; BMPs verified.",
+  "captured_at_local": "2026-11-28T23:58:58-06:00"
+}

@@ -1,0 +1,65 @@
+{
+  "level": "Pa3_FinalBattle",
+  "binary_sha256": "a7474518fdd4afedcea95ad5218086abf750613e6e80ac404fd450bd64267cb5",
+  "active_map_seen": true,
+  "input_ack": true,
+  "direct_s16_records": [],
+  "fresh_samples": [
+    "59.94",
+    "59.94",
+    "59.94",
+    "59.94",
+    "60.00"
+  ],
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 53.11,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-small-ab-normaldistance-finalbattle-20261128.log",
+  "snaps": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/raw-frames/efbb-small-ab-normaldistance-finalbattle-20261128",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 0.06682645529508591,
+      "delta_max": 35.0,
+      "changed_pct": 0.18557098765432098,
+      "mean_luminance": 21.740007400512695,
+      "bright_pixel_pct": 54.22188464506172,
+      "mask_valid": true,
+      "mask_kind": "quantized_ray_distance",
+      "distance_hit_count": 19710,
+      "distance_miss_count": 497184,
+      "distance_skipped_count": 1506,
+      "distance_both_hit_count": 306,
+      "distance_primary_nearer_count": 0,
+      "distance_reference_nearer_count": 0,
+      "distance_quantized_tie_count": 306
+    }
+  ],
+  "capture_complete": true,
+  "diagnostics": {
+    "RECOMP_RT_DIAG_PRESERVE_DEPTH": "1",
+    "RECOMP_RT_DIAG_SMALL_MESHES": "1",
+    "RECOMP_RT_DIAG_SMALL_AB": "1",
+    "RECOMP_RT_DIAG_GEOMETRY_AB": "1",
+    "RECOMP_RT_DIAG_RIGID_S16": "1",
+    "RECOMP_RT_DIAG_BUILD_BUDGET": "64",
+    "RECOMP_RT_TRACE_DIAG": "7"
+  },
+  "new_small_hit_distance": {
+    "count": 19404,
+    "code_percentiles_0_10_25_50_75_90_100": [
+      2,
+      3,
+      5,
+      7,
+      10,
+      13,
+      59
+    ],
+    "ray_max_upper_bound": 220.0,
+    "median_distance_upper_bound": 5.66,
+    "p90_distance_upper_bound": 10.88
+  },
+  "note": "Same-frame normal-shadow eligible distance diagnostic; reference excludes meshes under eight triangles. Distance is quantized relative to each ray range; bounds assume ray range at most 220, include quantization rounding, and are measured from the biased ray origin. Near hits do not by themselves prove self-intersection. Images verified; not a performance benchmark.",
+  "captured_at_local": "2026-11-28T23:57:00-06:00"
+}

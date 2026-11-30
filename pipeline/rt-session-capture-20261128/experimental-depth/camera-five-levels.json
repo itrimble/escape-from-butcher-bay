@@ -1,0 +1,120 @@
+[
+  {
+    "level": "Pa1_Infirmary",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      47.0,
+      60.0,
+      55.94,
+      60.0,
+      47.95,
+      61.0
+    ],
+    "binary_sha256": "49828dd3ca805f9cc7053512c7bad218556e79d0688ee41934d6a09fc4712602",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie/level-00",
+    "mask": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie/level-00/snap_004_mask.pgm",
+    "histogram": {
+      "128": 354,
+      "223": 518046
+    }
+  },
+  {
+    "level": "Pa1_PrisonArea",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      46.0,
+      60.0,
+      52.89,
+      59.94,
+      54.0,
+      59.94
+    ],
+    "binary_sha256": "49828dd3ca805f9cc7053512c7bad218556e79d0688ee41934d6a09fc4712602",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie/level-01",
+    "mask": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie/level-01/snap_008_mask.pgm",
+    "histogram": {
+      "223": 518400
+    }
+  },
+  {
+    "level": "Pa2_Diner",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      7.98,
+      0.0,
+      31.0,
+      23.98,
+      0.0,
+      1.99
+    ],
+    "binary_sha256": "49828dd3ca805f9cc7053512c7bad218556e79d0688ee41934d6a09fc4712602",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie/level-02",
+    "mask": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie/level-02/snap_011_mask.pgm",
+    "histogram": {
+      "128": 1312,
+      "223": 517088
+    }
+  },
+  {
+    "level": "Pa2_Hangar",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      49.7,
+      30.97,
+      58.88,
+      48.71,
+      28.97,
+      59.0
+    ],
+    "binary_sha256": "49828dd3ca805f9cc7053512c7bad218556e79d0688ee41934d6a09fc4712602",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie/level-03",
+    "mask": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie/level-03/snap_014_mask.pgm",
+    "histogram": {
+      "223": 518400
+    }
+  },
+  {
+    "level": "Pa3_CryoPyramids",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      59.94,
+      49.0,
+      55.0,
+      55.0,
+      53.95,
+      60.0
+    ],
+    "binary_sha256": "49828dd3ca805f9cc7053512c7bad218556e79d0688ee41934d6a09fc4712602",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie/level-04",
+    "mask": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-fqsitmie/level-04/snap_017_mask.pgm",
+    "histogram": {
+      "128": 409,
+      "223": 517991
+    }
+  }
+]

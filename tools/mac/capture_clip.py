@@ -30,8 +30,8 @@ import time
 from pathlib import Path
 
 DEFAULT_APP = "build/EscapeFromButcherBay"
-GUEST_FPS_RE = re.compile(r"\[FBWIN\].*guest\s+(\d+(?:\.\d+)?)\s+fps")
-PRESENT_FPS_RE = re.compile(r"\[METAL PRESENT\] fps=(\d+(?:\.\d+)?)")
+MAP_RE = re.compile(r"\[WARP\] scene ready -> (\S+)", re.IGNORECASE)
+FRESH_FPS_RE = re.compile(r"\[FBWIN\] presented [\d.]+ fps, guest [\d.]+ fps, fresh ([\d.]+) fps")
 KEY_GAP = 0.6
 
 
@@ -69,31 +69,29 @@ def activate(app_name: str) -> None:
     )
 
 
-def last_fps(log: Path) -> float:
+def level_fresh_fps(log: Path, level: str) -> float:
     try:
         text = log.read_text(errors="replace")
     except OSError:
         return 0.0
-    fps = 0.0
-    for match in GUEST_FPS_RE.finditer(text):
-        fps = max(fps, float(match.group(1)))
-    for match in PRESENT_FPS_RE.finditer(text):
-        fps = max(fps, float(match.group(1)))
-    return fps
+    maps = list(MAP_RE.finditer(text))
+    if not maps or maps[-1].group(1).lower() != level.lower():
+        return 0.0
+    samples = [float(m.group(1)) for m in FRESH_FPS_RE.finditer(text, maps[-1].end())]
+    return samples[-1] if len(samples) >= 2 and all(v > 0 for v in samples[-2:]) else 0.0
 
 
-def wait_for_gameplay(log: Path, timeout: float, proc: subprocess.Popen) -> float:
+def wait_for_gameplay(log: Path, timeout: float, proc: subprocess.Popen, level: str) -> float:
     deadline = time.monotonic() + timeout
     best = 0.0
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             die(f"game exited early (code {proc.returncode}); see {log}")
-        best = last_fps(log)
-        if best >= 50.0:
+        best = level_fresh_fps(log, level)
+        if best > 0:
             return best
         time.sleep(1.0)
-    die(f"gameplay not reached in {timeout:.0f}s (best guest fps {best:.1f}); "
-        f"is the level still loading? see {log}")
+    die(f"requested scene and fresh frames not observed in {timeout:.0f}s; see {log}")
 
 
 def assemble(frames: Path, out: Path, fps: int) -> None:
@@ -102,7 +100,7 @@ def assemble(frames: Path, out: Path, fps: int) -> None:
         die("ffmpeg not found")
     pattern = str(frames / "snap_%03d.bmp")
     subprocess.run(
-        [ffmpeg, "-y", "-loglevel", "error",
+        [ffmpeg, "-n", "-loglevel", "error",
          "-framerate", str(fps), "-i", pattern,
          "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
          "-movflags", "+faststart", str(out)],
@@ -148,6 +146,10 @@ def main() -> None:
     out = Path(args.out).resolve()
     if not app.is_file():
         die(f"game binary not found: {app}")
+    if out.exists():
+        die(f"output already exists: {out}")
+    if args.seconds <= 0 or args.stride < 1 or args.fps < 1:
+        die("seconds, stride and fps must be positive")
     if shutil.which("ffmpeg") is None:
         die("ffmpeg not found")
 
@@ -187,8 +189,8 @@ def main() -> None:
     try:
         time.sleep(3.0)
         activate(app.name)
-        fps = wait_for_gameplay(log, args.timeout, proc)
-        print(f"capture: gameplay at {fps:.1f} fps, arming {args.seconds:.1f}s window")
+        fps = wait_for_gameplay(log, args.timeout, proc, args.level)
+        print(f"capture: requested map presenting fresh frames at {fps:.1f} fps; visual gameplay unverified")
         activate(app.name)
         time.sleep(1.0)
         trigger.write_text("")

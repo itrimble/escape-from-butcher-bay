@@ -33,9 +33,37 @@ SAVES = Path(os.environ.get("EFBB_SAVE_SOURCE", ROOT / "pipeline/fps60-saves/dat
 LEVEL_MARKER = r"pa1_thedream_Server\.XDF"
 
 
+def server_package_open_end(log_text: str, level: str) -> int | None:
+    """Locate a successful target package open; it is not load completion."""
+    pattern = (r"(?im)^\s*\[FILE\]\s+[^\r\n]*[\\/]" + re.escape(level) +
+               r"_Server\.XDF\s+\(disp\s+1\s+opts\s+0x[0-9a-f]+\s+from\s+"
+               r"0x[0-9a-f]+\)\s+->\s+0x00000000\s*$")
+    match = re.search(pattern, log_text)
+    return match.end() if match else None
+
+
 def press(pad: Path, token: str) -> None:
     with pad.open("a") as f:
         f.write(token + "\n")
+
+
+def confirm_ab_capture(record: dict, snaps: Path) -> None:
+    """Fresh FPS before a capture is not proof the capture produced a pair."""
+    if not record.get("capture_ready"):
+        return
+    from PIL import Image
+    for off in snaps.glob("snap_*_rt_off.bmp"):
+        on = off.with_name(off.name.replace("_rt_off.bmp", "_rt_on.bmp"))
+        try:
+            with Image.open(off) as a, Image.open(on) as b:
+                a.load()
+                b.load()
+                if a.size == b.size and a.width > 0 and a.height > 0:
+                    return
+        except OSError:
+            continue
+    record["capture_ready"] = False
+    record["note"] = "no readable A/B frames after readiness"
 
 
 def clone_saves(dst: Path) -> None:

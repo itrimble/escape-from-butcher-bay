@@ -1,0 +1,59 @@
+{
+  "level": "Pa3_FinalBattle",
+  "binary_sha256": "ccd3603f9c2c876a4219086d47975880152aa5a8bbe39f3d1588c0462ec7056c",
+  "active_map_seen": true,
+  "input_ack": true,
+  "direct_s16_records": [],
+  "fresh_samples": [
+    "59.94",
+    "59.94",
+    "59.94",
+    "60.94",
+    "59.94"
+  ],
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 52.21,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-small-ab-rayclass-finalbattle-20261128.log",
+  "snaps": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/raw-frames/efbb-small-ab-rayclass-finalbattle-20261128",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 1.3404744863510132,
+      "delta_max": 25.0,
+      "changed_pct": 5.282262731481482,
+      "mean_luminance": 21.620431900024414,
+      "bright_pixel_pct": 54.16005979938272,
+      "mask_valid": true,
+      "mask_kind": "ray_classification",
+      "classification_counts": {
+        "96": 1499,
+        "128": 31,
+        "191": 496576,
+        "223": 20294
+      },
+      "ray_hit_pct": 3.9147376543209877,
+      "geometry_ray_transitions": {
+        "191->223": 19845
+      }
+    }
+  ],
+  "capture_complete": true,
+  "diagnostics": {
+    "RECOMP_RT_DIAG_PRESERVE_DEPTH": "1",
+    "RECOMP_RT_DIAG_SMALL_MESHES": "1",
+    "RECOMP_RT_DIAG_SMALL_AB": "1",
+    "RECOMP_RT_DIAG_GEOMETRY_AB": "1",
+    "RECOMP_RT_DIAG_RIGID_S16": "1",
+    "RECOMP_RT_DIAG_BUILD_BUDGET": "64",
+    "RECOMP_RT_TRACE_DIAG": "1"
+  },
+  "reference_counts": {
+    "96": 1499,
+    "128": 31,
+    "191": 516421,
+    "223": 449
+  },
+  "note": "Same-frame shadow-ray classification: 19845 reference misses became hits after including geometry under 8 triangles. Close-wall view. Classification is not a normal shadow mask or proof of correct shadowing. All BMPs verified; not a performance benchmark.",
+  "captured_at_local": "2026-11-28T23:50:57-06:00"
+}

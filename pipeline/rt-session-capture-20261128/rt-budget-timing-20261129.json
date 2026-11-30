@@ -1,0 +1,45 @@
+{
+  "binary_sha256": "24f3d5561ccc4233c70244c198c2996622756bd00089798e3d787d424760b10f",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-budget-timing-3klmuo_l",
+  "records": [
+    {
+      "budget": 32,
+      "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-budget-timing-3klmuo_l/budget-32.log",
+      "ready": true,
+      "movement_ack": true,
+      "reason": "measurement interval completed",
+      "fresh_fps_samples": 16,
+      "fresh_fps_min": 59.0,
+      "fresh_fps_median": 60.0,
+      "gpu_samples": 8,
+      "gpu_scene_ms_mean": 4.87125,
+      "gpu_present_ms_mean": 5.25125,
+      "gpu_total_ms_mean": 10.1225,
+      "rt_frame_samples": 967,
+      "mean_builds": 32,
+      "mean_build_drops": 7.932781799379525,
+      "mean_deform_build_drops": 5.932781799379525,
+      "elapsed_seconds": 83.5
+    },
+    {
+      "budget": 64,
+      "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-budget-timing-3klmuo_l/budget-64.log",
+      "ready": true,
+      "movement_ack": true,
+      "reason": "measurement interval completed",
+      "fresh_fps_samples": 16,
+      "fresh_fps_min": 57.94,
+      "fresh_fps_median": 60.0,
+      "gpu_samples": 8,
+      "gpu_scene_ms_mean": 5.215,
+      "gpu_present_ms_mean": 5.35375,
+      "gpu_total_ms_mean": 10.57,
+      "rt_frame_samples": 959,
+      "mean_builds": 37.979144942648595,
+      "mean_build_drops": 0.03753910323253389,
+      "mean_deform_build_drops": 0.03753910323253389,
+      "elapsed_seconds": 83.3
+    }
+  ],
+  "limitations": "Diagnostic settings and frame logging enabled; separate non-deterministic gameplay runs; approximate scene, motion and lighting may differ. Short timing sample, not sustained performance acceptance or a controlled benchmark."
+}

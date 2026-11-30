@@ -1,0 +1,15 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "d1e21be91d5ec56d6fb367468722eeba1740c57d1c6622d807be8eeae67614cc",
+  "active_map_seen": true,
+  "input_ack": true,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-rigid-s16-live-20261128.log",
+  "fresh_samples": [
+    59.94,
+    59.94
+  ],
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 65.68,
+  "program_recorded": true
+}

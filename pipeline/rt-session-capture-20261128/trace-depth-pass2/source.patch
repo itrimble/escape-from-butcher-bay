@@ -1,0 +1,1581 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 7c8dcf3..f8e4c97 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,5 +1,6 @@
+ cmake_minimum_required(VERSION 3.20)
+ project(EscapeFromButcherBay C)
++include(CTest)
+ if(APPLE)
+     enable_language(OBJCXX)
+ endif()
+@@ -10,6 +11,14 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
+ set(XBOXRECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/xboxrecomp" CACHE PATH
+     "Path to the xboxrecomp toolkit")
+ 
++if(BUILD_TESTING)
++    enable_language(CXX)
++    add_executable(test_vsh_light tests/test_vsh_light.cpp)
++    target_include_directories(test_vsh_light PRIVATE
++        ${CMAKE_CURRENT_SOURCE_DIR}/src ${XBOXRECOMP_DIR}/src/kernel)
++    add_test(NAME vsh_light COMMAND test_vsh_light)
++endif()
++
+ option(RECOMP_RUNTIME_ASAN "Instrument the native runtime with AddressSanitizer" OFF)
+ if(RECOMP_RUNTIME_ASAN)
+     # The toolkit contains native allocation, USB, I/O and GPU boundaries.
+diff --git a/src/metal_present.mm b/src/metal_present.mm
+index bc04be5..d3c9679 100644
+--- a/src/metal_present.mm
++++ b/src/metal_present.mm
+@@ -1099,6 +1099,7 @@ static void *metal_present_thread_main(void *arg)
+             uint32_t snap_w = 0, snap_h = 0, mask_w = 0, mask_h = 0, mask_row = 0;
+             uint32_t ab_w = 0, ab_h = 0;
+             uint64_t pres_now_count = __atomic_load_n(&s_presented_count, __ATOMIC_RELAXED);
++            uint64_t fresh_now_count = __atomic_load_n(&s_fresh_count, __ATOMIC_RELAXED);
+             /* Capture window for footage: while RECOMP_METAL_SNAP_TRIGGER exists,
+              * dump every (or every Nth) fresh present instead of the 2 s cadence.
+              * Stride 0 or 1 keeps every frame; 2 halves it for 30 fps output. */
+@@ -1109,7 +1110,7 @@ static void *metal_present_thread_main(void *arg)
+             unsigned snap_stride = (snap_stride_s && *snap_stride_s)
+                 ? (unsigned)atoi(snap_stride_s) : 0;
+             int snap_gate = snap_triggered
+-                ? (snap_window && (snap_stride <= 1 || (s_snap_idx % snap_stride) == 0))
++                ? (snap_window && (snap_stride <= 1 || (fresh_now_count % snap_stride) == 0))
+                 : (pres_now_count == 10 || (pres_now_count >= s_last_snap_frame + 120));
+             if (snap_dir && *snap_dir && seq != prev_shown && snap_gate) {
+                 do_snap = 1;
+diff --git a/src/nv2a_metal_rt.mm b/src/nv2a_metal_rt.mm
+index 8506332..c326258 100644
+--- a/src/nv2a_metal_rt.mm
++++ b/src/nv2a_metal_rt.mm
+@@ -27,7 +27,10 @@
+  *          distance falloff so indoor ceilings do not darken rooms while
+  *          guards, crates, barrels, columns, and railings cast crisp shadows
+  *   4. 3x3 depth-aware bilateral soften compute pass -> triple-buffered
+- *      R8Unorm visibility mask composited by metal_present.mm before MetalFX. */
++ *      R8Unorm visibility mask composited by metal_present.mm before MetalFX.
++ * RECOMP_RT_TRACE_DIAG=1 substitutes an unfiltered classification mask:
++ * R8 values 8 NaN depth, 16 near/zero depth, 32 far depth, 64 invalid view position, 96 degenerate normal,
++ * 128 unlit/back-facing, 159 short ray, 191 ray miss, 223 ray hit. */
+ #import <Foundation/Foundation.h>
+ #import <Metal/Metal.h>
+ #include <simd/simd.h>
+@@ -57,6 +60,7 @@ struct RtParams {
+     float  max_ray_dist;
+     float4 light_dir_meta; /* xyz = fallback key light dir, w = active local light count */
+     float4 lights_view[4]; /* xyz = view-space position, w = effective range */
++    uint4  diag;           /* x = diagnostic classification mask */
+ };
+ 
+ static inline float3 reconstruct_view_pos(uint2 dpix, float d, constant RtParams &u) {
+@@ -90,13 +94,15 @@ kernel void rt_shadow_trace_cs(
+ 
+     /* Skip cleared far/skybox pixels and invalid/near-zero depth. */
+     if (d_c <= 0.00002f || d_c >= 0.992f || isnan(d_c)) {
+-        raw_mask.write(float4(1.0f), gid);
++        float code = isnan(d_c) ? (8.0f / 255.0f) :
++                     (d_c <= 0.00002f ? (16.0f / 255.0f) : (32.0f / 255.0f));
++        raw_mask.write(float4(u.diag.x ? code : 1.0f), gid);
+         return;
+     }
+ 
+     float3 P = reconstruct_view_pos(dpix, d_c, u);
+     if (P.z <= 2.0f || P.z > 12000.0f) {
+-        raw_mask.write(float4(1.0f), gid);
++        raw_mask.write(float4(u.diag.x ? 0.25f : 1.0f), gid);
+         return;
+     }
+ 
+@@ -120,7 +126,7 @@ kernel void rt_shadow_trace_cs(
+     float3 N = cross(dpdy, dpdx);
+     float nlen = length(N);
+     if (nlen < 1e-5f) {
+-        raw_mask.write(float4(1.0f), gid);
++        raw_mask.write(float4(u.diag.x ? 0.375f : 1.0f), gid);
+         return;
+     }
+     N /= nlen;
+@@ -158,7 +164,7 @@ kernel void rt_shadow_trace_cs(
+     /* Surfaces already facing away from the active light are darkened by bump/cube
+      * lighting; leave visibility=1 to avoid crushing backfaces or stencil shadows. */
+     if (ndotl <= 0.08f || ray_max_t <= 4.0f) {
+-        raw_mask.write(float4(1.0f), gid);
++        raw_mask.write(float4(u.diag.x ? 0.5f : 1.0f), gid);
+         return;
+     }
+ 
+@@ -166,7 +172,7 @@ kernel void rt_shadow_trace_cs(
+     float normal_bias = max(2.0f, P.z * 0.0055f);
+     float min_t = max(1.0f, P.z * 0.0020f);
+     if (ray_max_t <= min_t + 1.0f) {
+-        raw_mask.write(float4(1.0f), gid);
++        raw_mask.write(float4(u.diag.x ? 0.625f : 1.0f), gid);
+         return;
+     }
+     float3 view_dir = normalize(-P);
+@@ -191,7 +197,7 @@ kernel void rt_shadow_trace_cs(
+         float angle_fade = smoothstep(0.08f, 0.28f, ndotl);
+         vis = 1.0f - dist_fade * angle_fade;
+     }
+-    raw_mask.write(float4(vis), gid);
++    raw_mask.write(float4(u.diag.x ? (res.type == intersection_type::none ? 0.75f : 0.875f) : vis), gid);
+ }
+ 
+ /* 3x3 depth-aware bilateral filter softens single-ray aliasing without bleeding
+@@ -259,8 +265,9 @@ struct RtParamsHost {
+     float    max_ray_dist;
+     float    light_dir_meta[4]; /* xyz = fallback dir, w = (float)light_count */
+     float    lights_view[4][4];
++    uint32_t diag[4];
+ };
+-static_assert(sizeof(RtParamsHost) == 128, "RtParamsHost size mismatch");
++static_assert(sizeof(RtParamsHost) == 144, "RtParamsHost size mismatch");
+ 
+ struct RecordedLight {
+     simd_float3 pos_view;
+@@ -883,6 +890,8 @@ id<MTLTexture> nv2a_metal_rt_encode_shadows(id<MTLCommandBuffer> cmd,
+         params.proj_offset[1] = s_cam_proj_off_y;
+         params.w_to_view_z = s_cam_w_to_view_z;
+         params.max_ray_dist = 220.0f; /* Medium-range architectural & contact shadows */
++        const char *trace_diag = getenv("RECOMP_RT_TRACE_DIAG");
++        params.diag[0] = trace_diag && trace_diag[0] && trace_diag[0] != '0' ? 1u : 0u;
+         params.light_dir_meta[0] = light_view.x;
+         params.light_dir_meta[1] = light_view.y;
+         params.light_dir_meta[2] = light_view.z;
+@@ -933,16 +942,18 @@ id<MTLTexture> nv2a_metal_rt_encode_shadows(id<MTLCommandBuffer> cmd,
+         [ce setTexture:s_raw_mask_ring[ridx] atIndex:1];
+         [ce dispatchThreads:grid threadsPerThreadgroup:tg];
+ 
+-        [ce setComputePipelineState:s_bilateral_pso];
+-        [ce setBytes:&params length:sizeof params atIndex:0];
+-        [ce setTexture:resolved_depth atIndex:0];
+-        [ce setTexture:s_raw_mask_ring[ridx] atIndex:1];
+-        [ce setTexture:s_out_mask_ring[ridx] atIndex:2];
+-        [ce dispatchThreads:grid threadsPerThreadgroup:tg];
++        if (!params.diag[0]) {
++            [ce setComputePipelineState:s_bilateral_pso];
++            [ce setBytes:&params length:sizeof params atIndex:0];
++            [ce setTexture:resolved_depth atIndex:0];
++            [ce setTexture:s_raw_mask_ring[ridx] atIndex:1];
++            [ce setTexture:s_out_mask_ring[ridx] atIndex:2];
++            [ce dispatchThreads:grid threadsPerThreadgroup:tg];
++        }
+ 
+         [ce endEncoding];
+ 
+-        id<MTLTexture> out_tex = s_out_mask_ring[ridx];
++        id<MTLTexture> out_tex = params.diag[0] ? s_raw_mask_ring[ridx] : s_out_mask_ring[ridx];
+         s_ring_cmd[ridx] = cmd;
+         s_ring_retained_blas[ridx] = inst_blas_list;
+         s_ring_idx = (s_ring_idx + 1u) % RT_RING_SLOTS;
+diff --git a/src/nv2a_vsh_light.h b/src/nv2a_vsh_light.h
+index 8e7ecda..7fdacf9 100644
+--- a/src/nv2a_vsh_light.h
++++ b/src/nv2a_vsh_light.h
+@@ -8,7 +8,9 @@
+ /* Scan a Kelvin VSH program once at compile time to identify if it computes a
+  * per-light vector (Kelvin ADD mac==3: _a + _c, or MAD mac==4: _a*_b + _c, with
+  * 1-hop MOV temp tracking) where c[k] holds an object-space point/spot light
+- * position combined with vertex position v0. Returns k or -1 if none. */
++ * position combined with vertex position v0. This deliberately accepts only
++ * xyz-preserving operand swizzles and non-negated MOV provenance; other valid
++ * shader forms may be missed rather than treated as a light. Returns k or -1. */
+ static int detect_vsh_light_const(const Nv2aVshProgramInfo *prog)
+ {
+     if (!prog)
+@@ -34,23 +36,28 @@ static int detect_vsh_light_const(const Nv2aVshProgramInfo *prog)
+ 
+         /* Slot 0 (_a), Slot 1 (_b), Slot 2 (_c) per nv2a_vsh_msl.c */
+         uint32_t neg0 = (ins[1] >> 8) & 1u;
++        uint32_t sw0  = ins[1] & 0xFFu;
+         uint32_t mx0  = (ins[2] >> 26) & 3u;
+         uint32_t r0   = (ins[2] >> 28) & 0xFu;
+ 
+         uint32_t neg1 = (ins[2] >> 25) & 1u;
++        uint32_t sw1  = (ins[2] >> 17) & 0xFFu;
+         uint32_t mx1  = (ins[2] >> 11) & 3u;
+         uint32_t r1   = (ins[2] >> 13) & 0xFu;
+ 
+         uint32_t neg2 = (ins[2] >> 10) & 1u;
++        uint32_t sw2  = (ins[2] >> 2) & 0xFFu;
+         uint32_t mx2  = (ins[3] >> 28) & 3u;
+         uint32_t r2   = ((ins[2] & 3u) << 2) | ((ins[3] >> 30) & 3u);
+ 
+-        auto is_v0_slot = [&](uint32_t mx, uint32_t reg) -> int {
++        auto is_v0_slot = [&](uint32_t mx, uint32_t reg, uint32_t sw) -> int {
++            if ((sw & 0xFCu) != 0x18u) return 0; /* xyz must remain xyz */
+             if (mx == 2u && vreg == 0u) return 1;
+             if (mx == 1u && reg <= 12u && reg_is_v0[reg]) return 1;
+             return 0;
+         };
+-        auto const_slot = [&](uint32_t mx, uint32_t reg) -> int {
++        auto const_slot = [&](uint32_t mx, uint32_t reg, uint32_t sw) -> int {
++            if ((sw & 0xFCu) != 0x18u) return -1;
+             if ((mx == 0u || mx == 3u) && !rel && cidx >= 7u && cidx < 180u) return (int)cidx;
+             if (mx == 1u && reg <= 12u && reg_const[reg] >= 7) return (int)reg_const[reg];
+             return -1;
+@@ -58,18 +65,18 @@ static int detect_vsh_light_const(const Nv2aVshProgramInfo *prog)
+ 
+         if (mac == 3u) {
+             /* Kelvin ADD: _a + _c (slots 0 and 2). Look for c[k] - v0 or v0 - c[k]. */
+-            int a_v0 = is_v0_slot(mx0, r0);
+-            int c_v0 = is_v0_slot(mx2, r2);
+-            int a_ck = const_slot(mx0, r0);
+-            int c_ck = const_slot(mx2, r2);
++            int a_v0 = is_v0_slot(mx0, r0, sw0);
++            int c_v0 = is_v0_slot(mx2, r2, sw2);
++            int a_ck = const_slot(mx0, r0, sw0);
++            int c_ck = const_slot(mx2, r2, sw2);
+             if ((neg0 ^ neg2) != 0u) {
+                 if (a_v0 && c_ck >= 7) return c_ck;
+                 if (c_v0 && a_ck >= 7) return a_ck;
+             }
+         } else if (mac == 4u && mad_fallback < 0) {
+             /* Kelvin MAD: _a * _b + _c. Catch light vector offset into oT2/temp. */
+-            int ab_v0 = is_v0_slot(mx0, r0) || is_v0_slot(mx1, r1);
+-            int c_ck  = const_slot(mx2, r2);
++            int ab_v0 = is_v0_slot(mx0, r0, sw0) || is_v0_slot(mx1, r1, sw1);
++            int c_ck  = const_slot(mx2, r2, sw2);
+             if (ab_v0 && c_ck >= 7 &&
+                 ((to_o && oaddr == 11u) || ((neg0 ^ neg1) != neg2))) {
+                 mad_fallback = c_ck;
+@@ -78,9 +85,9 @@ static int detect_vsh_light_const(const Nv2aVshProgramInfo *prog)
+ 
+         /* Maintain 1-hop MOV provenance for temp registers R0..R12. */
+         if (mac_mask && tdst <= 12u) {
+-            if (mac == 1u && (mac_mask & 0xEu) == 0xEu) {
+-                reg_is_v0[tdst] = (uint8_t)is_v0_slot(mx0, r0);
+-                reg_const[tdst] = (int16_t)const_slot(mx0, r0);
++            if (mac == 1u && !neg0 && (mac_mask & 0xEu) == 0xEu) {
++                reg_is_v0[tdst] = (uint8_t)is_v0_slot(mx0, r0, sw0);
++                reg_const[tdst] = (int16_t)const_slot(mx0, r0, sw0);
+             } else {
+                 reg_is_v0[tdst] = 0;
+                 reg_const[tdst] = -1;
+diff --git a/tests/test_vsh_light.cpp b/tests/test_vsh_light.cpp
+index 829d498..b2d2e02 100644
+--- a/tests/test_vsh_light.cpp
++++ b/tests/test_vsh_light.cpp
+@@ -1,4 +1,4 @@
+-#include <cassert>
++#include <cstdio>
+ 
+ #include "nv2a_vsh_light.h"
+ 
+@@ -8,7 +8,7 @@ static Nv2aVshProgramInfo add_program(unsigned a_mux, unsigned c_mux,
+ {
+     Nv2aVshProgramInfo program = {};
+     program.count = 1;
+-    program.words[0][1] = (3u << 21) | (42u << 13);
++    program.words[0][1] = (3u << 21) | (42u << 13) | 0x1bu;
+     program.words[0][2] = (a_mux << 26) | (c_swizzle << 2) |
+                           (unsigned(negate_c) << 10);
+     program.words[0][3] = (c_mux << 28) | (unsigned(relative) << 1);
+@@ -23,11 +23,44 @@ int main()
+     auto temporary = add_program(2, 1, 0x18, true, false);
+     auto addition = add_program(2, 0, 0x1b, false, false);
+     auto relative = add_program(2, 0, 0x1b, true, true);
++    auto broadcast_position = constant_zero;
++    broadcast_position.words[0][1] &= ~0xffu; /* v0.xxxx */
++    auto broadcast_constant = add_program(2, 0, 0x00, true, false);
++    auto moved_position = constant_zero;
++    moved_position.count = 2;
++    for (int word = 0; word < 4; ++word)
++        moved_position.words[1][word] = moved_position.words[0][word];
++    moved_position.words[0][1] = (1u << 21) | 0x1bu; /* MOV R3.xyz, v0 */
++    moved_position.words[0][2] = (2u << 26);
++    moved_position.words[0][3] = (0xEu << 24) | (3u << 20);
++    moved_position.words[1][2] = (moved_position.words[1][2] & ~(3u << 26)) |
++                                 (1u << 26) | (3u << 28); /* A = R3 */
++    auto negated_move = moved_position;
++    negated_move.words[0][1] |= (1u << 8);
++    auto swizzled_move = moved_position;
++    swizzled_move.words[0][1] &= ~0xffu;
+ 
+-    assert(detect_vsh_light_const(&constant_zero) == 42);
+-    assert(detect_vsh_light_const(&constant_three) == 42);
+-    assert(detect_vsh_light_const(&temporary) == -1);
+-    assert(detect_vsh_light_const(&addition) == -1);
+-    assert(detect_vsh_light_const(&relative) == -1);
+-    return 0;
++    struct Case { const char *name; const Nv2aVshProgramInfo *program; int expected; };
++    const Case cases[] = {
++        {"constant selector 0", &constant_zero, 42},
++        {"constant selector 3", &constant_three, 42},
++        {"temporary selector", &temporary, -1},
++        {"addition", &addition, -1},
++        {"relative", &relative, -1},
++        {"broadcast position", &broadcast_position, -1},
++        {"broadcast constant", &broadcast_constant, -1},
++        {"moved position", &moved_position, 42},
++        {"negated moved position", &negated_move, -1},
++        {"broadcast moved position", &swizzled_move, -1},
++        {"null", nullptr, -1},
++    };
++    int failures = 0;
++    for (const auto &test : cases) {
++        int actual = detect_vsh_light_const(test.program);
++        if (actual != test.expected) {
++            std::fprintf(stderr, "%s: expected %d, got %d\n", test.name, test.expected, actual);
++            ++failures;
++        }
++    }
++    return failures ? 1 : 0;
+ }
+diff --git a/tools/mac/bench_matrix.py b/tools/mac/bench_matrix.py
+index 78ed26a..d62e0f4 100755
+--- a/tools/mac/bench_matrix.py
++++ b/tools/mac/bench_matrix.py
+@@ -1,8 +1,9 @@
+ #!/usr/bin/env python3
+-"""Standardized live gameplay benchmark matrix across backends, resolutions, and settings.
++"""Measure renderer presets after a requested map starts presenting fresh frames.
+ 
+-Boots each preset from an identical APFS-cloned save into live `pa1_thedream`
+-courtyard gameplay, then measures 24 seconds (~1,440 frames) of steady-state:
++Boots each preset from an independent clone into the requested map, then measures
++24 seconds by default. An active map and fresh frames are not visual proof of
++gameplay or identical camera positions; inspect the runs before comparing them.
+   - Presented & fresh FPS ([FBWIN])
+   - Hardware Apple Silicon Metal GPU execution time (scene, present, total ms)
+   - Present submission & nextDrawable latency (ms) and skipped_stale count
+@@ -16,6 +17,7 @@ Usage:
+ from __future__ import annotations
+ 
+ import argparse
++import hashlib
+ import json
+ import os
+ import re
+@@ -26,9 +28,12 @@ import subprocess
+ import sys
+ import time
+ from pathlib import Path
++from PIL import Image
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+-DEFAULT_BIN = Path(os.environ.get("EFBB_BIN", "/tmp/efbb-mac-build/EscapeFromButcherBay"))
++sys.path.insert(0, str(ROOT / "tools"))
++import warp_hotkeys as wh  # noqa: E402
++DEFAULT_BIN = Path(os.environ.get("EFBB_BIN", ROOT / "build/EscapeFromButcherBay"))
+ SAVES = Path(os.environ.get("EFBB_SAVE_SOURCE", ROOT / "pipeline/fps60-saves/data"))
+ 
+ PRESETS: list[dict] = [
+@@ -173,21 +178,18 @@ PRESETS: list[dict] = [
+     },
+ ]
+ 
+-
+ def press(pad: Path, token: str) -> None:
+     with pad.open("a") as f:
+         f.write(token + "\n")
+ 
+-
+ def clone_saves(dst: Path) -> None:
+     if dst.exists():
+-        shutil.rmtree(dst)
++        raise FileExistsError(f"save destination already exists: {dst}")
+     res = subprocess.run(["/bin/cp", "-c", "-R", str(SAVES), str(dst)],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+     if res.returncode != 0:
+         shutil.copytree(SAVES, dst)
+ 
+-
+ def sample_proc(pid: int) -> tuple[float | None, float | None]:
+     res = subprocess.run(["ps", "-p", str(pid), "-o", "%cpu=,rss="],
+                          capture_output=True, text=True)
+@@ -198,18 +200,43 @@ def sample_proc(pid: int) -> tuple[float | None, float | None]:
+         return None, None
+     return float(parts[0]), float(parts[1]) / 1024.0
+ 
+-
+-def run_preset(binary: Path, work_root: Path, preset: dict, measure_sec: float) -> dict:
++def map_and_fresh(raw: bytes, offset: int, level: str) -> tuple[bool, bool]:
++    """Require the target as the current map and new fresh-frame reports."""
++    marker = re.compile(r"\[WARP\] active map -> (\S+)", re.IGNORECASE)
++    maps = marker.findall(raw.decode("latin-1"))
++    fresh = re.findall(r"\[FBWIN\] presented [\d.]+ fps, guest [\d.]+ fps, fresh ([\d.]+) fps",
++                       raw[offset:].decode("latin-1"))
++    return (bool(maps) and maps[-1].lower() == level.lower(),
++            len(fresh) >= 3 and all(float(v) > 0 for v in fresh[-3:]))
++
++def inspect_view(path: Path) -> dict:
++    """Flag blank/loading views; a passing image still requires human review."""
++    try:
++        with Image.open(path) as image:
++            gray = image.convert("L").resize((256, 144))
++            histogram = gray.histogram()
++    except OSError:
++        return {"usable": False, "reason": "unreadable view"}
++    total = sum(histogram)
++    mean = sum(i * count for i, count in enumerate(histogram)) / total
++    bright = sum(histogram[17:]) / total
++    return {"usable": mean >= 10 and bright >= 0.05,
++            "mean_luminance": mean, "bright_fraction": bright}
++
++def run_preset(binary: Path, work_root: Path, preset: dict, measure_sec: float,
++               level: str = "Pa2_Courtyard") -> dict:
+     pid_dir = work_root / preset["id"]
+-    if pid_dir.exists():
+-        shutil.rmtree(pid_dir)
+-    pid_dir.mkdir(parents=True, exist_ok=True)
++    pid_dir.mkdir(parents=True, exist_ok=False)
++    binary_sha256 = hashlib.sha256(binary.read_bytes()).hexdigest()
+     data_dir = pid_dir / "data"
+     clone_saves(data_dir)
+ 
+-    pad = pid_dir / "pad"
+-    pad.write_text("")
++    root = wh.prepare_overlay(pid_dir, level)
++    pad = root / "pad"
+     log = pid_dir / "run.log"
++    snaps = pid_dir / "snaps"
++    snaps.mkdir()
++    trigger = pid_dir / "snap.trigger"
+ 
+     env = os.environ.copy()
+     for k in list(env):
+@@ -222,6 +249,8 @@ def run_preset(binary: Path, work_root: Path, preset: dict, measure_sec: float)
+         "RECOMP_PB_TIMING": "1",
+         "RECOMP_PB_REPORT_MS": "2000",
+         "RECOMP_NV2A_DIAG": "1",
++        "RECOMP_METAL_SNAP_DIR": str(snaps),
++        "RECOMP_METAL_SNAP_TRIGGER": str(trigger),
+         "SDL_AUDIODRIVER": "dummy",
+     })
+     env.update(preset["env"])
+@@ -229,74 +258,91 @@ def run_preset(binary: Path, work_root: Path, preset: dict, measure_sec: float)
+     print(f"\n[bench] === Starting {preset['id']}: {preset['label']} ===", flush=True)
+     t0 = time.monotonic()
+     with log.open("wb") as out:
+-        proc = subprocess.Popen([str(binary)], cwd=str(ROOT), env=env,
++        proc = subprocess.Popen([str(binary), "--level", level], cwd=str(root), env=env,
+                                 stdout=out, stderr=subprocess.STDOUT)
+ 
+     measure_offset = 0
+     reached_gameplay = False
++    measurement_valid = False
++    measurement_started = False
++    view = None
++    failure = ""
++    measured_seconds = 0.0
+     cpu_samples: list[float] = []
+     rss_samples: list[float] = []
+ 
+     try:
+-        steps = [
+-            (60.0, "start:500"),
+-            (63.5, "a:500"),
+-            (66.5, "a:500"),
+-            (69.5, "start:1500"),
+-            (72.5, "a:500"),
+-            (75.5, "down:250"),
+-            (76.1, "a:500"),
+-            (79.5, "start:1500"),
+-            (82.5, "a:500"),
+-            (85.5, "down:250"),
+-            (86.1, "a:500"),
+-        ]
+-        for at, tok in steps:
+-            while time.monotonic() - t0 < at:
+-                if proc.poll() is not None:
++        marker = re.compile(r"\[WARP\] active map -> (\S+)", re.IGNORECASE)
++        deadline = t0 + 260.0
++        next_press = t0 + 20.0
++        presses = 0
++        active_offset = None
++        while time.monotonic() < deadline and proc.poll() is None:
++            raw = log.read_bytes()
++            maps = marker.findall(raw.decode("latin-1"))
++            if maps and maps[-1].lower() == level.lower():
++                active_offset = len(raw)
++                break
++            if (time.monotonic() >= next_press and
++                    raw.count(b'PAD: live "a:500"') >= presses):
++                press(pad, "a:500")
++                presses += 1
++                next_press = time.monotonic() + 3.5
++            time.sleep(0.4)
++        if active_offset is None:
++            failure = "requested active map not observed before exit or timeout"
++        else:
++            deadline = time.monotonic() + 45.0
++            while time.monotonic() < deadline and proc.poll() is None:
++                raw = log.read_bytes()
++                current, fresh = map_and_fresh(raw, active_offset, level)
++                if not current:
++                    failure = "active map changed during settling"
+                     break
+-                if log.exists() and re.search(r"pa1_thedream_Server\.XDF",
+-                                              log.read_text(errors="ignore"), re.IGNORECASE):
+-                    reached_gameplay = True
++                if fresh:
++                    reached_gameplay = True  # active map and fresh frames; visual gameplay still unverified
+                     break
+                 time.sleep(0.5)
+-            if reached_gameplay or proc.poll() is not None:
+-                break
+-            press(pad, tok)
+-
+-        # Fallback retry if level load took slightly longer
+-        for attempt in range(10):
+-            if reached_gameplay or proc.poll() is not None:
+-                break
+-            if log.exists() and re.search(r"pa1_thedream_Server\.XDF",
+-                                          log.read_text(errors="ignore"), re.IGNORECASE):
+-                reached_gameplay = True
+-                break
+-            press(pad, "a:500" if attempt % 2 == 0 else "start:1500")
+-            time.sleep(4.0)
+-
+-        if not reached_gameplay:
+-            print(f"[bench] WARNING: {preset['id']} did not see pa1_thedream_Server.XDF", flush=True)
+-        else:
+-            print(f"[bench] {preset['id']} reached pa1_thedream at t={time.monotonic()-t0:.1f}s", flush=True)
+-            # Skip opening cutscene & walk into live courtyard view
+-            time.sleep(3.0)
+-            press(pad, "start:1500")
+-            time.sleep(6.0)
+-            press(pad, "start:500")
++            if not reached_gameplay and not failure:
++                failure = "game exited or fresh frames did not settle"
++
++        if reached_gameplay and preset["env"].get("RECOMP_NV2A_BACKEND") == "metal":
++            # Preserve one view for visual review, then allow capture activity to
++            # drain before the performance window. Never count it as gameplay proof.
++            time.sleep(8.0)
++            trigger.touch()
++            capture_deadline = time.monotonic() + 8.0
++            while time.monotonic() < capture_deadline and proc.poll() is None:
++                if list(snaps.glob("snap_*.bmp")):
++                    break
++                time.sleep(0.05)
++            trigger.unlink(missing_ok=True)
+             time.sleep(3.0)
+-            press(pad, "lup:1200")
+-            time.sleep(2.5)
+-
+-        measure_offset = log.stat().st_size if log.exists() else 0
+-        t_m0 = time.monotonic()
+-        while time.monotonic() - t_m0 < measure_sec and proc.poll() is None:
+-            c, r = sample_proc(proc.pid)
+-            if c is not None:
+-                cpu_samples.append(c)
+-            if r is not None:
+-                rss_samples.append(r)
+-            time.sleep(1.0)
++            candidates = sorted(snaps.glob("snap_*.bmp"))
++            view = inspect_view(candidates[-1]) if candidates else {"usable": False, "reason": "no captured view"}
++            if not view["usable"]:
++                failure = "missing, unreadable or predominantly dark pre-measurement view"
++
++        if reached_gameplay and not failure:
++            measure_offset = log.stat().st_size
++            measurement_started = True
++            t_m0 = time.monotonic()
++            while time.monotonic() - t_m0 < measure_sec and proc.poll() is None:
++                c, r = sample_proc(proc.pid)
++                if c is not None:
++                    cpu_samples.append(c)
++                if r is not None:
++                    rss_samples.append(r)
++                time.sleep(1.0)
++            measured_seconds = time.monotonic() - t_m0
++            raw = log.read_bytes()
++            maps = marker.findall(raw.decode("latin-1"))
++            changed_maps = marker.findall(raw[measure_offset:].decode("latin-1"))
++            measurement_valid = (proc.poll() is None and measured_seconds >= measure_sec and
++                                 bool(maps) and maps[-1].lower() == level.lower() and
++                                 all(m.lower() == level.lower() for m in changed_maps))
++            if not measurement_valid:
++                failure = "game exited or active map changed during measurement"
+     finally:
+         if proc.poll() is None:
+             proc.send_signal(signal.SIGTERM)
+@@ -306,12 +352,19 @@ def run_preset(binary: Path, work_root: Path, preset: dict, measure_sec: float)
+                 proc.kill()
+                 proc.wait()
+ 
+-    full_text = log.read_text(errors="ignore") if log.exists() else ""
+-    win_text = full_text[measure_offset:]
++    raw_log = log.read_bytes() if log.exists() else b""
++    full_text = raw_log.decode("latin-1")
++    win_text = raw_log[measure_offset:].decode("latin-1") if measurement_started else ""
+ 
+     # Parse actual CAMetalLayer / scaler lines from full log
+     m_layer = re.search(r"\[METAL PRESENT\] CAMetalLayer attached: (\d+x\d+)", full_text)
+     m_cfg = re.search(r"\[NV2A CFG\] (.+)", full_text)
++    cfg = m_cfg.group(1) if m_cfg else ""
++    expected_rt = preset["env"].get("RECOMP_HYBRID_RT")
++    rt_config_ok = (expected_rt is None or
++                    bool(re.search(r"(?:^|\s)rt=" + re.escape(expected_rt) + r"\(", cfg)))
++    if expected_rt == "1" and "Hybrid Metal Ray-Traced Shadow Pass ready" not in full_text:
++        rt_config_ok = False
+ 
+     # Parse measurement window metrics
+     fbwin_pres = [float(m.group(1)) for m in re.finditer(r"\[FBWIN\] presented (\d+\.\d+) fps, guest (\d+\.\d+) fps, fresh (\d+\.\d+) fps", win_text)]
+@@ -341,10 +394,8 @@ def run_preset(binary: Path, work_root: Path, preset: dict, measure_sec: float)
+         db = int(rt_matches[-1].group(4)) - int(rt_matches[0].group(4))
+         if dh + db > 0:
+             rt_hit_pct = 100.0 * dh / (dh + db)
+-    elif len(rt_matches) == 1:
+-        h, b = int(rt_matches[0].group(3)), int(rt_matches[0].group(4))
+-        if h + b > 0:
+-            rt_hit_pct = 100.0 * h / (h + b)
++    # One cumulative report includes boot activity and cannot establish the
++    # hit rate for this measurement window.
+ 
+     # NV2A encode ms/frame: GPU interval is per 2.0s (~120 frames when at 60fps)
+     fps_med = statistics.median(fbwin_pres) if fbwin_pres else (statistics.median(pb_fps) if pb_fps else 0.0)
+@@ -357,7 +408,7 @@ def run_preset(binary: Path, work_root: Path, preset: dict, measure_sec: float)
+     stale_delta = (stale_vals[-1] - stale_vals[0]) if len(stale_vals) >= 2 else (stale_vals[0] if stale_vals else 0)
+ 
+     # Clean up APFS save clone to save temp space; keep small run.log
+-    shutil.rmtree(data_dir, ignore_errors=True)
++    # Preserve the isolated save clone and raw logs as part of the run evidence.
+ 
+     result = {
+         "id": preset["id"],
+@@ -365,11 +416,19 @@ def run_preset(binary: Path, work_root: Path, preset: dict, measure_sec: float)
+         "internal": preset["internal"],
+         "output": m_layer.group(1) if m_layer else preset["output"],
+         "settings": preset["settings"],
+-        "reached_gameplay": reached_gameplay,
+-        "cfg": m_cfg.group(1) if m_cfg else "",
+-        "fps_median": round(fps_med, 2),
+-        "fps_min": round(fps_min, 2),
+-        "fresh_median": round(fresh_med, 2),
++        "active_map_ready": reached_gameplay,
++        "readiness": "active map and fresh frames; visual gameplay unverified" if reached_gameplay else "not ready",
++        "pre_measurement_view": view,
++        "measurement_valid": measurement_valid and len(fbwin_pres) >= 2 and rt_config_ok,
++        "failure": failure or ("requested RT configuration not confirmed" if not rt_config_ok else
++                                "insufficient FPS samples" if len(fbwin_pres) < 2 else ""),
++        "measured_seconds": round(measured_seconds, 2),
++        "binary_sha256": binary_sha256,
++        "level": level,
++        "cfg": cfg,
++        "fps_median": round(fps_med, 2) if fbwin_pres or pb_fps else None,
++        "fps_min": round(fps_min, 2) if fbwin_pres or pb_fps else None,
++        "fresh_median": round(fresh_med, 2) if fbwin_fresh else None,
+         "gpu_scene_ms": round(statistics.mean(gpu_scenes), 2) if gpu_scenes else None,
+         "gpu_present_ms": round(statistics.mean(gpu_pres), 2) if gpu_pres else None,
+         "gpu_total_ms": round(statistics.mean(gpu_tots), 2) if gpu_tots else None,
+@@ -385,21 +444,38 @@ def run_preset(binary: Path, work_root: Path, preset: dict, measure_sec: float)
+     print(f"[bench] RESULT {preset['id']}: {json.dumps(result)}", flush=True)
+     return result
+ 
+-
+ def main() -> int:
+     ap = argparse.ArgumentParser()
+     ap.add_argument("--bin", type=Path, default=DEFAULT_BIN)
+     ap.add_argument("--work", type=Path, default=Path("/tmp/efbb-bench"))
+     ap.add_argument("--out", type=Path, default=Path("/tmp/efbb-bench/results.json"))
+     ap.add_argument("--measure", type=float, default=24.0)
++    ap.add_argument("--level", default="Pa2_Courtyard")
+     ap.add_argument("--only", nargs="*", help="Only run presets matching these IDs")
+     args = ap.parse_args()
+ 
++    if args.measure < 3:
++        ap.error("--measure must be at least 3 seconds")
++    if not args.bin.is_file():
++        ap.error("benchmark binary does not exist")
++    if not (ROOT / "game_files/Content/XDF" / f"{args.level}_Server.XDF").is_file():
++        ap.error("unknown level")
++    if subprocess.run(["pgrep", "-x", args.bin.name],
++                      capture_output=True).stdout.strip():
++        ap.error("another EscapeFromButcherBay process is running")
++    if args.out.exists():
++        ap.error("--out already exists; choose a new evidence file")
++
+     args.work.mkdir(parents=True, exist_ok=True)
+     selected = [p for p in PRESETS if not args.only or p["id"] in args.only]
++    if not selected or (args.only and set(args.only) != {p["id"] for p in selected}):
++        ap.error("unknown or empty preset selection")
++    if any((args.work / p["id"]).exists() for p in selected):
++        ap.error("preset evidence directory already exists; choose a new --work")
++    args.out.parent.mkdir(parents=True, exist_ok=True)
+     results = []
+     for p in selected:
+-        results.append(run_preset(args.bin, args.work, p, args.measure))
++        results.append(run_preset(args.bin.resolve(), args.work, p, args.measure, args.level))
+         args.out.write_text(json.dumps(results, indent=2) + "\n")
+ 
+     print("\n=== SUMMARY TABLE ===", flush=True)
+@@ -407,14 +483,14 @@ def main() -> int:
+     print("|---|---|---|---|---|---|---|---|---|")
+     for r in results:
+         gpu = (f"{r['gpu_scene_ms']:.2f} / {r['gpu_present_ms']:.2f} / **{r['gpu_total_ms']:.2f} ms**"
+-               if r["gpu_total_ms"] is not None else "n/a (CGL)")
++               if r["gpu_total_ms"] is not None else "n/a")
+         enc = f"{r['encode_ms_per_frame']:.2f} ms" if r["encode_ms_per_frame"] is not None else "n/a"
+         pub = f"{r['publish_commit_ms']:.2f} ms" if r["publish_commit_ms"] is not None else "n/a"
+         cpu = f"{r['cpu_pct_avg']:.0f}%" if r["cpu_pct_avg"] is not None else "n/a"
+         rss = f"{int(r['rss_mb_peak'])} MB" if r["rss_mb_peak"] is not None else "n/a"
+-        print(f"| {r['label']} | {r['internal']} | {r['output']} | {r['fps_median']:.2f} / {r['fps_min']:.2f} | {gpu} | {enc} | {pub} | {cpu} | {rss} |")
+-    return 0
+-
++        fps = (f"{r['fps_median']:.2f} / {r['fps_min']:.2f}" if r["measurement_valid"] else "invalid")
++        print(f"| {r['label']} | {r['internal']} | {r['output']} | {fps} | {gpu} | {enc} | {pub} | {cpu} | {rss} |")
++    return 0 if results and all(r["measurement_valid"] for r in results) else 1
+ 
+ if __name__ == "__main__":
+     raise SystemExit(main())
+diff --git a/tools/mac/capture_clip.py b/tools/mac/capture_clip.py
+index 5a84aa0..b873fe5 100755
+--- a/tools/mac/capture_clip.py
++++ b/tools/mac/capture_clip.py
+@@ -30,8 +30,8 @@ import time
+ from pathlib import Path
+ 
+ DEFAULT_APP = "build/EscapeFromButcherBay"
+-GUEST_FPS_RE = re.compile(r"\[FBWIN\].*guest\s+(\d+(?:\.\d+)?)\s+fps")
+-PRESENT_FPS_RE = re.compile(r"\[METAL PRESENT\] fps=(\d+(?:\.\d+)?)")
++MAP_RE = re.compile(r"\[WARP\] active map -> (\S+)", re.IGNORECASE)
++FRESH_FPS_RE = re.compile(r"\[FBWIN\] presented [\d.]+ fps, guest [\d.]+ fps, fresh ([\d.]+) fps")
+ KEY_GAP = 0.6
+ 
+ 
+@@ -69,31 +69,29 @@ def activate(app_name: str) -> None:
+     )
+ 
+ 
+-def last_fps(log: Path) -> float:
++def level_fresh_fps(log: Path, level: str) -> float:
+     try:
+         text = log.read_text(errors="replace")
+     except OSError:
+         return 0.0
+-    fps = 0.0
+-    for match in GUEST_FPS_RE.finditer(text):
+-        fps = max(fps, float(match.group(1)))
+-    for match in PRESENT_FPS_RE.finditer(text):
+-        fps = max(fps, float(match.group(1)))
+-    return fps
++    maps = list(MAP_RE.finditer(text))
++    if not maps or maps[-1].group(1).lower() != level.lower():
++        return 0.0
++    samples = [float(m.group(1)) for m in FRESH_FPS_RE.finditer(text, maps[-1].end())]
++    return samples[-1] if len(samples) >= 2 and all(v > 0 for v in samples[-2:]) else 0.0
+ 
+ 
+-def wait_for_gameplay(log: Path, timeout: float, proc: subprocess.Popen) -> float:
++def wait_for_gameplay(log: Path, timeout: float, proc: subprocess.Popen, level: str) -> float:
+     deadline = time.monotonic() + timeout
+     best = 0.0
+     while time.monotonic() < deadline:
+         if proc.poll() is not None:
+             die(f"game exited early (code {proc.returncode}); see {log}")
+-        best = last_fps(log)
+-        if best >= 50.0:
++        best = level_fresh_fps(log, level)
++        if best > 0:
+             return best
+         time.sleep(1.0)
+-    die(f"gameplay not reached in {timeout:.0f}s (best guest fps {best:.1f}); "
+-        f"is the level still loading? see {log}")
++    die(f"requested active map and fresh frames not observed in {timeout:.0f}s; see {log}")
+ 
+ 
+ def assemble(frames: Path, out: Path, fps: int) -> None:
+@@ -102,7 +100,7 @@ def assemble(frames: Path, out: Path, fps: int) -> None:
+         die("ffmpeg not found")
+     pattern = str(frames / "snap_%03d.bmp")
+     subprocess.run(
+-        [ffmpeg, "-y", "-loglevel", "error",
++        [ffmpeg, "-n", "-loglevel", "error",
+          "-framerate", str(fps), "-i", pattern,
+          "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+          "-movflags", "+faststart", str(out)],
+@@ -148,6 +146,10 @@ def main() -> None:
+     out = Path(args.out).resolve()
+     if not app.is_file():
+         die(f"game binary not found: {app}")
++    if out.exists():
++        die(f"output already exists: {out}")
++    if args.seconds <= 0 or args.stride < 1 or args.fps < 1:
++        die("seconds, stride and fps must be positive")
+     if shutil.which("ffmpeg") is None:
+         die("ffmpeg not found")
+ 
+@@ -187,8 +189,8 @@ def main() -> None:
+     try:
+         time.sleep(3.0)
+         activate(app.name)
+-        fps = wait_for_gameplay(log, args.timeout, proc)
+-        print(f"capture: gameplay at {fps:.1f} fps, arming {args.seconds:.1f}s window")
++        fps = wait_for_gameplay(log, args.timeout, proc, args.level)
++        print(f"capture: requested map presenting fresh frames at {fps:.1f} fps; visual gameplay unverified")
+         activate(app.name)
+         time.sleep(1.0)
+         trigger.write_text("")
+diff --git a/tools/mac/rt_level_report.py b/tools/mac/rt_level_report.py
+index e211298..c7ce352 100644
+--- a/tools/mac/rt_level_report.py
++++ b/tools/mac/rt_level_report.py
+@@ -1,25 +1,23 @@
+ #!/usr/bin/env python3
+-"""Summarise pipeline/rt-levels.json into a campaign-ordered table + showcase.
++"""Summarise a selected RT sweep into a campaign-ordered table and showcase.
+ 
+-The sweep saves one A/B/delta panel per level. This writes the per-level
+-table, then stacks the frames with the largest ray-traced contribution into
+-`docs/screenshots/rt-levels-showcase.jpg` for the README.
++The sweep saves one A/B/delta panel per level. This includes only records
++with explicit capture validation; legacy rows remain unverified.
+ 
+ Usage:
+-    tools/mac/rt_level_report.py [--top 4]
++    tools/mac/rt_level_report.py --data results.json --panels panels --out report.md
+ """
+ import argparse
+ import json
++import os
++import statistics
+ import sys
+ from pathlib import Path
++from urllib.parse import quote
+ 
+ from PIL import Image, ImageDraw, ImageFont
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+-DATA = ROOT / "pipeline/rt-levels.json"
+-PANELS = ROOT / "pipeline/rt-levels"
+-MD = ROOT / "pipeline/rt-levels.md"
+-SHOWCASE = ROOT / "docs/screenshots/rt-levels-showcase.jpg"
+ 
+ # Same campaign order and titles as the in-engine level switcher
+ # (src/warp_hotkeys.c, kCuratedLevels).
+@@ -84,16 +82,26 @@ def lbl(draw, xy, text, size=14):
+ def main() -> int:
+     ap = argparse.ArgumentParser()
+     ap.add_argument("--top", type=int, default=4)
++    ap.add_argument("--data", type=Path, required=True, help="results JSON to review")
++    ap.add_argument("--panels", type=Path, required=True, help="directory of A/B panels")
++    ap.add_argument("--out", type=Path, required=True, help="new report path")
++    ap.add_argument("--showcase", type=Path, help="optional new showcase image path")
+     args = ap.parse_args()
+-    if not DATA.is_file():
+-        sys.exit(f"missing {DATA}")
+-    rows = json.loads(DATA.read_text())
++    if not args.data.is_file():
++        sys.exit(f"missing {args.data}")
++    if args.out.exists() or (args.showcase and args.showcase.exists()):
++        ap.error("output already exists; choose new paths")
++    if args.top < 1:
++        ap.error("--top must be positive")
++    rows = json.loads(args.data.read_text())
+     rows.sort(key=lambda r: (ORDER.get(r["level"], 999), r["level"]))
+-    ok = [r for r in rows if r.get("loaded") and r.get("best")]
+-    missing = [r["level"] for r in rows if not r.get("loaded")]
++    ok = [r for r in rows if r.get("loaded") and r.get("capture_ready") and
++          r.get("capture_valid") and r.get("best")]
++    missing = [r["level"] for r in rows if r not in ok]
+ 
+     lines = ["# Ray-traced shadows per level", "",
+-             f"Captured {len(rows)} levels · {len(ok)} with a ray-traced A/B pair.",
++             f"Attempted {len(rows)} levels · {len(ok)} with a usable entry-view A/B pair.",
++             "Active-map and image checks do not prove complete level coverage or correct shadows.",
+              "", "| Level | Title | FPS | RT delta | Changed px | Occluded | Panel |",
+              "|---|---|---|---|---|---|---|"]
+     for r in ok:
+@@ -101,17 +109,27 @@ def main() -> int:
+         title = TITLE.get(r["level"], r["level"])
+         if r["level"] in CUTSCENE:
+             title += " (cutscene)"
++        fps = r.get("fps")
++        fps = statistics.median(fps) if isinstance(fps, list) and fps else fps
++        panel_name = f"{r['level']}-ab.jpg"
++        panel_path = args.panels / panel_name
++        panel_link = (f"[panel]({quote(os.path.relpath(panel_path.resolve(), args.out.parent.resolve()), safe='/')})"
++                      if panel_path.is_file() else "unavailable")
+         lines.append(
+-            f"| `{r['level']}` | {title} | {r.get('fps') or ''} | "
++            f"| `{r['level']}` | {title} | {fps if fps is not None else ''} | "
+             f"{b['delta_mean']:.2f} | {b.get('changed_pct', 0):.1f}% | "
+             f"{b.get('occluded_pct', 0):.1f}% | "
+-            f"[panel](rt-levels/{r['level']}-ab.jpg) |")
++            f"{panel_link} |")
+     if missing:
+-        lines += ["", "No lit A/B frame captured: " +
++        lines += ["", "No validated A/B pair (including unverified legacy records): " +
+                   ", ".join(f"`{m}`" for m in missing)]
+-    MD.write_text("\n".join(lines) + "\n")
++    args.out.parent.mkdir(parents=True, exist_ok=True)
++    args.out.write_text("\n".join(lines) + "\n")
+ 
+-    picks = [r for r in ok if (PANELS / f"{r['level']}-ab.jpg").is_file()
++    if not args.showcase:
++        print(f"wrote {args.out}")
++        return 0
++    picks = [r for r in ok if (args.panels / f"{r['level']}-ab.jpg").is_file()
+              and r["best"]["delta_mean"] >= 0.5]
+     picks.sort(key=lambda r: r["best"]["delta_mean"], reverse=True)
+     picks = picks[:args.top]
+@@ -121,7 +139,7 @@ def main() -> int:
+     width = 1440
+     scaled = []
+     for r in picks:
+-        im = Image.open(PANELS / f"{r['level']}-ab.jpg").convert("RGB")
++        im = Image.open(args.panels / f"{r['level']}-ab.jpg").convert("RGB")
+         h = int(im.height * width / im.width)
+         scaled.append((r, im.resize((width, h), Image.LANCZOS)))
+     head = 30
+@@ -132,17 +150,19 @@ def main() -> int:
+     y = 0
+     for r, im in scaled:
+         b = r["best"]
++        fps = r.get("fps")
++        fps = statistics.median(fps) if isinstance(fps, list) and fps else (fps or 0)
+         lbl(draw, (8, y + 7),
+             f"{TITLE.get(r['level'], r['level'])}  ·  RT delta "
+             f"{b['delta_mean']:.2f}/255  ·  {b.get('changed_pct', 0):.1f}% pixels "
+-            f"changed  ·  {r.get('fps') or 0:.0f} fps", 16)
++            f"changed  ·  {fps:.0f} fps", 16)
+         y += head
+         sheet.paste(im, (0, y))
+         y += im.height + gap
+-    SHOWCASE.parent.mkdir(parents=True, exist_ok=True)
+-    sheet.save(SHOWCASE, quality=88)
+-    print(f"wrote {MD}")
+-    print(f"wrote {SHOWCASE} ({sheet.width}x{sheet.height})")
++    args.showcase.parent.mkdir(parents=True, exist_ok=True)
++    sheet.save(args.showcase, quality=88)
++    print(f"wrote {args.out}")
++    print(f"wrote {args.showcase} ({sheet.width}x{sheet.height})")
+     return 0
+ 
+ 
+diff --git a/tools/mac/rt_level_sweep.py b/tools/mac/rt_level_sweep.py
+index 218b562..40d5dc6 100644
+--- a/tools/mac/rt_level_sweep.py
++++ b/tools/mac/rt_level_sweep.py
+@@ -1,17 +1,15 @@
+ #!/usr/bin/env python3
+ """Capture the ray-traced shadow A/B pair on the levels the warp opened up.
+-
+ Every boot uses a throwaway `game_files` overlay and the native `--level`
+ switcher. Captures begin after the requested active-map event and settling;
+ the shared config and saves are not modified.
+-
+ The presenter dumps, for the same presented frame, the pre-scale image with
+ the RT term bypassed (`*_rt_off.bmp`) and the normal composite
+ (`*_rt_on.bmp`), plus the R8 visibility mask. This walks all of them and keeps
+ the frame with the largest ray-traced contribution.
+-
+ Usage:
+     tools/mac/rt_level_sweep.py --levels Pa2_Diner Pa3_RecArea --out /tmp/rt-run.json
++Set EFBB_RT_TRACE_DIAG=1 to capture classification masks instead of shadows.
+ """
+ import argparse
+ import hashlib
+@@ -25,7 +23,6 @@ import sys
+ import tempfile
+ import time
+ from pathlib import Path
+-
+ ROOT = Path(__file__).resolve().parents[2]
+ sys.path.insert(0, str(ROOT / "tools"))
+ sys.path.insert(0, str(ROOT / "tools/mac"))
+@@ -33,15 +30,10 @@ import capture_rt_showcase as cap  # noqa: E402
+ import warp_hotkeys as wh  # noqa: E402
+ from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+ import numpy as np  # noqa: E402
+-
+ XDF_DIR = ROOT / "game_files/Content/XDF"
+ wh.BIN = Path(os.environ.get("EFBB_BIN", ROOT / "build/EscapeFromButcherBay"))
+-
+-
+ def levels() -> list[str]:
+     return sorted(p.name[:-len("_Server.XDF")] for p in XDF_DIR.glob("*_Server.XDF"))
+-
+-
+ def env_for(root: Path, data: Path, snaps: Path, diag: bool = False) -> dict:
+     env = {k: v for k, v in os.environ.items() if not k.startswith("RECOMP_")}
+     env.update({
+@@ -58,15 +50,13 @@ def env_for(root: Path, data: Path, snaps: Path, diag: bool = False) -> dict:
+     if diag:
+         env["RECOMP_NV2A_DIAG"] = "1"
+         env["RECOMP_RT_LIGHT_DIAG"] = "1"
++    if os.environ.get("EFBB_RT_TRACE_DIAG") == "1":
++        env["RECOMP_RT_TRACE_DIAG"] = "1"
+     return env
+-
+-
+ def other_instance() -> bool:
+-    out = subprocess.run(["pgrep", "-f", "EscapeFromButcherBay"],
++    out = subprocess.run(["pgrep", "-x", wh.BIN.name],
+                          capture_output=True).stdout
+     return bool(out.strip())
+-
+-
+ def wait_idle(limit: float = 900.0) -> bool:
+     """Do not start a boot while another session has the title up."""
+     start = time.monotonic()
+@@ -75,12 +65,11 @@ def wait_idle(limit: float = 900.0) -> bool:
+             return False
+         time.sleep(5.0)
+     return True
+-
+-
+ def tail(log: Path, before: int) -> str:
+     return log.read_bytes()[before:].decode("latin-1", errors="ignore")
+-
+-
++def pad_press_consumed(log_text: str, presses: int) -> bool:
++    """Do not queue startup presses while the guest is not consuming input."""
++    return log_text.count('PAD: live "a:500"') >= presses
+ def capture(level: str, timeout: float, diag: bool = False) -> dict:
+     run = Path(tempfile.mkdtemp(prefix=f"efbb-rt-level-{level}-"))
+     snaps = run / "snaps"
+@@ -95,7 +84,7 @@ def capture(level: str, timeout: float, diag: bool = False) -> dict:
+         for block in iter(lambda: binary.read(1024 * 1024), b""):
+             digest.update(block)
+         binary_sha256 = digest.hexdigest()
+-    result = {"level": level, "run": str(run), "loaded": False, "fps": None,
++    result = {"level": level, "run": str(run), "loaded": False, "active_map_seen": False, "capture_ready": False, "fps": None,
+               "binary_sha256": binary_sha256, "note": ""}
+     t0 = time.monotonic()
+     with log.open("wb") as out:
+@@ -105,16 +94,19 @@ def capture(level: str, timeout: float, diag: bool = False) -> dict:
+         marker = re.compile(r"\[WARP\] active map -> (\S+)", re.IGNORECASE)
+         deadline = t0 + 200.0 + timeout
+         next_press = t0 + 20.0
++        presses = 0
+         while time.monotonic() < deadline:
+             window = log.read_text(errors="ignore")
+             maps = marker.findall(window)
+             if maps and maps[-1].lower() == level.lower():
+                 result["loaded"] = True
++                result["active_map_seen"] = True
+                 break
+             if proc.poll() is not None:
+                 break
+-            if time.monotonic() >= next_press:
++            if time.monotonic() >= next_press and pad_press_consumed(window, presses):
+                 cap.press(pad, "a:500")
++                presses += 1
+                 next_press = time.monotonic() + 3.5
+             time.sleep(0.4)
+         if result["loaded"]:
+@@ -123,14 +115,24 @@ def capture(level: str, timeout: float, diag: bool = False) -> dict:
+             while time.monotonic() < deadline:
+                 # Only frames logged after the warp count: the previous
+                 # level's 60 fps lines are still in the full log.
+-                vals = [float(v) for v in
+-                        re.findall(r"presented ([\d.]+) fps", tail(log, before))]
+-                if len(vals) >= 2 and vals[-1] >= 45.0 and vals[-2] >= 45.0:
++                vals = re.findall(r"presented ([\d.]+) fps, guest [\d.]+ fps, fresh ([\d.]+) fps", tail(log, before))
++                if len(vals) >= 2 and all(float(fresh) > 0 for _, fresh in vals[-2:]):
++                    result["capture_ready"] = True
+                     break
+                 if proc.poll() is not None:
+                     break
+                 time.sleep(0.5)
++            if not result["capture_ready"] or proc.poll() is not None:
++                result["loaded"] = False
++                result["capture_ready"] = False
++                result["note"] = "game exited or did not present fresh frames after active map"
++                return result
+             time.sleep(5.0)
++            if proc.poll() is not None:
++                result["loaded"] = False
++                result["capture_ready"] = False
++                result["note"] = "game exited before capture"
++                return result
+             maps = marker.findall(log.read_text(errors="ignore"))
+             if not maps or maps[-1].lower() != level.lower():
+                 result["loaded"] = False
+@@ -155,7 +157,12 @@ def capture(level: str, timeout: float, diag: bool = False) -> dict:
+             maps = marker.findall(log.read_text(errors="ignore"))
+             if not maps or maps[-1].lower() != level.lower():
+                 result["loaded"] = False
++                result["capture_ready"] = False
+                 result["note"] = "active map changed during capture"
++            elif proc.poll() is not None:
++                result["loaded"] = False
++                result["capture_ready"] = False
++                result["note"] = "game exited during capture"
+         else:
+             result["note"] = "requested active map not observed"
+     finally:
+@@ -169,12 +176,149 @@ def capture(level: str, timeout: float, diag: bool = False) -> dict:
+         shutil.copy2(log, run / "run.kept.log")
+     result["snaps"] = str(snaps)
+     return result
+-
+-
++def capture_session(todo: list[str], timeout: float, diag: bool = False,
++                    clip_seconds: float = 0.0, clip_stride: int = 6,
++                    clip_pad: str = ""):
++    """Boot once, then use named in-session warps and keep each level's frames separate."""
++    run = Path(tempfile.mkdtemp(prefix="efbb-rt-session-"))
++    snaps = run / "snaps"
++    snaps.mkdir()
++    root = wh.prepare_overlay(run, todo[0])
++    cap.clone_saves(run / "data")
++    log = run / "run.log"
++    keys = root / "hotkeys"
++    env = env_for(root, run / "data", snaps, diag)
++    env["RECOMP_HOTKEY_LIVE"] = str(keys)
++    if clip_seconds:
++        env["RECOMP_METAL_SNAP_STRIDE"] = str(clip_stride)
++    digest = hashlib.sha256(wh.BIN.read_bytes()).hexdigest()
++    marker = re.compile(r"\[WARP\] active map -> (\S+)", re.IGNORECASE)
++    with log.open("wb") as out:
++        proc = subprocess.Popen([str(wh.BIN), "--level", todo[0]], cwd=str(root),
++                                env=env, stdout=out, stderr=subprocess.STDOUT)
++    try:
++        for index, level in enumerate(todo):
++            record = {"level": level, "run": str(run), "loaded": False, "active_map_seen": False,
++                      "capture_ready": False, "fps": None,
++                      "binary_sha256": digest, "note": "", "session": True}
++            start_offset = log.stat().st_size if index else 0
++            if index:
++                cap.press(keys, "warp:" + level)
++            deadline = time.monotonic() + (200.0 + timeout if index == 0 else timeout)
++            next_press = time.monotonic() + 20.0
++            presses = 0
++            marker_end = None
++            while time.monotonic() < deadline and proc.poll() is None:
++                raw = log.read_bytes()
++                events = list(marker.finditer(raw[start_offset:].decode("latin-1")))
++                if events and events[-1].group(1).lower() == level.lower():
++                    marker_end = start_offset + events[-1].end()
++                    record["loaded"] = True
++                    record["active_map_seen"] = True
++                    break
++                if (index == 0 and time.monotonic() >= next_press and
++                        pad_press_consumed(raw.decode("latin-1"), presses)):
++                    cap.press(root / "pad", "a:500")
++                    presses += 1
++                    next_press = time.monotonic() + 3.5
++                time.sleep(0.4)
++            if marker_end is None:
++                record["note"] = "requested active-map event not observed after warp"
++                yield record
++                break
++            deadline = time.monotonic() + 35.0
++            while time.monotonic() < deadline and proc.poll() is None:
++                raw = log.read_bytes()
++                events = marker.findall(raw[marker_end:].decode("latin-1"))
++                if any(event.lower() != level.lower() for event in events):
++                    record["note"] = "active map changed during settling"
++                    break
++                fresh = re.findall(r"\[FBWIN\] presented [\d.]+ fps, guest [\d.]+ fps, fresh ([\d.]+) fps",
++                                   raw[marker_end:].decode("latin-1"))
++                if len(fresh) >= 2 and all(float(v) > 0 for v in fresh[-2:]):
++                    record["capture_ready"] = True
++                    break
++                time.sleep(0.5)
++            if not record["capture_ready"] or proc.poll() is not None:
++                record["loaded"] = False
++                record["capture_ready"] = False
++                record["note"] = record["note"] or "no fresh frames or game exited after active map"
++                yield record
++                break
++            time.sleep(5.0)
++            events = marker.findall(log.read_bytes()[marker_end:].decode("latin-1"))
++            if proc.poll() is not None or any(event.lower() != level.lower() for event in events):
++                record["loaded"] = False
++                record["capture_ready"] = False
++                record["note"] = "game exited or active map changed before capture"
++                yield record
++                break
++            existing = {p.name for p in snaps.iterdir()}
++            trigger = run / "snap.trigger"
++            for _ in range(3):
++                count = len(list(snaps.glob("*_rt_on.bmp")))
++                trigger.touch()
++                stop = time.monotonic() + 4.0
++                while time.monotonic() < stop and proc.poll() is None:
++                    if len(list(snaps.glob("*_rt_on.bmp"))) > count:
++                        break
++                    time.sleep(0.05)
++                trigger.unlink(missing_ok=True)
++                time.sleep(2.0)
++            if clip_seconds and proc.poll() is None:
++                before_clip = {p.name for p in snaps.iterdir()}
++                clip_log_offset = log.stat().st_size
++                clip_start = time.monotonic()
++                trigger.touch()
++                if clip_pad:
++                    cap.press(root / "pad", clip_pad)
++                time.sleep(clip_seconds)
++                trigger.unlink(missing_ok=True)
++                record["clip_capture_seconds"] = time.monotonic() - clip_start
++                record["clip_pad"] = clip_pad
++                time.sleep(2.0)  # allow the final in-flight file to finish
++                if clip_pad:
++                    record["clip_input_ack"] = f'PAD: live "{clip_pad}"' in tail(log, clip_log_offset)
++                record["clip_frames"] = sorted(
++                    (p.name for p in snaps.iterdir()
++                     if p.name not in before_clip and re.fullmatch(r"snap_\d+\.bmp", p.name)),
++                    key=lambda name: int(name[5:-4]))
++            raw = log.read_bytes()
++            events = marker.findall(raw[marker_end:].decode("latin-1"))
++            if proc.poll() is not None or any(event.lower() != level.lower() for event in events):
++                record["loaded"] = False
++                record["capture_ready"] = False
++                record["note"] = "game exited or active map changed during capture"
++            level_snaps = run / f"level-{index:02d}"
++            level_snaps.mkdir()
++            for path in snaps.iterdir():
++                if path.name not in existing and path.is_file():
++                    try:
++                        os.link(path, level_snaps / path.name)
++                    except OSError:
++                        shutil.copy2(path, level_snaps / path.name)
++            record["snaps"] = str(level_snaps)
++            record["fps"] = [float(v) for v in re.findall(
++                r"presented ([\d.]+) fps", raw[marker_end:].decode("latin-1"))][-6:]
++            yield record
++            if not record["capture_ready"]:
++                break
++    finally:
++        if proc.poll() is None:
++            proc.send_signal(signal.SIGTERM)
++            try:
++                proc.wait(timeout=5)
++            except subprocess.TimeoutExpired:
++                proc.kill()
++                proc.wait()
++        shutil.copy2(log, run / "run.kept.log")
+ def frame_stats(snaps: Path, min_frame: int = 0) -> list[dict]:
+     out = []
+     for off in sorted(snaps.glob("snap_*_rt_off.bmp")):
+-        idx = off.name[len("snap_"):][:3]
++        match = re.fullmatch(r"snap_(\d+)_rt_off\.bmp", off.name)
++        if not match:
++            continue
++        idx = match.group(1)
+         if int(idx) < min_frame:
+             continue
+         on = snaps / f"snap_{idx}_rt_on.bmp"
+@@ -197,12 +341,13 @@ def frame_stats(snaps: Path, min_frame: int = 0) -> list[dict]:
+                "bright_pixel_pct": float((a.max(axis=2) > 16).mean() * 100.0)}
+         mask = snaps / f"snap_{idx}_mask.pgm"
+         if mask.is_file():
+-            m = np.asarray(Image.open(mask).convert("L"))
+-            row["occluded_pct"] = float((m < 128).mean() * 100.0)
++            try:
++                m = np.asarray(Image.open(mask).convert("L"))
++                row["occluded_pct"] = float((m < 128).mean() * 100.0)
++            except OSError:
++                row["mask_error"] = "unreadable mask"
+         out.append(row)
+     return out
+-
+-
+ def panel(snaps: Path, frame: int, out: Path) -> bool:
+     try:
+         off = Image.open(snaps / f"snap_{frame:03d}_rt_off.bmp").convert("RGB")
+@@ -231,8 +376,6 @@ def panel(snaps: Path, frame: int, out: Path) -> bool:
+     out.parent.mkdir(parents=True, exist_ok=True)
+     sheet.save(out, quality=90)
+     return True
+-
+-
+ def main() -> int:
+     ap = argparse.ArgumentParser()
+     ap.add_argument("--levels", nargs="+", default=None)
+@@ -241,35 +384,68 @@ def main() -> int:
+                     help="packages to omit explicitly")
+     ap.add_argument("--timeout", type=float, default=60.0)
+     ap.add_argument("--diag", action="store_true", help="enable NV2A diagnostics")
++    ap.add_argument("--in-session", action="store_true",
++                    help="boot once and warp between levels in the same process")
++    ap.add_argument("--clip-seconds", type=float, default=0,
++                    help="also capture a short silent clip at each level (in-session only)")
++    ap.add_argument("--clip-stride", type=int, default=6,
++                    help="capture every Nth fresh frame during clips (default 6)")
++    ap.add_argument("--clip-pad", default="",
++                    help="optional pad action during each clip, e.g. lup:1200")
+     ap.add_argument("--out", type=Path, required=True,
+                     help="new results JSON; existing evidence is never overwritten")
+     args = ap.parse_args()
+-
+     todo = args.levels or (levels() if args.all else None)
+     if not todo:
+         ap.error("pass --levels or --all")
++    if args.clip_seconds < 0 or args.clip_seconds > 10 or args.clip_stride < 1:
++        ap.error("--clip-seconds must be 0..10 and --clip-stride must be positive")
++    if args.clip_seconds and not args.in_session:
++        ap.error("--clip-seconds requires --in-session")
++    if args.clip_pad and (not args.clip_seconds or not re.fullmatch(r"[a-z0-9_]+:\d+", args.clip_pad)):
++        ap.error("--clip-pad requires a clip and a pad action such as lup:1200")
++    if args.clip_pad and not 0 < int(args.clip_pad.split(":", 1)[1]) <= args.clip_seconds * 1000:
++        ap.error("--clip-pad duration must fit within the clip")
++    if args.clip_seconds and not shutil.which("ffmpeg"):
++        ap.error("ffmpeg is required for clips")
+     unknown = set(todo) - set(levels())
+     if unknown:
+         ap.error("unknown level(s): " + ", ".join(sorted(unknown)))
+     todo = [l for l in todo if l not in args.skip]
+     if args.out.exists():
+         ap.error("--out already exists; choose a new results file")
++    panel_dir = args.out.parent / args.out.stem
++    if panel_dir.exists():
++        ap.error("panel directory already exists; choose a new results file")
+     args.out.parent.mkdir(parents=True, exist_ok=True)
+     results = []
+-    for level in todo:
++    if args.in_session:
+         if not wait_idle():
+-            print(f"[rt] {level}: another instance stayed up; stopping", flush=True)
+-            break
+-        print(f"[rt] {level}", flush=True)
+-        rec = capture(level, args.timeout, args.diag)
+-        if rec.get("loaded"):
++            print("[rt] another instance stayed up; stopping", flush=True)
++            return 1
++        records = capture_session(todo, args.timeout, args.diag,
++                                  args.clip_seconds, args.clip_stride, args.clip_pad)
++    else:
++        def per_boot():
++            for level in todo:
++                if not wait_idle():
++                    print(f"[rt] {level}: another instance stayed up; stopping", flush=True)
++                    break
++                yield capture(level, args.timeout, args.diag)
++        records = per_boot()
++    for rec in records:
++        level = rec["level"]
++        if rec.get("loaded") and rec.get("capture_ready"):
+             stats = frame_stats(Path(rec["snaps"]), rec.get("warp_frame", 0))
+             rec["frames"] = stats
+             if stats:
+                 usable = [s for s in stats if s["mean_luminance"] >= 10.0 and
+                           s["bright_pixel_pct"] >= 5.0 and
+                           "occluded_pct" in s]
+-                best = max(usable or stats, key=lambda s: s["delta_mean"])
++                rec["trace_diagnostic"] = os.environ.get("EFBB_RT_TRACE_DIAG") == "1"
++                rec["capture_valid"] = bool(usable) and not rec["trace_diagnostic"]
++                best = (usable or stats)[-1] if rec["trace_diagnostic"] else max(
++                    usable or stats, key=lambda s: s["delta_mean"])
+                 rec["best"] = best
+                 if best["mean_luminance"] < 10.0 or best["bright_pixel_pct"] < 5.0:
+                     rec["note"] = "very dark frame (brightness heuristic); RT coverage unverified"
+@@ -277,6 +453,8 @@ def main() -> int:
+                     rec["note"] = "no RT mask captured; RT coverage unverified"
+                 elif best["delta_mean"] < 0.05:
+                     rec["note"] = "no measurable RT contribution in selected entry view"
++                if rec["trace_diagnostic"]:
++                    rec["note"] = "diagnostic classification mask, not a shadow comparison"
+                 panel(Path(rec["snaps"]), best["frame"],
+                       args.out.parent / args.out.stem / f"{level}-ab.jpg")
+             else:
+@@ -285,8 +463,37 @@ def main() -> int:
+         args.out.write_text(json.dumps(results, indent=2) + "\n")
+         print(f"[rt] {level}: loaded={rec['loaded']} fps={rec.get('fps')} "
+               f"best={rec.get('best', {}).get('delta_mean')}", flush=True)
+-    return 0
+-
+-
++    for rec in results:
++        frames = rec.get("clip_frames", [])
++        if args.clip_seconds and len(frames) >= 2:
++            numbers = [int(re.fullmatch(r"snap_(\d+)\.bmp", name).group(1)) for name in frames]
++            if numbers != list(range(numbers[0], numbers[0] + len(numbers))):
++                rec["clip_error"] = "missing or nonconsecutive clip frames"
++                continue
++            fps = len(frames) / rec["clip_capture_seconds"]
++            video = panel_dir / f"{rec['level']}-clip.mp4"
++            panel_dir.mkdir(parents=True, exist_ok=True)
++            encode = subprocess.run([
++                "ffmpeg", "-n", "-loglevel", "error", "-framerate", f"{fps:.4f}",
++                "-start_number", str(numbers[0]), "-i", str(Path(rec["snaps"]) / "snap_%03d.bmp"),
++                "-frames:v", str(len(frames)), "-vf", "scale=1280:-2", "-threads", "2",
++                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(video)
++            ], capture_output=True, text=True)
++            if encode.returncode:
++                rec["clip_error"] = encode.stderr[-1000:]
++            else:
++                rec["clip"] = str(video)
++                rec["clip_rate_estimate"] = fps
++                rec["clip_timing"] = "average captured rate; frame timing is approximate"
++        elif args.clip_seconds:
++            rec["clip_error"] = "fewer than two complete clip frames"
++    if results:
++        args.out.write_text(json.dumps(results, indent=2) + "\n")
++    return 0 if len(results) == len(todo) and all(
++        r.get("loaded") and r.get("capture_ready") and (r.get("capture_valid") or
++        (r.get("trace_diagnostic") and any("occluded_pct" in f for f in r.get("frames", [])))) and
++        (not args.clip_seconds or r.get("clip")) and
++        (not args.clip_pad or r.get("clip_input_ack"))
++        for r in results) else 1
+ if __name__ == "__main__":
+     sys.exit(main())
+diff --git a/tools/mac/test_level_switcher.py b/tools/mac/test_level_switcher.py
+index 9664a19..8df0fd4 100644
+--- a/tools/mac/test_level_switcher.py
++++ b/tools/mac/test_level_switcher.py
+@@ -19,7 +19,6 @@ import hashlib
+ import json
+ import os
+ import re
+-import shutil
+ import signal
+ import subprocess
+ import sys
+@@ -32,7 +31,7 @@ import capture_rt_showcase as cap  # noqa: E402
+ from PIL import Image, ImageStat  # noqa: E402
+ 
+ CONFIG = ROOT / "game_files/Config_Xbox_1.mpp"
+-XDF_RE = re.compile(r"([A-Za-z0-9_]+)_Server\.XDF")
++ACTIVE_MAP_RE = re.compile(r"\[WARP\] active map -> (\S+)", re.IGNORECASE)
+ 
+ 
+ def sha256(path: Path) -> str:
+@@ -49,11 +48,11 @@ def lit(snaps: Path, seen: set[str], timeout: float) -> bool:
+         for snap in sorted(snaps.glob("snap_*.bmp")):
+             if snap.name in seen:
+                 continue
+-            seen.add(snap.name)
+             try:
+                 _, mean, std = image_stats(snap)
+             except OSError:
+                 continue
++            seen.add(snap.name)
+             if mean > 5.0 and std > 2.0:
+                 return True
+         time.sleep(0.4)
+@@ -68,7 +67,7 @@ def image_stats(path: Path):
+ 
+ def main() -> int:
+     ap = argparse.ArgumentParser()
+-    ap.add_argument("--keep", action="store_true")
++    ap.add_argument("--keep", action="store_true", help="compatibility flag; evidence is always kept")
+     ap.add_argument("--timeout", type=float, default=45.0)
+     ap.add_argument("--rapid", action="store_true",
+                     help="mash F4 three times, then check one more warp works")
+@@ -102,7 +101,6 @@ def main() -> int:
+     seen: set[str] = set()
+     current = "Pa1_TheDream"
+     proc = None
+-    t0 = time.monotonic()
+ 
+     def note(step, ok, detail=""):
+         result["steps"].append({"step": step, "ok": bool(ok), "detail": detail})
+@@ -115,12 +113,12 @@ def main() -> int:
+         deadline = time.monotonic() + args.timeout
+         found = []
+         while time.monotonic() < deadline:
+-            for name in XDF_RE.findall(tail(log, before)):
++            for name in ACTIVE_MAP_RE.findall(tail(log, before)):
+                 if name not in found:
+                     found.append(name)
+-            candidates = [n for n in found if n != current]
++            candidates = [n for n in found if n.lower() != current.lower()]
+             if expect:
+-                if expect in found:
++                if any(name.lower() == expect.lower() for name in found):
+                     break
+             elif candidates:
+                 break
+@@ -128,11 +126,14 @@ def main() -> int:
+                 break
+             time.sleep(0.3)
+         target = expect or (candidates[0] if candidates else None)
+-        if target and (target in found):
++        if target and any(name.lower() == target.lower() for name in found):
+             current = target
+             ok = True
+             if settle:
++                seen.update(p.name for p in snaps.glob("snap_*.bmp"))
+                 ok = lit(snaps, seen, args.timeout)
++                maps = ACTIVE_MAP_RE.findall(tail(log, before))
++                ok = ok and bool(maps) and maps[-1].lower() == target.lower()
+             return ok, target, found
+         return False, None, found
+ 
+@@ -142,43 +143,53 @@ def main() -> int:
+     def press_key(key):
+         cap.press(keys, key)
+ 
++    def boot(expect):
++        deadline = time.monotonic() + 260.0
++        next_press = time.monotonic() + 20.0
++        presses = 0
++        while time.monotonic() < deadline and proc.poll() is None:
++            text = log.read_text(errors="ignore")
++            maps = ACTIVE_MAP_RE.findall(text)
++            if maps and maps[-1].lower() == expect.lower():
++                seen.update(p.name for p in snaps.glob("snap_*.bmp"))
++                ok = lit(snaps, seen, args.timeout)
++                maps = ACTIVE_MAP_RE.findall(log.read_text(errors="ignore"))
++                return ok and bool(maps) and maps[-1].lower() == expect.lower()
++            if time.monotonic() >= next_press and text.count('PAD: live "a:500"') >= presses:
++                press_pad("a:500")
++                presses += 1
++                next_press = time.monotonic() + 3.5
++            time.sleep(0.5)
++        return False
++
+     try:
+-        argv = [str(cap.BIN)]
++        argv = [str(Path(os.environ.get("EFBB_BIN", ROOT / "build/EscapeFromButcherBay")))]
+         if args.start_level:
+             argv += ["--level", args.start_level]
+         with log.open("wb") as out:
+             proc = subprocess.Popen(argv, cwd=str(ROOT), env=env,
+                                     stdout=out, stderr=subprocess.STDOUT)
+         if args.start_level:
+-            marker = re.escape(args.start_level) + r"_Server\.XDF"
+-            deadline = time.monotonic() + 90.0
+-            while time.monotonic() < deadline:
+-                if re.search(marker, log.read_text(errors="ignore"), re.I):
+-                    break
+-                if proc.poll() is not None:
+-                    break
+-                time.sleep(0.5)
+-            ok = lit(snaps, seen, 20.0)
++            ok = boot(args.start_level)
+             note("start-level", ok, args.start_level)
+-            return 0 if ok else 1
++            return 0 if all(s["ok"] for s in result["steps"]) and sha256(CONFIG) == before_sha else 1
+         if args.rapid:
+-            if not cap.drive_to_courtyard(log, proc, pad, t0):
++            if not boot("Pa1_TheDream"):
+                 note("boot", False, "did not reach Pa1_TheDream")
+                 return 2
+-            for _ in range(3):
+-                press_key("f4")
+-                time.sleep(0.25)
+-            ok, target, _ = warp(lambda: None)
++            def rapid_keys():
++                for _ in range(3):
++                    press_key("f4")
++                    time.sleep(0.25)
++            ok, target, _ = warp(rapid_keys)
+             note("rapid F4 x3", ok, target or "")
+             ok, target, _ = warp(lambda: press_key("f4"))
+             note("F4 after rapid", ok, target or "")
+-            return 0 if ok else 1
+-        if not cap.drive_to_courtyard(log, proc, pad, t0):
++            return 0 if all(s["ok"] for s in result["steps"]) and sha256(CONFIG) == before_sha else 1
++        if not boot("Pa1_TheDream"):
+             note("boot", False, "did not reach Pa1_TheDream")
+             return 2
+         note("boot", True, "Pa1_TheDream")
+-        lit(snaps, seen, 10.0)
+-
+         ok, target, _ = warp(lambda: press_key("f4"))
+         note("F4 next", ok, target or "")
+         ok, target, _ = warp(lambda: press_key("f4"))
+@@ -216,12 +227,9 @@ def main() -> int:
+         result["fps_log"] = [float(v) for v in
+                              re.findall(r"presented ([\d.]+) fps",
+                                         log.read_text(errors="ignore"))][-8:]
+-    (run / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+-    print(json.dumps(result, indent=2))
+-    if args.keep:
++        (run / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+         print(f"kept {run}")
+-    else:
+-        shutil.rmtree(run, ignore_errors=True)
++    print(json.dumps(result, indent=2))
+     ok = result["config_unchanged"] and all(s["ok"] for s in result["steps"])
+     return 0 if ok else 1
+ 

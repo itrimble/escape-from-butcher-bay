@@ -1,0 +1,24 @@
+{
+  "frames": [
+    {
+      "frame": "snap_000_mask.pgm",
+      "changed_gt_1_pct": 0.0,
+      "max_abs": 0
+    },
+    {
+      "frame": "snap_001_mask.pgm",
+      "changed_gt_1_pct": 0.0,
+      "max_abs": 0
+    },
+    {
+      "frame": "snap_002_mask.pgm",
+      "changed_gt_1_pct": 0.0,
+      "max_abs": 0
+    },
+    {
+      "frame": "snap_003_mask.pgm",
+      "changed_gt_1_pct": 0.0,
+      "max_abs": 0
+    }
+  ]
+}

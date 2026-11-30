@@ -1,0 +1,95 @@
+{
+  "level": "Pa3_CorpOffice",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-5wb74psh",
+  "loaded": true,
+  "active_map_seen": true,
+  "capture_ready": true,
+  "fps": [
+    57.88,
+    60.0,
+    55.0,
+    60.0,
+    58.0,
+    59.94
+  ],
+  "binary_sha256": "bdb92310a0d7b1b4f11de94edcad4ab17ecf241eb768ad2aceaff7827b5c8f25",
+  "note": "",
+  "session": true,
+  "settle_seconds": 10,
+  "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-5wb74psh/level-02",
+  "frames": [
+    {
+      "frame": 10,
+      "delta_mean": 2.7784335613250732,
+      "delta_max": 45.0,
+      "changed_pct": 7.060860339506172,
+      "mean_luminance": 53.42974090576172,
+      "bright_pixel_pct": 96.12770061728395,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 30970,
+        "223": 487430
+      },
+      "camera_depth_match_pct": 94.0258487654321,
+      "geometry_depth_transitions": {
+        "128->223": 5185
+      }
+    },
+    {
+      "frame": 11,
+      "delta_mean": 2.7763798236846924,
+      "delta_max": 45.0,
+      "changed_pct": 6.8854648919753085,
+      "mean_luminance": 53.35469055175781,
+      "bright_pixel_pct": 96.11704282407408,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 30986,
+        "223": 487414
+      },
+      "camera_depth_match_pct": 94.02276234567901,
+      "geometry_depth_transitions": {
+        "128->223": 5184
+      }
+    },
+    {
+      "frame": 12,
+      "delta_mean": 2.7801711559295654,
+      "delta_max": 44.0,
+      "changed_pct": 6.946903935185185,
+      "mean_luminance": 53.39139938354492,
+      "bright_pixel_pct": 96.11467978395062,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 30994,
+        "223": 487406
+      },
+      "camera_depth_match_pct": 94.02121913580247,
+      "geometry_depth_transitions": {
+        "128->223": 5184
+      }
+    },
+    {
+      "frame": 13,
+      "delta_mean": 2.7696852684020996,
+      "delta_max": 45.0,
+      "changed_pct": 6.77854938271605,
+      "mean_luminance": 53.23286056518555,
+      "bright_pixel_pct": 96.10445601851852,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 30868,
+        "223": 487532
+      },
+      "camera_depth_match_pct": 94.04552469135803,
+      "geometry_depth_transitions": {
+        "128->223": 5185
+      }
+    }
+  ],
+  "trace_mode": 5
+}

@@ -1,0 +1,45 @@
+{
+  "binary_sha256": "a0a073c1a2f22cace2eba452c4fccc437fb11dc41ebb11638acdbed9b6aaac0d",
+  "configuration": "small meshes and preserved depth diagnostics; default 32 BLAS builds/frame; no snapshots",
+  "records": [
+    {
+      "level": "Pa2_Courtyard",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "unexpected_map": null,
+      "limit_samples": [
+        [
+          66,
+          0,
+          0
+        ],
+        [
+          66,
+          0,
+          0
+        ],
+        [
+          66,
+          0,
+          0
+        ]
+      ],
+      "limit_delta": [
+        0,
+        0,
+        0
+      ],
+      "fresh_samples": [
+        59.94,
+        60.0,
+        59.94,
+        59.94,
+        60.0
+      ],
+      "running_at_end": true
+    }
+  ],
+  "process_exit_code": -15,
+  "elapsed_seconds": 59.73,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-async-cache-normal-smoke-courtyard-20261129.log"
+}

@@ -1,0 +1,36 @@
+{
+  "level": "Pa3_CorpOffice",
+  "binary_sha256": "21cc24c09717867ec8a5ff81fc1f5e5583d5e541994f756dee84aa2751d56d3a",
+  "active_map_seen": true,
+  "input_ack": true,
+  "direct_s16_records": [],
+  "fresh_samples": [
+    "59.00",
+    "59.88",
+    "59.88",
+    "60.00",
+    "58.00"
+  ],
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 51.61,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-preserved-depth-guard-capture-corp-20261128.log",
+  "snaps": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/raw-frames/efbb-preserved-depth-guard-capture-corp-20261128",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 4.919651031494141,
+      "delta_max": 49.0,
+      "changed_pct": 36.672212577160494,
+      "mean_luminance": 31.8987979888916,
+      "bright_pixel_pct": 81.17631172839506,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 514251,
+        "223": 4149
+      },
+      "camera_depth_match_pct": 0.8003472222222222
+    }
+  ]
+}

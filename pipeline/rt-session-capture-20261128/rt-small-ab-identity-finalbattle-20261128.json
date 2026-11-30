@@ -1,0 +1,61 @@
+{
+  "level": "Pa3_FinalBattle",
+  "binary_sha256": "861dd9531884d873e72f6e31677e07e7d62a79d248cab7c4397a97e74bc0522e",
+  "active_map_seen": true,
+  "input_ack": true,
+  "direct_s16_records": [],
+  "fresh_samples": [
+    "59.94",
+    "59.94",
+    "59.94",
+    "59.88",
+    "59.88"
+  ],
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 52.67,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-small-ab-identity-finalbattle-20261128.log",
+  "snaps": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/raw-frames/efbb-small-ab-identity-finalbattle-20261128",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 3.3148388862609863,
+      "delta_max": 61.0,
+      "changed_pct": 22.286168981481485,
+      "mean_luminance": 21.47726821899414,
+      "bright_pixel_pct": 54.42418981481482,
+      "mask_valid": true,
+      "mask_kind": "camera_shadow_identity",
+      "classification_counts": {
+        "0": 1434,
+        "32": 398,
+        "96": 498112,
+        "192": 18456
+      },
+      "same_triangle_count": 0,
+      "geometry_identity_transitions": {
+        "32->0": 1232,
+        "32->96": 457136,
+        "32->192": 157,
+        "96->192": 18299
+      }
+    }
+  ],
+  "capture_complete": true,
+  "diagnostics": {
+    "RECOMP_RT_DIAG_PRESERVE_DEPTH": "1",
+    "RECOMP_RT_DIAG_SMALL_MESHES": "1",
+    "RECOMP_RT_DIAG_SMALL_AB": "1",
+    "RECOMP_RT_DIAG_GEOMETRY_AB": "1",
+    "RECOMP_RT_DIAG_RIGID_S16": "1",
+    "RECOMP_RT_DIAG_BUILD_BUDGET": "64",
+    "RECOMP_RT_TRACE_DIAG": "8"
+  },
+  "reference_counts": {
+    "0": 202,
+    "32": 458923,
+    "96": 59275
+  },
+  "note": "Same-frame camera-vs-shadow hit identity for normal-eligible rays; camera geometry must be within max(5 units, 5%) of reconstructed depth. 18456 hits had different instance IDs; 18299 changed from reference shadow miss. Zero same-instance or same-triangle hits in this frame. Different instances can still represent duplicated geometry; this is not proof of correct shadowing. BMPs verified; not a performance benchmark.",
+  "captured_at_local": "2026-11-29T00:02:55-06:00"
+}

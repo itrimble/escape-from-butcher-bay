@@ -1,0 +1,117 @@
+{
+  "binary_sha256": "936bfe848bbdd252a7f9d56b3afec928c46d5a39eecccf75db71260406239901",
+  "configuration": "small meshes and preserved depth diagnostics; default 32 BLAS builds/frame; no snapshots",
+  "records": [
+    {
+      "level": "Pa2_Diner",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "unexpected_map": null,
+      "limit_samples": [
+        [
+          130,
+          0,
+          0
+        ],
+        [
+          130,
+          0,
+          0
+        ],
+        [
+          130,
+          0,
+          0
+        ]
+      ],
+      "limit_delta": [
+        0,
+        0,
+        0
+      ],
+      "fresh_samples": [
+        60.0,
+        59.88,
+        59.94,
+        60.0,
+        59.94
+      ],
+      "running_at_end": true
+    },
+    {
+      "level": "Pa2_Courtyard",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "unexpected_map": null,
+      "limit_samples": [
+        [
+          214,
+          0,
+          0
+        ],
+        [
+          214,
+          0,
+          0
+        ],
+        [
+          214,
+          0,
+          0
+        ]
+      ],
+      "limit_delta": [
+        0,
+        0,
+        0
+      ],
+      "fresh_samples": [
+        59.0,
+        60.0,
+        58.88,
+        59.94,
+        59.94
+      ],
+      "running_at_end": true
+    },
+    {
+      "level": "Pa3_FinalBattle",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "unexpected_map": null,
+      "limit_samples": [
+        [
+          302,
+          0,
+          0
+        ],
+        [
+          302,
+          0,
+          0
+        ],
+        [
+          302,
+          0,
+          0
+        ]
+      ],
+      "limit_delta": [
+        0,
+        0,
+        0
+      ],
+      "fresh_samples": [
+        60.0,
+        60.0,
+        59.94,
+        60.0,
+        60.0
+      ],
+      "running_at_end": true
+    }
+  ],
+  "process_exit_code": -15,
+  "elapsed_seconds": 98.25,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-small-mesh-limit-sweep-retry-20261128.log"
+}

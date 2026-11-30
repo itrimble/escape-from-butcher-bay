@@ -49,7 +49,7 @@ export const defaultPost: PostProps = {
     },
     {
       src: "assets/cryo.jpg",
-      caption: "No restart, no config edit",
+      caption: "Selecting a level from the menu",
       seconds: 4,
     },
     {
@@ -58,7 +58,7 @@ export const defaultPost: PostProps = {
       seconds: 5,
     },
   ],
-  endTitle: "60 fps · Metal · 4K",
+  endTitle: "Native Metal · 4K output",
   endSub: "github.com/itrimble/escape-from-butcher-bay",
   accent: "#7fd4ff",
 };

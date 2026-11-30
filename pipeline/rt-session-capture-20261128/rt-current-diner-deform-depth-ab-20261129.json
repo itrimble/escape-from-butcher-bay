@@ -1,0 +1,26 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "d4f1cacb16d72a0e839b7c082e720aa78ffb3fb8c17a6bde1ab2fd233153cd03",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-deform-depth-q_60hrs3",
+  "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-deform-depth-q_60hrs3/snaps",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-deform-depth-q_60hrs3/run.log",
+  "diagnostics": {
+    "RECOMP_RT_DIAG_DEFORM_VSH": "1",
+    "RECOMP_RT_DIAG_GEOMETRY_AB": "1",
+    "RECOMP_RT_TRACE_DIAG": "5"
+  },
+  "target_package_opened": true,
+  "movement_ack": true,
+  "fresh_after_move": true,
+  "capture_file_observed": true,
+  "reason": "captured",
+  "files": [
+    "snap_000.bmp",
+    "snap_000_mask.pgm",
+    "snap_000_rt_off.bmp",
+    "snap_000_rt_on.bmp",
+    "snap_000_static_mask.pgm"
+  ],
+  "elapsed_seconds": 74.2,
+  "warnings": "Diagnostic 5 is approximate depth agreement, not proof of geometry or shadow correctness. Map completion, exact viewpoint, performance unverified."
+}

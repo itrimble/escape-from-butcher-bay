@@ -1,0 +1,51 @@
+{
+  "level": "Pa3_FinalBattle",
+  "binary_sha256": "ccd3603f9c2c876a4219086d47975880152aa5a8bbe39f3d1588c0462ec7056c",
+  "active_map_seen": true,
+  "input_ack": true,
+  "direct_s16_records": [],
+  "fresh_samples": [
+    "60.00",
+    "59.94",
+    "60.00",
+    "60.00",
+    "59.94"
+  ],
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 51.17,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-small-ab-normal-finalbattle-back-20261128.log",
+  "snaps": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/raw-frames/efbb-small-ab-normal-finalbattle-back-20261128",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 0.00023919752857182175,
+      "delta_max": 3.0,
+      "changed_pct": 0.0,
+      "mean_luminance": 20.484025955200195,
+      "bright_pixel_pct": 57.57937885802469,
+      "mask_valid": true,
+      "occluded_pct": 0.18287037037037038,
+      "geometry_changed_pct": 0.6950231481481481,
+      "geometry_darker_pct": 0.6950231481481481,
+      "geometry_lighter_pct": 0.0
+    }
+  ],
+  "capture_complete": true,
+  "input_action": "ldown:3000",
+  "diagnostics": {
+    "RECOMP_RT_DIAG_PRESERVE_DEPTH": "1",
+    "RECOMP_RT_DIAG_SMALL_MESHES": "1",
+    "RECOMP_RT_DIAG_SMALL_AB": "1",
+    "RECOMP_RT_DIAG_GEOMETRY_AB": "1",
+    "RECOMP_RT_DIAG_RIGID_S16": "1",
+    "RECOMP_RT_DIAG_BUILD_BUDGET": "64",
+    "RECOMP_RT_TRACE_DIAG": "0"
+  },
+  "geometry_mask_difference": {
+    "darker_pixels": 3603,
+    "lighter_pixels": 0
+  },
+  "note": "Same-frame normal visibility masks with and without small geometry; backed away from wall. Correctness not visually established; not a performance benchmark. BMPs verified.",
+  "captured_at_local": "2026-11-28T23:54:24-06:00"
+}

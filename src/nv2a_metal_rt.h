@@ -15,6 +15,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+typedef struct {
+    uint64_t frame;
+    uint64_t build_drops, staging_drops, instance_drops, deform_build_drops;
+    uint32_t instances, pending_builds, deform_pending_builds, alpha_tagged_instances, alpha_snapshots, alpha_trace;
+    uint32_t alpha_overflow;
+} Nv2aRtFrameStats;
+
 #ifdef __OBJC__
 #import <Metal/Metal.h>
 
@@ -24,8 +31,8 @@ int nv2a_metal_rt_init(id<MTLDevice> device);
 
 /* Record an opaque depth-writing 3D draw's geometry & view transform for the
  * current frame's TLAS. Safe to call on every opaque VSH draw; filters out 2D/UI
- * and non-perspective passes automatically. */
-void nv2a_metal_rt_record_draw(id<MTLBuffer> vbo_buf,
+ * and non-perspective passes automatically. Returns 1 only for a recorded draw. */
+int nv2a_metal_rt_record_draw(id<MTLBuffer> vbo_buf,
                                size_t pos_off,
                                uint32_t stride,
                                uint32_t vertex_count,
@@ -36,6 +43,41 @@ void nv2a_metal_rt_record_draw(id<MTLBuffer> vbo_buf,
                                const float *vsh_constants,
                                uint32_t guest_w,
                                uint32_t guest_h);
+
+/* Like record_draw, but positions are already in camera view space. The
+ * constants still identify the camera; the TLAS instance uses identity. */
+int nv2a_metal_rt_record_view_draw(id<MTLBuffer> vbo_buf, size_t pos_off,
+                                  uint32_t stride, uint32_t vertex_count,
+                                  id<MTLBuffer> ibo_buf, size_t ibo_off,
+                                  uint32_t tri_count, uint32_t phys_addr,
+                                  const float *vsh_constants,
+                                  uint32_t guest_w, uint32_t guest_h);
+
+/* Diagnostic packed rigid geometry uses the ordinary object-to-view
+ * transform, with its own ray mask for same-frame reference comparisons. */
+int nv2a_metal_rt_record_packed_draw(id<MTLBuffer> vbo_buf, size_t pos_off,
+                                    uint32_t stride, uint32_t vertex_count,
+                                    id<MTLBuffer> ibo_buf, size_t ibo_off,
+                                    uint32_t tri_count, uint32_t phys_addr,
+                                    const float *vsh_constants,
+                                    uint32_t guest_w, uint32_t guest_h);
+
+/* Mode-5 diagnostic: tag an alpha-tested draw with its own ray mask. This
+ * does not implement texture-aware alpha testing for ray intersections. */
+int nv2a_metal_rt_alpha_diag_enabled(void);
+/* Experimental: snapshot varying/index data and retain the sampled resources
+ * for the most recently recorded alpha instance. No ray shader consumes it yet. */
+int nv2a_metal_rt_attach_alpha_material(const void *varyings, uint32_t vertex_count,
+                                       id<MTLBuffer> indices, size_t index_offset,
+                                       uint32_t triangle_count, id<MTLTexture> texture,
+                                       id<MTLSamplerState> sampler, uint32_t alpha_ref);
+int nv2a_metal_rt_record_alpha_draw(id<MTLBuffer> vbo_buf, size_t pos_off,
+                                   uint32_t stride, uint32_t vertex_count,
+                                   id<MTLBuffer> ibo_buf, size_t ibo_off,
+                                   uint32_t tri_count, uint32_t phys_addr,
+                                   const float *vsh_constants,
+                                   uint32_t guest_w, uint32_t guest_h,
+                                   int positions_in_view);
 
 /* Record an active Starbreeze 3D dynamic point/spot light from a per-light
  * lighting or shadow-volume Kelvin VSH pass (`light_const_reg` holds object-
@@ -56,6 +98,13 @@ id<MTLTexture> nv2a_metal_rt_encode_shadows(id<MTLCommandBuffer> cmd,
                                             id<MTLTexture> resolved_depth,
                                             uint32_t host_w,
                                             uint32_t host_h);
+
+/* Diagnostic baseline-only shadow mask for the most recently encoded frame;
+ * nil unless RECOMP_RT_DIAG_GEOMETRY_AB is enabled and encoding succeeded. */
+id<MTLTexture> nv2a_metal_rt_reference_mask(void);
+
+/* Snapshot of the last successfully encoded frame, read on its producer thread. */
+void nv2a_metal_rt_get_frame_stats(Nv2aRtFrameStats *out);
 
 /* Discard recorded draws for the current frame without encoding RT work. */
 void nv2a_metal_rt_reset_frame(void);

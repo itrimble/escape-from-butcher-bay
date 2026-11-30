@@ -1,0 +1,19 @@
+{
+  "capture_manifest": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-current-diner-small-comparison-20261129.json",
+  "binary_sha256": "d4f1cacb16d72a0e839b7c082e720aa78ffb3fb8c17a6bde1ab2fd233153cd03",
+  "level": "Pa2_Diner",
+  "same_frame_on_off": true,
+  "reference_old_rt_off": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-4jlbw_fg/level-00/snap_000_rt_off.bmp",
+  "viewpoint_review": "Same room and similar camera framing; NPC pose differs and Zuni name overlay present in both. Not pixel-identical and not clean publication evidence.",
+  "mask_pixels_lt_250_native": 21061,
+  "native_mask_pixels": 518400,
+  "interpolated_mask_lt_250_pixels": 91410,
+  "masked_model_within_2_per_channel": 91287,
+  "masked_model_within_2_pct": 99.8654,
+  "masked_dark_luma_lt_8_pixels": 54136,
+  "masked_dark_delta_gt_2": 0,
+  "masked_observed_delta_gt_2": 10577,
+  "whole_image_delta_gt_2": 10577,
+  "method": "Compare 1920x1080 prescale RGB off/on, bilinear 960x540 mask, 0.38 strength, Rec.709 luma, smoothstep(0.03,0.14); predictions use quantized saved values. Mask threshold 250/255.",
+  "limitations": "One current-frame diagnostic with small meshes enabled; UI/name overlay and animated NPC. Open/fresh markers are not proof of complete map initialization. Model approximate due to quantization, HDR, UI exclusions, and interpolation. Does not verify true shadow correctness or performance."
+}

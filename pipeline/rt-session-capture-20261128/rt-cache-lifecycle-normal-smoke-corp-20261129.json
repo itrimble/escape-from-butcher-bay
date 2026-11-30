@@ -1,0 +1,45 @@
+{
+  "binary_sha256": "c5f29f84c5613f4a65ff18c35bdc38018d729a56d4219663e256b738d72db71a",
+  "configuration": "small meshes and preserved depth diagnostics; default 32 BLAS builds/frame; no snapshots",
+  "records": [
+    {
+      "level": "Pa3_CorpOffice",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "unexpected_map": null,
+      "limit_samples": [
+        [
+          177,
+          0,
+          0
+        ],
+        [
+          177,
+          0,
+          0
+        ],
+        [
+          177,
+          0,
+          0
+        ]
+      ],
+      "limit_delta": [
+        0,
+        0,
+        0
+      ],
+      "fresh_samples": [
+        60.0,
+        59.94,
+        60.0,
+        59.94,
+        59.88
+      ],
+      "running_at_end": true
+    }
+  ],
+  "process_exit_code": -15,
+  "elapsed_seconds": 60.79,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-cache-lifecycle-normal-smoke-corp-20261129.log"
+}

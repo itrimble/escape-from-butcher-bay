@@ -1,0 +1,21 @@
+{
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-alpha-shadow-ab-5afx52yh",
+  "frames": [
+    {
+      "frame": 0,
+      "mask_frame": 730,
+      "reference_mask_frame": 730,
+      "published_seq": 841,
+      "published_rt_frame": 730,
+      "alpha_tagged_instances": 2,
+      "alpha_snapshots": 2,
+      "alpha_trace_active": true,
+      "mask_matches_published_rt_frame": true,
+      "transitions": {
+        "223->191": 56
+      },
+      "non_stamp_pixels": 518392
+    }
+  ],
+  "limitations": "RT-on BMP truncated; mask-only analysis, no valid color pair; zero-mip unfiltered diagnostic rays, source depth and image identity not established"
+}

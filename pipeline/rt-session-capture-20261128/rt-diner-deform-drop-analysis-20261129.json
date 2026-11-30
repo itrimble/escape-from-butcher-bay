@@ -1,0 +1,93 @@
+{
+  "capture": {
+    "level": "Pa2_Diner",
+    "binary_sha256": "fdb50d61aec0e81f2ba933f3321db4ce9ccef5303190a94a8661678e9dd2698c",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-deform-drop-uhlvpzgq",
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-deform-drop-uhlvpzgq/snaps",
+    "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-deform-drop-uhlvpzgq/run.log",
+    "diagnostics": {
+      "RECOMP_RT_DIAG_DEFORM_VSH": "1",
+      "RECOMP_RT_DIAG_GEOMETRY_AB": "1",
+      "RECOMP_RT_TRACE_DIAG": "5",
+      "RECOMP_RT_FRAME_DIAG": "1"
+    },
+    "target_package_opened": true,
+    "movement_ack": true,
+    "fresh_after_move": true,
+    "capture_interval_completed": true,
+    "reason": "capture interval completed",
+    "files": [
+      "snap_000.bmp",
+      "snap_000_mask.pgm",
+      "snap_000_rt_off.bmp",
+      "snap_000_rt_on.bmp",
+      "snap_000_static_mask.pgm",
+      "snap_001.bmp",
+      "snap_001_mask.pgm",
+      "snap_001_rt_off.bmp",
+      "snap_001_rt_on.bmp",
+      "snap_001_static_mask.pgm",
+      "snap_002.bmp",
+      "snap_002_mask.pgm",
+      "snap_002_rt_off.bmp",
+      "snap_002_rt_on.bmp",
+      "snap_002_static_mask.pgm"
+    ],
+    "elapsed_seconds": 81.8,
+    "warnings": "Published sequence joins are subject to texture reuse and scheduling; diagnostic depth match is approximate, other draw rejection causes not covered; no continuous motion, visual shadow or performance claim."
+  },
+  "snapshots": [
+    {
+      "snapshot": 0,
+      "frame_stats": {
+        "seq": 961,
+        "frame": 849,
+        "instances": 56,
+        "builds": 32,
+        "drops_build": 6,
+        "drops_staging": 0,
+        "drops_instances": 0,
+        "drops_deform": 4
+      },
+      "mask_value_counts": {
+        "128": 11839,
+        "223": 506561
+      }
+    },
+    {
+      "snapshot": 1,
+      "frame_stats": {
+        "seq": 1203,
+        "frame": 1091,
+        "instances": 56,
+        "builds": 32,
+        "drops_build": 8,
+        "drops_staging": 0,
+        "drops_instances": 0,
+        "drops_deform": 6
+      },
+      "mask_value_counts": {
+        "128": 1652,
+        "223": 516748
+      }
+    },
+    {
+      "snapshot": 2,
+      "frame_stats": {
+        "seq": 1449,
+        "frame": 1335,
+        "instances": 56,
+        "builds": 32,
+        "drops_build": 8,
+        "drops_staging": 0,
+        "drops_instances": 0,
+        "drops_deform": 6
+      },
+      "mask_value_counts": {
+        "128": 1599,
+        "223": 516801
+      }
+    }
+  ],
+  "limitations": "Sequence association is subject to producer-consumer texture reuse. Mask depth comparisons are approximate; rejected geometry identity and visual shadow correctness remain unverified."
+}

@@ -1,0 +1,56 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "babdce4d4cae0bf1dfbfd53ec575c7686ba6ed5eb318ccdf73b7eb51af0dd168",
+  "active_map_seen": true,
+  "input_ack": true,
+  "capture_ready": true,
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-light-fix-smoke-ts3waxqy",
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-rigid-s16-depth-ab-20261128.log",
+  "trace_mode": 5,
+  "note": "Baseline mask excludes packed experimental geometry; deformed path disabled.",
+  "running_at_end": true,
+  "snaps_archive": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/raw-frames/efbb-rigid-s16-depth-ab-20261128",
+  "process_exit_code": -15,
+  "elapsed_seconds": 70.4,
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 1.4711518287658691,
+      "delta_max": 33.0,
+      "changed_pct": 0.5058834876543209,
+      "mean_luminance": 34.90931701660156,
+      "bright_pixel_pct": 80.39091435185185,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 48008,
+        "191": 977,
+        "223": 469415
+      },
+      "camera_depth_match_pct": 90.55073302469135,
+      "geometry_depth_transitions": {
+        "128->223": 59
+      }
+    },
+    {
+      "frame": 1,
+      "delta_mean": 1.4682831764221191,
+      "delta_max": 33.0,
+      "changed_pct": 0.4739101080246913,
+      "mean_luminance": 34.909366607666016,
+      "bright_pixel_pct": 80.37239583333333,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 47883,
+        "191": 970,
+        "223": 469547
+      },
+      "camera_depth_match_pct": 90.57619598765432,
+      "geometry_depth_transitions": {
+        "128->223": 59
+      }
+    }
+  ],
+  "program_recorded": true
+}

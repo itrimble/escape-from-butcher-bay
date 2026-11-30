@@ -1,0 +1,42 @@
+{
+  "run": "/Volumes/2TB External/MBP-offload/efbb-alpha-provenance-6o8bukkh",
+  "binary_sha256": "3bd77484c416cf71721fe89856a30b3b5c61856040b06e00695ff655155aa575",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 0.03758423402905464,
+      "delta_max": 29.0,
+      "changed_pct": 0.15268132716049382,
+      "mean_luminance": 34.77939224243164,
+      "bright_pixel_pct": 80.2085262345679,
+      "alpha_reference_color_delta_mean": 1.687885742285289e-05,
+      "alpha_reference_color_delta_max": 2.0,
+      "alpha_reference_color_changed_pct": 0.00024112654320987653,
+      "mask_valid": true,
+      "mask_frame": 742,
+      "mask_frame_scope": "mask and color-ring producer match; scene and source-depth association unverified",
+      "occluded_pct": 3.634894057007053,
+      "reference_mask_frame": 742,
+      "geometry_changed_pct": 0.02816401487677279,
+      "geometry_darker_pct": 0.0,
+      "geometry_lighter_pct": 0.02816401487677279,
+      "published_seq": 841,
+      "published_rt_frame": 742,
+      "depth_provenance": {
+        "source": "current",
+        "writes_since_reset": 82,
+        "latest_depth_match": true,
+        "latest_color_target_match": false
+      },
+      "alpha_tagged_instances": 2,
+      "alpha_snapshots": 2,
+      "alpha_trace_active": true,
+      "color_frame": 742,
+      "color_marker_matches_published_frame": true,
+      "mask_matches_published_rt_frame": true
+    }
+  ],
+  "reference": "same scene color and geometry, forced opaque filtered RT mask",
+  "primary": "experimental filtered RT mask using level-zero alpha for supported materials",
+  "limitations": "color marker and depth provenance are consistency checks, not proof of scene/depth correctness, load completion, temporal behavior, LOD, or performance"
+}

@@ -1,0 +1,45 @@
+{
+  "binary_sha256": "1bac27722f8a2485b019693030e19c92d4de79b721b2469591ac83a768b8a442",
+  "configuration": "small meshes and preserved depth diagnostics; default 32 BLAS builds/frame; no snapshots",
+  "records": [
+    {
+      "level": "Pa3_FinalBattle",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "unexpected_map": null,
+      "limit_samples": [
+        [
+          100,
+          0,
+          0
+        ],
+        [
+          100,
+          0,
+          0
+        ],
+        [
+          100,
+          0,
+          0
+        ]
+      ],
+      "limit_delta": [
+        0,
+        0,
+        0
+      ],
+      "fresh_samples": [
+        60.0,
+        60.0,
+        59.94,
+        60.0,
+        59.94
+      ],
+      "running_at_end": true
+    }
+  ],
+  "process_exit_code": -15,
+  "elapsed_seconds": 59.68,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-encoder-failure-normal-smoke-final-20261129.log"
+}

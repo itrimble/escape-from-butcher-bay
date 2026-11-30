@@ -14,7 +14,7 @@
  *  - Programmable Vertex Pulling (PVP) on 3-slot MTLBuffer rings with 2-way
  *    VBO slice deduplication; coalesced MTLRenderCommandEncoders; asynchronous
  *    MTLVisibilityResultModeCounting occlusion queries.
- *  - Zero-readback GPU-to-GPU present ring publishing directly into
+ *  - Zero-readback GPU-to-GPU present snapshots publishing directly into
  *    CAMetalLayer + MTLFXSpatialScaler (4K) + CAS via metal_present.mm, with
  *    exact guest-resolution downsample readback for headless/dump runs. */
 
@@ -41,6 +41,12 @@ extern "C" {
 #include "../d3d/d3d8_swizzle.h"
 }
 #include "nv2a_vsh_light.h"
+#include "nv2a_rt_vsh_geometry.h"
+#include "nv2a_metal_seed.h"
+#include "nv2a_metal_depth_copy.h"
+#include "nv2a_metal_frame_marker.h"
+#include "nv2a_metal_present_copy.h"
+#include "nv2a_rt_depth_provenance.h"
 #include "metal_present.h"
 #include "nv2a_glyphs.h"
 
@@ -218,7 +224,6 @@ enum {
     SAMPLER_CACHE_SLOTS = 128,
     VIS_SLOTS = 4096,
     VIS_REPORT_RING = 256,
-    PRESENT_RING_SLOTS = 3,
     SNAP_RING_SLOTS = 4,
 };
 
@@ -257,6 +262,12 @@ struct DepthTarget {
     int            has_valid, has_dirty;
     uint64_t       last_used;
     int            in_use;
+    uint64_t       diag_draw_seq, diag_clear_seq;
+    double         diag_clear_depth;
+    int            diag_clear_full;
+    ColorTarget   *diag_draw_target;
+    uint32_t       diag_draw_count, diag_draw_flags, diag_draw_func;
+    NvRect         diag_draw_rect;
 };
 
 struct TextureEntry {
@@ -284,6 +295,7 @@ struct VshShaderEntry {
     uint64_t       hash;
     uint16_t       input_mask;
     int            light_const_reg;
+    int            rt_relative_constants;
     id<MTLFunction> fn;
     uint64_t       last_used;
 };
@@ -451,6 +463,194 @@ static uint64_t s_target_clock = 0;
 static uint64_t s_depth_clock = 0;
 static ColorTarget *s_last_scene_target = NULL;
 static DepthTarget *s_last_scene_depth = NULL;
+static Nv2aRtDepthSelection s_last_scene_depth_selection;
+static uint64_t s_rt_depth_diag_seq = 0;
+static Nv2aRtDepthProvenance s_rt_depth_provenance;
+static Nv2aRtDepthProvenance s_rt_saved_depth_provenance;
+static int rt_depth_provenance_enabled(void)
+{
+    static int enabled = -1;
+    if (enabled < 0) enabled = getenv("RECOMP_RT_DEPTH_PROVENANCE") != NULL;
+    return enabled;
+}
+/* Match the existing OpenGL diagnostic; never change the default stencil path. */
+static int metal_diag_no_stencil(void)
+{
+    static int enabled = -1;
+    if (enabled < 0) {
+        enabled = getenv("RECOMP_NV2A_DIAG_NO_STENCIL") != NULL;
+        if (enabled)
+            fprintf(stderr, "[NV2A METAL] diagnostic: stencil disabled\n");
+    }
+    return enabled;
+}
+static id<MTLTexture> s_rt_diag_saved_depth = nil;
+static Nv2aRtDepthSnapshotGuard s_rt_depth_snapshot;
+static unsigned s_rt_diag_opaque_draws = 0;
+static DepthTarget *s_rt_diag_opaque_depth = NULL;
+static ColorTarget *s_rt_diag_opaque_target = NULL;
+static id<MTLTexture> s_rt_diag_opaque_depth_texture = nil;
+
+/* A clear or CPU seed also invalidates the earlier opaque-scene marker: a
+ * later postprocess quad must not save that newly cleared/seeded depth as if
+ * it still contained the prior scene. */
+static void rt_depth_forget_replaced_scene(DepthTarget *dt)
+{
+    if (dt && s_last_scene_depth == dt)
+        s_last_scene_depth = NULL;
+    nv2a_rt_depth_selection_invalidate(&s_last_scene_depth_selection, dt);
+    nv2a_rt_depth_snapshot_invalidate(&s_rt_depth_snapshot, dt);
+    if (s_rt_depth_provenance.depth_target == dt)
+        nv2a_rt_depth_provenance_reset(&s_rt_depth_provenance);
+    if (dt && s_rt_diag_opaque_depth == dt) {
+        s_rt_diag_opaque_draws = 0;
+        s_rt_diag_opaque_depth = NULL;
+        s_rt_diag_opaque_depth_texture = nil;
+        s_rt_diag_opaque_target = NULL;
+    }
+}
+#ifdef HAVE_NV2A_METAL_RT
+/* Dump each recorded or conservatively skipped program once to investigate
+ * whether raw RT positions match the vertex shader's position calculation. */
+static void rt_diag_record_program(const Nv2aVshProgramInfo *prog, uint32_t triangles, int recorded)
+{
+    static int enabled = -1;
+    static struct { uint64_t hash; int recorded; } seen[128];
+    static unsigned count = 0;
+    if (enabled < 0)
+        enabled = getenv("RECOMP_RT_VSH_DIAG") != NULL;
+    if (!enabled || !prog)
+        return;
+    for (unsigned i = 0; i < count; i++)
+        if (seen[i].hash == prog->hash && seen[i].recorded == recorded)
+            return;
+    if (count == sizeof seen / sizeof seen[0])
+        return;
+    seen[count].hash = prog->hash;
+    seen[count++].recorded = recorded;
+    fprintf(stderr, "[RT VSH] hash=%016llx inputs=%04x triangles=%u instructions=%u recorded=%d\n",
+            (unsigned long long)prog->hash, (unsigned)prog->input_mask,
+            triangles, prog->count, recorded);
+    for (uint32_t i = 0; i < prog->count && i < NV2A_VSH_SLOTS; i++)
+        fprintf(stderr, "[RT VSH] %03u %08x %08x %08x %08x\n", i,
+                prog->words[i][0], prog->words[i][1], prog->words[i][2], prog->words[i][3]);
+}
+
+/* The A/B tag identifies geometry, not the fragment alpha calculation. Keep
+ * a bounded, opt-in inventory of the raster state for eligible alpha draws,
+ * including whether recording succeeded, to guide material implementation. */
+static void rt_diag_alpha_material(const Nv2aVshProgramInfo *prog,
+                                   const Nv2aRenderState *state,
+                                   const Nv2aAccelTexture *textures,
+                                   unsigned texture_count, int recorded)
+{
+    struct Key {
+        uint64_t vsh_hash;
+        uint32_t input_mask, alpha_func, alpha_ref, texture_count, has_combiner, recorded;
+        Nv2aCombiner rc;
+        uint8_t stage_mode[4], border_mask;
+        uint32_t clip_plane_mode;
+        float fog_color[4], tex_scale[4][2], border_color[4][4];
+        Nv2aTexture texture[4];
+    };
+    static Key seen[64];
+    static unsigned count;
+    static int overflow_reported;
+    static int enabled = -1;
+    if (enabled < 0)
+        enabled = getenv("RECOMP_RT_ALPHA_MATERIAL_DIAG") != NULL;
+    if (!enabled || !prog || !state || texture_count > 4 || (texture_count && !textures))
+        return;
+    Key key = {};
+    key.vsh_hash = prog->hash;
+    key.input_mask = prog->input_mask;
+    key.alpha_func = state->alpha_func;
+    key.alpha_ref = state->alpha_ref & 255u;
+    key.texture_count = texture_count;
+    key.recorded = recorded != 0;
+    if (state->combiner) {
+        key.has_combiner = 1;
+        key.rc = state->combiner->rc;
+        memcpy(key.stage_mode, state->combiner->stage_mode, sizeof key.stage_mode);
+        key.border_mask = state->combiner->border_mask;
+        key.clip_plane_mode = state->combiner->clip_plane_mode;
+        memcpy(key.fog_color, state->combiner->fog_color, sizeof key.fog_color);
+        memcpy(key.tex_scale, state->combiner->tex_scale, sizeof key.tex_scale);
+        memcpy(key.border_color, state->combiner->border_color, sizeof key.border_color);
+    }
+    for (unsigned i = 0; i < texture_count; i++)
+        key.texture[i] = textures[i].texture;
+    for (unsigned i = 0; i < count; i++)
+        if (memcmp(&seen[i], &key, sizeof key) == 0)
+            return;
+    if (count == sizeof seen / sizeof seen[0]) {
+        if (!overflow_reported) {
+            overflow_reported = 1;
+            fprintf(stderr, "[RT ALPHA MATERIAL] inventory limit reached; later materials omitted\n");
+        }
+        return;
+    }
+    seen[count++] = key;
+    fprintf(stderr, "[RT ALPHA MATERIAL] vsh=%016llx inputs=%04x func=%u ref=%u textures=%u combiner=%u recorded=%u modes=%u,%u,%u,%u border=%02x clip=%08x\n",
+            (unsigned long long)key.vsh_hash, key.input_mask, key.alpha_func, key.alpha_ref,
+            key.texture_count, key.has_combiner, key.recorded, key.stage_mode[0], key.stage_mode[1],
+            key.stage_mode[2], key.stage_mode[3], key.border_mask, key.clip_plane_mode);
+    if (key.has_combiner) {
+        fprintf(stderr, "[RT ALPHA MATERIAL] control=%08x stage_program=%08x dot=%08x other=%08x final=%08x,%08x constants=%08x,%08x\n",
+                key.rc.control, key.rc.stage_program, key.rc.dot_rgbmapping, key.rc.other_stage_input,
+                key.rc.final0, key.rc.final1, key.rc.final_c0, key.rc.final_c1);
+        for (unsigned i = 0; i < 8; i++)
+            fprintf(stderr, "[RT ALPHA MATERIAL] stage=%u color=%08x,%08x alpha=%08x,%08x factors=%08x,%08x\n",
+                    i, key.rc.color_icw[i], key.rc.color_ocw[i], key.rc.alpha_icw[i],
+                    key.rc.alpha_ocw[i], key.rc.factor0[i], key.rc.factor1[i]);
+        fprintf(stderr, "[RT ALPHA MATERIAL] fog=%g,%g,%g,%g\n", key.fog_color[0], key.fog_color[1],
+                key.fog_color[2], key.fog_color[3]);
+        for (unsigned i = 0; i < 4; i++)
+            fprintf(stderr, "[RT ALPHA MATERIAL] mapping=%u scale=%g,%g border=%g,%g,%g,%g\n",
+                    i, key.tex_scale[i][0], key.tex_scale[i][1], key.border_color[i][0],
+                    key.border_color[i][1], key.border_color[i][2], key.border_color[i][3]);
+    }
+    for (unsigned i = 0; i < texture_count; i++) {
+        const Nv2aTexture *t = &key.texture[i];
+        fprintf(stderr, "[RT ALPHA MATERIAL] texture=%u offset=%08x size=%ux%u format=%08x pitch=%u wrap=%u,%u levels=%u filter=%08x palette=%08x face_stride=%u\n",
+                i, t->offset, t->width, t->height, t->color, t->pitch, t->addr_u, t->addr_v,
+                t->levels, t->filter, t->palette, t->face_stride);
+    }
+}
+#endif
+struct RtDepthEvent {
+    char kind;
+    unsigned slot, count, flags, func, color;
+    NvRect rect;
+};
+static RtDepthEvent s_rt_depth_history[128];
+static unsigned s_rt_depth_history_count = 0;
+
+static int rt_depth_history_enabled(void)
+{
+    static int enabled = -1;
+    if (enabled < 0) enabled = getenv("RECOMP_RT_DEPTH_HISTORY") != NULL;
+    return enabled;
+}
+
+static void rt_depth_history(char kind, DepthTarget *dt, ColorTarget *color,
+                             unsigned count, unsigned flags, unsigned func, NvRect rect)
+{
+    if (!rt_depth_history_enabled() || !dt) return;
+    RtDepthEvent &event = s_rt_depth_history[s_rt_depth_history_count++ % 128u];
+    event = {kind, (unsigned)(dt - s_depth_targets), count, flags, func,
+             color ? color->surface.color_va : 0, rect};
+}
+
+static int rt_depth_diag_enabled(void)
+{
+    static int enabled = -1;
+    if (enabled < 0) {
+        const char *value = getenv("RECOMP_RT_TRACE_DIAG");
+        enabled = value && value[0] && value[0] != '0';
+    }
+    return enabled;
+}
 
 static TextureEntry s_tex_cache[TEXTURE_CACHE_SLOTS];
 static TexRangeEntry s_tex_ranges[TEXTURE_CACHE_SLOTS];
@@ -486,15 +686,10 @@ static uint32_t s_vis_clear_gen = 1, s_vis_resolved_gen = 0, s_vis_resolved_sum 
 static uint32_t s_vis_accumulated = 0;
 static int s_enc_vis_active = 0;
 
-/* Snapshot textures for self-RT reads and present ring for tear-free MetalFX */
+/* Snapshot textures for self-RT reads. */
 static id<MTLTexture> s_snap_ring[4][SNAP_RING_SLOTS];
 static unsigned s_snap_next[4];
-static id<MTLTexture> s_present_ring[PRESENT_RING_SLOTS];
-static unsigned s_present_idx = 0;
-static id<MTLTexture> s_cpu_scanout_tex = nil;
 static id<MTLTexture> s_readback_tex = nil;
-static id<MTLTexture> s_seed_tex = nil;
-static id<MTLTexture> s_depth_seed_tex = nil;
 static id<MTLTexture> s_depth_export_tex = nil;
 static id<MTLBuffer>  s_readback_buf = nil;
 static size_t s_readback_buf_cap = 0;
@@ -728,6 +923,39 @@ static id<MTLCommandBuffer> ensure_cmd_buffer(void)
         s_cmd.label = @"EFBB NV2A Frame";
     }
     return s_cmd;
+}
+
+/* Experiment: preserve depth before a postprocess quad replaces it. */
+static void rt_diag_save_depth_before_quad(DepthTarget *dt, ColorTarget *target, NvRect rect)
+{
+    static int enabled = -1;
+    if (enabled < 0)
+        enabled = getenv("RECOMP_RT_DIAG_PRESERVE_DEPTH") != NULL;
+    if (!enabled || s_rt_depth_snapshot.saved || !s_rt_diag_opaque_draws || !dt || !dt->tex)
+        return;
+    if (dt->sample_count > 1 && !s_supports_depth_resolve)
+        return;
+    end_active_encoder();
+    if (!s_rt_diag_saved_depth || s_rt_diag_saved_depth.width != dt->host_w ||
+        s_rt_diag_saved_depth.height != dt->host_h ||
+        s_rt_diag_saved_depth.pixelFormat != dt->tex.pixelFormat) {
+        MTLTextureDescriptor *desc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:dt->tex.pixelFormat
+                                                                                       width:dt->host_w height:dt->host_h mipmapped:NO];
+        desc.usage = MTLTextureUsageShaderRead;
+        desc.storageMode = MTLStorageModePrivate;
+        s_rt_diag_saved_depth = [s_device newTextureWithDescriptor:desc];
+    }
+    if (!s_rt_diag_saved_depth)
+        return;
+    if (!nv2a_metal_copy_resolved_depth(ensure_cmd_buffer(), dt->tex, s_rt_diag_saved_depth))
+        return;
+    if (rt_depth_provenance_enabled()) {
+        nv2a_rt_depth_provenance_reset(&s_rt_saved_depth_provenance);
+        if (nv2a_rt_depth_provenance_matches_depth(&s_rt_depth_provenance, dt, (__bridge const void *)dt->tex))
+            s_rt_saved_depth_provenance = s_rt_depth_provenance;
+    }
+    nv2a_rt_depth_snapshot_save(&s_rt_depth_snapshot, dt, dt->tex);
+    rt_depth_history('P', dt, target, 2, 0, 0, rect);
 }
 
 static id<MTLCommandBuffer> commit_cmd_buffer(int wait_complete)
@@ -1048,11 +1276,22 @@ static id<MTLSamplerState> get_sampler(int linear, int has_mips, uint32_t addr_u
 /* Per-frame 2D HUD / UI screen-space UV bounds for RT/CAS isolation (zero MSAA spill). */
 static MetalUiRect s_ui_rects[METAL_MAX_UI_RECTS];
 static uint32_t    s_ui_rect_count = 0;
+/* Diagnostic origins do not affect the rectangles sent to the presenter. */
+static ColorTarget *s_ui_rect_origins[METAL_MAX_UI_RECTS];
+static const void *s_ui_rect_origin_textures[METAL_MAX_UI_RECTS];
+static uint32_t s_ui_rect_origin_addresses[METAL_MAX_UI_RECTS];
+static unsigned char s_ui_rect_mixed[METAL_MAX_UI_RECTS];
+static int rt_ui_history_enabled(void)
+{
+    static int enabled = -1;
+    if (enabled < 0) enabled = getenv("RECOMP_RT_UI_HISTORY") != NULL;
+    return enabled;
+}
 #ifdef HAVE_NV2A_METAL_RT
 static int         s_rt_inited_once = 0;
 #endif
 
-static void record_ui_rect(float x0, float y0, float x1, float y1, float gw, float gh)
+static void record_ui_rect(ColorTarget *target, float x0, float y0, float x1, float y1, float gw, float gh)
 {
     if (gw <= 0.0f || gh <= 0.0f || x1 <= x0 || y1 <= y0)
         return;
@@ -1076,6 +1315,10 @@ static void record_ui_rect(float x0, float y0, float x1, float y1, float gw, flo
             float nx0 = fminf(r->min_x, u0), ny0 = fminf(r->min_y, v0);
             float nx1 = fmaxf(r->max_x, u1), ny1 = fmaxf(r->max_y, v1);
             if ((nx1 - nx0) * (ny1 - ny0) <= 0.40f) {
+                if (rt_ui_history_enabled() &&
+                    (s_ui_rect_origins[i] != target ||
+                     s_ui_rect_origin_textures[i] != (__bridge const void *)target->tex))
+                    s_ui_rect_mixed[i] = 1;
                 r->min_x = nx0; r->min_y = ny0;
                 r->max_x = nx1; r->max_y = ny1;
                 return;
@@ -1083,7 +1326,14 @@ static void record_ui_rect(float x0, float y0, float x1, float y1, float gw, flo
         }
     }
     if (s_ui_rect_count < METAL_MAX_UI_RECTS) {
-        s_ui_rects[s_ui_rect_count++] = (MetalUiRect){ u0, v0, u1, v1 };
+        unsigned index = s_ui_rect_count++;
+        s_ui_rects[index] = (MetalUiRect){ u0, v0, u1, v1 };
+        if (rt_ui_history_enabled()) {
+            s_ui_rect_origins[index] = target;
+            s_ui_rect_origin_textures[index] = (__bridge const void *)target->tex;
+            s_ui_rect_origin_addresses[index] = target->surface.color_va;
+            s_ui_rect_mixed[index] = 0;
+        }
     }
 }
 
@@ -1116,6 +1366,7 @@ static VshShaderEntry *get_vsh_shader(const Nv2aVshProgramInfo *prog)
     slot->hash = prog->hash;
     slot->input_mask = prog->input_mask;
     slot->light_const_reg = detect_vsh_light_const(prog);
+    slot->rt_relative_constants = vsh_reads_relative_constant(prog);
     slot->last_used = ++s_vsh_clock;
 
     char *src = nv2a_vsh_emit_msl(prog);
@@ -1744,25 +1995,10 @@ static void seed_color_rect(ColorTarget *t, NvRect r)
         return;
 
     end_active_encoder();
-    if (!s_seed_tex || s_seed_tex.width < w || s_seed_tex.height < h) {
-        unsigned sw = s_seed_tex ? (unsigned)s_seed_tex.width : 640u;
-        unsigned sh = s_seed_tex ? (unsigned)s_seed_tex.height : 480u;
-        if (w > sw) sw = w;
-        if (h > sh) sh = h;
-        MTLTextureDescriptor *sd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-                                                                                      width:sw
-                                                                                     height:sh
-                                                                                  mipmapped:NO];
-        sd.usage = MTLTextureUsageShaderRead;
-        sd.storageMode = MTLStorageModeShared;
-        s_seed_tex = [s_device newTextureWithDescriptor:sd];
-    }
-
     const uint8_t *base = (const uint8_t *)((uintptr_t)xbox_GetMemoryOffset() + t->surface.color_va);
-    [s_seed_tex replaceRegion:MTLRegionMake2D(0, 0, w, h)
-                  mipmapLevel:0
-                    withBytes:base + (size_t)r.bottom * t->surface.pitch + (size_t)r.left * 4u
-                  bytesPerRow:t->surface.pitch];
+    id<MTLTexture> seed = nv2a_metal_seed_texture(s_device, MTLPixelFormatBGRA8Unorm, w, h,
+        base + (size_t)r.bottom * t->surface.pitch + (size_t)r.left * 4u, t->surface.pitch);
+    if (!seed) return;
 
     id<MTLRenderCommandEncoder> enc = begin_scene_encoder(t, NULL, 0, {}, 0, 1.0, 0, 0);
     UtilPsoKey pk = {2, (uint8_t)t->sample_count, (uint8_t)MTLColorWriteMaskAll, 0, (uint32_t)t->format};
@@ -1777,14 +2013,14 @@ static void seed_color_rect(ColorTarget *t, NvRect r)
     float rect_ndc[4] = {x0, y0, x1, y1};
     struct { float uv_min[2]; float uv_max[2]; } bp = {
         {0.0f, 0.0f},
-        {(float)w / (float)s_seed_tex.width, (float)h / (float)s_seed_tex.height}
+        {1.0f, 1.0f}
     };
 
     [enc setRenderPipelineState:pso];
     [enc setCullMode:MTLCullModeNone];
     [enc setVertexBytes:rect_ndc length:sizeof rect_ndc atIndex:0];
     [enc setFragmentBytes:&bp length:sizeof bp atIndex:0];
-    [enc setFragmentTexture:s_seed_tex atIndex:0];
+    [enc setFragmentTexture:seed atIndex:0];
     [enc setFragmentSamplerState:s_util_nearest_samp atIndex:0];
     [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
     end_active_encoder();
@@ -2055,27 +2291,11 @@ static void seed_depth_rect(DepthTarget *dt, NvRect r)
     if (!w || !h)
         return;
 
+    rt_depth_forget_replaced_scene(dt);
     end_active_encoder();
-    if (!s_depth_seed_tex || s_depth_seed_tex.width < w || s_depth_seed_tex.height < h) {
-        unsigned sw = s_depth_seed_tex ? (unsigned)s_depth_seed_tex.width : 640u;
-        unsigned sh = s_depth_seed_tex ? (unsigned)s_depth_seed_tex.height : 480u;
-        if (w > sw) sw = w;
-        if (h > sh) sh = h;
-        MTLTextureDescriptor *sd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR32Float
-                                                                                      width:sw
-                                                                                     height:sh
-                                                                                  mipmapped:NO];
-        sd.usage = MTLTextureUsageShaderRead;
-        sd.storageMode = MTLStorageModeShared;
-        s_depth_seed_tex = [s_device newTextureWithDescriptor:sd];
-    }
-
-    for (unsigned row = 0; row < h; row++) {
-        [s_depth_seed_tex replaceRegion:MTLRegionMake2D(0, row, w, 1)
-                            mipmapLevel:0
-                              withBytes:dt->zbuf + (size_t)(r.bottom + row) * ZBUF_W + r.left
-                            bytesPerRow:w * sizeof(float)];
-    }
+    id<MTLTexture> seed = nv2a_metal_seed_texture(s_device, MTLPixelFormatR32Float, w, h,
+        dt->zbuf + (size_t)r.bottom * ZBUF_W + r.left, ZBUF_W * sizeof(float));
+    if (!seed) return;
 
     id<MTLRenderCommandEncoder> enc = begin_scene_encoder(NULL, dt, 0, {}, 0, 1.0, 0, 0);
     UtilPsoKey pk = {3, (uint8_t)dt->sample_count, 0, 1, (uint32_t)MTLPixelFormatInvalid};
@@ -2092,10 +2312,11 @@ static void seed_depth_rect(DepthTarget *dt, NvRect r)
     [enc setDepthStencilState:get_dss(dk)];
     [enc setCullMode:MTLCullModeNone];
     [enc setVertexBytes:rect_ndc length:sizeof rect_ndc atIndex:0];
-    [enc setFragmentTexture:s_depth_seed_tex atIndex:0];
+    [enc setFragmentTexture:seed atIndex:0];
     [enc setFragmentSamplerState:s_util_nearest_samp atIndex:0];
     [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
     end_active_encoder();
+    rt_depth_history('S', dt, NULL, 0, 0, 0, r);
 }
 
 static void cover_depth(DepthTarget *dt, NvRect need)
@@ -2134,6 +2355,7 @@ static DepthTarget *use_depth_target(float *zbuf, uint8_t *stencil,
                 dt = &s_depth_targets[i];
                 if (s_enc_depth == dt) end_active_encoder();
                 export_depth_target(dt);
+                rt_depth_forget_replaced_scene(dt);
                 alloc_depth_target_textures(dt, gw, gh, hw, hh, samples);
                 dt->has_valid = 0;
                 dt->has_dirty = 0;
@@ -2152,6 +2374,8 @@ static DepthTarget *use_depth_target(float *zbuf, uint8_t *stencil,
             if (s_enc_depth == dt) end_active_encoder();
             export_depth_target(dt);
         }
+        if (dt->in_use)
+            rt_depth_forget_replaced_scene(dt);
         *dt = DepthTarget{};
         dt->in_use = 1;
         dt->zbuf = zbuf;
@@ -2178,7 +2402,85 @@ struct BoundStageTex {
     id<MTLTexture>      tex;
     id<MTLSamplerState> samp;
     int                 is_cube;
+    uint32_t            deferred_color_va;
+    unsigned            deferred_color_kind; /* 0=other, 1=direct, 2=snapshot */
 };
+
+/* Optional ordered evidence of draws sampling guest texture addresses that
+ * match known color targets. Address matches indicate possible dependence;
+ * shader math, aliasing, and overwritten pixels still require investigation. */
+struct RtColorEvent {
+    uint32_t destination, source, triangles, stage, blend, depth_write, binding;
+    ColorTarget *destination_target;
+    const void *destination_texture;
+    unsigned destination_serial_after_draw;
+};
+struct RtPostColorWrite {
+    NvRect rect;
+    uint64_t vertex_shader;
+    uint32_t triangles, blend, blend_src, blend_dst, depth_write, alpha_test, texture_count;
+    char kind; /* V: clip rectangle, F: vertex bounds */
+};
+static RtColorEvent s_rt_color_history[256];
+static RtPostColorWrite s_rt_post_color_history[16];
+static unsigned s_rt_color_history_count;
+static ColorTarget *s_rt_prior_color_destination;
+static id<MTLTexture> s_rt_prior_color_texture;
+static unsigned s_rt_prior_color_serial;
+static unsigned s_rt_color_post_writes;
+static unsigned s_rt_color_post_triangles;
+static unsigned s_rt_color_post_blend;
+static unsigned s_rt_color_post_depth_write;
+static int rt_color_history_enabled(void)
+{
+    static int enabled = -1;
+    if (enabled < 0) enabled = getenv("RECOMP_RT_COLOR_HISTORY") != NULL;
+    return enabled;
+}
+static void rt_color_history_note(ColorTarget *target, const Nv2aAccelTexture *textures,
+                                  unsigned count, const BoundStageTex bound[4],
+                                  const Nv2aRenderState *state, unsigned triangles,
+                                  NvRect rect, char kind, uint64_t vertex_shader)
+{
+    if (!rt_color_history_enabled() || !target || !state) return;
+    if (s_rt_color_history_count &&
+        s_rt_color_history[(s_rt_color_history_count - 1u) % 256u].destination_target == target) {
+        unsigned index = s_rt_color_post_writes++;
+        if (getenv("RECOMP_RT_POST_HISTORY")) {
+            RtPostColorWrite &write = s_rt_post_color_history[index % 16u];
+            write = {rect, vertex_shader, triangles, state->blend_enable, state->blend_src,
+                     state->blend_dst, state->depth_write, state->alpha_test_enable, count, kind};
+        }
+        s_rt_color_post_triangles = triangles;
+        s_rt_color_post_blend = state->blend_enable;
+        s_rt_color_post_depth_write = state->depth_write;
+    }
+    if (!textures) return;
+    for (unsigned stage = 0; stage < count && stage < 4; stage++) {
+        if (!bound[stage].tex) continue;
+        if (bound[stage].deferred_color_kind) {
+            RtColorEvent &event = s_rt_color_history[s_rt_color_history_count++ % 256u];
+            event = {target->surface.color_va, bound[stage].deferred_color_va, triangles,
+                     stage, state->blend_enable, state->depth_write,
+                     bound[stage].deferred_color_kind, target,
+                     (__bridge const void *)target->tex, target->serial + 1u};
+            s_rt_color_post_writes = 0;
+            continue;
+        }
+        uint32_t source = textures[stage].texture.offset & 0x03ffffffu;
+        for (unsigned i = 0; i < COLOR_TARGETS; i++) {
+            const ColorTarget *candidate = &s_color_targets[i];
+            if (!candidate->in_use || (candidate->surface.color_va & 0x03ffffffu) != source)
+                continue;
+            RtColorEvent &event = s_rt_color_history[s_rt_color_history_count++ % 256u];
+            event = {target->surface.color_va, candidate->surface.color_va, triangles, stage,
+                     state->blend_enable, state->depth_write, 0, target,
+                     (__bridge const void *)target->tex, target->serial + 1u};
+            s_rt_color_post_writes = 0;
+            break;
+        }
+    }
+}
 
 static int bind_deferred_color_view(const Nv2aTexture *texture, int linear_filter,
                                     unsigned stage, ColorTarget *draw_target,
@@ -2231,6 +2533,8 @@ static int bind_deferred_color_view(const Nv2aTexture *texture, int linear_filte
         out->tex = src_rt->tex;
         out->samp = get_sampler(linear_filter, 0, texture->addr_u, texture->addr_v, 0);
         out->is_cube = 0;
+        out->deferred_color_va = src_rt->surface.color_va;
+        out->deferred_color_kind = 1;
         return 1;
     }
 
@@ -2272,6 +2576,8 @@ static int bind_deferred_color_view(const Nv2aTexture *texture, int linear_filte
     out->tex = snap;
     out->samp = get_sampler(linear_filter, 0, texture->addr_u, texture->addr_v, 0);
     out->is_cube = 0;
+    out->deferred_color_va = src_rt->surface.color_va;
+    out->deferred_color_kind = 2;
     return 1;
 }
 
@@ -2930,7 +3236,7 @@ extern "C" int nv2a_metal_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshB
         unsigned width = surface->width, height = surface->height;
         int count_pixels = passed_pixels != NULL;
         int write_color = state->color_mask != 0;
-        int stencil_on = state->stencil_enable != 0;
+        int stencil_on = !metal_diag_no_stencil() && state->stencil_enable != 0;
         int depth_on = state->depth_test_enable || state->depth_write;
 
         if (!batch || batch->index_count < 3 || texture_count > 4 ||
@@ -3332,12 +3638,9 @@ extern "C" int nv2a_metal_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshB
                 vu.attrs[a].stride = 0;
                 vu.attrs[a].type   = 0;
                 vu.attrs[a].size   = 0;
-                if (!at->size) {
-                    vu.attrs[a].imm = simd_make_float4(batch->imm_attr[a][0], batch->imm_attr[a][1],
-                                                       batch->imm_attr[a][2], batch->imm_attr[a][3]);
-                } else {
-                    vu.attrs[a].imm = simd_make_float4(0.0f, 0.0f, 0.0f, 1.0f);
-                }
+                float fallback[4];
+                nv2a_rt_vsh_fallback_value(at->size, batch->imm_attr[a], fallback);
+                vu.attrs[a].imm = simd_make_float4(fallback[0], fallback[1], fallback[2], fallback[3]);
             }
         }
 
@@ -3359,6 +3662,11 @@ extern "C" int nv2a_metal_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshB
         uint32_t vis_slot = count_pixels ? alloc_vis_slot() : 0u;
 
         /* Encode draw into coalesced Metal render pass. */
+        if (w_depth && state->depth_write && state->depth_test_enable &&
+            state->depth_func == 0x207u && state->blend_enable && tri_count == 2 &&
+            dt && dt == s_rt_diag_opaque_depth && dt->tex == s_rt_diag_opaque_depth_texture &&
+            s_rt_diag_opaque_target && target != s_rt_diag_opaque_target)
+            rt_diag_save_depth_before_quad(dt, target, draw);
         id<MTLRenderCommandEncoder> enc = begin_scene_encoder(target, dt, 0, {}, 0, 1.0, 0, 0);
         [enc setRenderPipelineState:pso];
 
@@ -3367,7 +3675,14 @@ extern "C" int nv2a_metal_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshB
             dk.depth_test = (depth_on || stencil_on) ? 1 : 0;
             dk.depth_func = (uint8_t)(state->depth_test_enable ? gl_to_mtl_compare(state->depth_func)
                                                                : MTLCompareFunctionAlways);
-            dk.depth_write = state->depth_write ? 1 : 0;
+            /* Diagnostic experiment only: determine whether blended two-triangle
+             * W-depth draws overwrite scene depth before RT samples it. */
+            static int diag_skip_blended_quad_depth = -1;
+            if (diag_skip_blended_quad_depth < 0)
+                diag_skip_blended_quad_depth = getenv("RECOMP_RT_DIAG_SKIP_BLEND_QUAD_DEPTH") != NULL;
+            int skip_quad_depth = diag_skip_blended_quad_depth && w_depth &&
+                                  state->blend_enable && tri_count == 2;
+            dk.depth_write = state->depth_write && !skip_quad_depth ? 1 : 0;
             dk.stencil_enable = stencil_on ? 1 : 0;
             if (stencil_on) {
                 dk.stencil_func  = (uint8_t)gl_to_mtl_compare(state->stencil_func);
@@ -3440,19 +3755,189 @@ extern "C" int nv2a_metal_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshB
 
 #ifdef HAVE_NV2A_METAL_RT
         if (cfg->enable_hybrid_rt_shadows && target->guest_w >= 512) {
+            static int audit_deform = -1;
+            static struct { uint64_t hash; uint32_t state; double last; } audit_seen[512];
+            static unsigned audit_count = 0;
+            if (audit_deform < 0)
+                audit_deform = getenv("RECOMP_RT_VSH_AUDIT") != NULL;
+            if (audit_deform) {
+                uint32_t audit_state = (batch->attr[0].type & 15u) |
+                    ((batch->attr[0].size & 7u) << 4) |
+                    ((state->depth_write != 0) << 7) | ((state->blend_enable != 0) << 8) |
+                    ((shadow_vol != 0) << 9) | ((batch->inline_active != 0) << 10) |
+                    ((vs->rt_relative_constants != 0) << 11) | ((attr_group[0] >= 0) << 12);
+                unsigned slot = 0;
+                while (slot < audit_count &&
+                       (audit_seen[slot].hash != prog.hash || audit_seen[slot].state != audit_state)) slot++;
+                if (slot == audit_count && audit_count < 512u) {
+                    audit_seen[slot].hash = prog.hash;
+                    audit_seen[slot].state = audit_state;
+                    audit_seen[slot].last = 0;
+                    audit_count++;
+                }
+                struct timespec ts;
+                clock_gettime(CLOCK_MONOTONIC, &ts);
+                double now = (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+                if (slot < audit_count && (audit_seen[slot].last == 0 || now - audit_seen[slot].last >= 5.0)) {
+                    audit_seen[slot].last = now;
+                    fprintf(stderr, "[RT VSH AUDIT] hash=%016llx inputs=%04x depth_write=%d blend=%d shadow=%d "
+                                "inline=%d groups=%u group0=%d type0=%u size0=%u tris=%u relative=%d\n",
+                        (unsigned long long)prog.hash, (unsigned)prog.input_mask,
+                        state->depth_write, state->blend_enable, shadow_vol, batch->inline_active, ngroups, attr_group[0],
+                        batch->attr[0].type, batch->attr[0].size, tri_count, vs->rt_relative_constants);
+                }
+                if (state->depth_write && !state->blend_enable && !shadow_vol &&
+                    !batch->inline_active && batch->attr[0].type == 5)
+                    rt_diag_record_program(&prog, tri_count, 0);
+            }
             if (!s_rt_inited_once) {
                 nv2a_metal_rt_init(s_device);
                 s_rt_inited_once = 1;
             }
+            /* Any later opaque scene draw can make an earlier snapshot stale,
+             * including draws excluded from RT by the shader or buffer checks. */
+            if (state->depth_write && !state->blend_enable && !shadow_vol &&
+                s_rt_depth_snapshot.saved)
+                nv2a_rt_depth_snapshot_invalidate(&s_rt_depth_snapshot, dt);
             if (state->depth_write && !state->blend_enable && !shadow_vol &&
                 !batch->inline_active && ngroups > 0 && attr_group[0] >= 0 &&
-                batch->attr[0].type == 2 && batch->attr[0].size >= 3) {
+                batch->attr[0].size >= 3 &&
+                (batch->attr[0].type == 2 || batch->attr[0].type == 5)) {
                 size_t pos_off = groups[attr_group[0]].vbo_off +
                                  (batch->attr[0].offset - groups[attr_group[0]].min_off);
-                nv2a_metal_rt_record_draw(vbo_buf, pos_off, batch->attr[0].stride, span,
-                                          ibo_buf, ibo_off, tri_count,
-                                          (groups[attr_group[0]].min_off + lo * groups[attr_group[0]].stride) & 0x03FFFFFFu,
-                                          nv2a_vsh_constants_ptr(), target->guest_w, target->guest_h);
+                uint32_t phys = (groups[attr_group[0]].min_off +
+                                 lo * groups[attr_group[0]].stride) & 0x03FFFFFFu;
+                const float *constants = nv2a_vsh_constants_ptr();
+                int recorded = 0;
+                bool alpha_diag = state->alpha_test_enable && nv2a_metal_rt_alpha_diag_enabled();
+                if (!vs->rt_relative_constants && batch->attr[0].type == 2) {
+                    int affine_position = batch->attr[0].size == 3;
+                    if (batch->attr[0].size == 4) {
+                        Nv2aRtVshInput attr = {};
+                        attr.base = (const uint8_t *)vbo_buf.contents;
+                        attr.length = vbo_buf.length;
+                        attr.offset = pos_off;
+                        attr.stride = batch->attr[0].stride;
+                        attr.type = batch->attr[0].type;
+                        attr.size = batch->attr[0].size;
+                        affine_position = nv2a_rt_vsh_f32_has_unit_w(&attr, span);
+                    }
+                    if (affine_position) {
+                        if (alpha_diag)
+                            recorded = nv2a_metal_rt_record_alpha_draw(vbo_buf, pos_off, batch->attr[0].stride, span,
+                                      ibo_buf, ibo_off, tri_count, phys, constants, target->guest_w, target->guest_h, 0);
+                        else
+                            recorded = nv2a_metal_rt_record_draw(vbo_buf, pos_off, batch->attr[0].stride, span,
+                                      ibo_buf, ibo_off, tri_count, phys, constants, target->guest_w, target->guest_h);
+                    }
+                } else if (!vs->rt_relative_constants && batch->attr[0].type == 5) {
+                    /* Opt-in for the observed packed-position program only:
+                     * it decodes v0 with c44/c45 before the rigid transform. */
+                    static int rigid_s16_diag = -1;
+                    if (rigid_s16_diag < 0)
+                        rigid_s16_diag = getenv("RECOMP_RT_DIAG_RIGID_S16") != NULL;
+                    if (rigid_s16_diag && prog.hash == 0xc02a0736f7716da5ull && constants) {
+                        id<MTLBuffer> decoded = [s_device newBufferWithLength:(size_t)span * 3u * sizeof(float)
+                                                                     options:MTLResourceStorageModeShared];
+                        Nv2aRtVshInput attr = {};
+                        attr.base = (const uint8_t *)vbo_buf.contents;
+                        attr.length = vbo_buf.length;
+                        attr.offset = pos_off;
+                        attr.stride = batch->attr[0].stride;
+                        attr.type = batch->attr[0].type;
+                        attr.size = batch->attr[0].size;
+                        memcpy(attr.immediate, batch->imm_attr[0], sizeof attr.immediate);
+                        if (decoded && decoded.contents &&
+                            nv2a_rt_vsh_decode_scaled_s16(&attr, span, constants, (float *)decoded.contents)) {
+                            if (alpha_diag)
+                                recorded = nv2a_metal_rt_record_alpha_draw(decoded, 0, 12, span, ibo_buf, ibo_off,
+                                            tri_count, phys, constants, target->guest_w, target->guest_h, 0);
+                            else
+                                recorded = nv2a_metal_rt_record_packed_draw(decoded, 0, 12, span, ibo_buf, ibo_off,
+                                            tri_count, phys, constants, target->guest_w, target->guest_h);
+                        }
+                    }
+                } else if (vs->rt_relative_constants) {
+                    /* Experimental: these captured programs have tested
+                     * perspective epilogues. Other indexed shaders stay excluded. */
+                    static int deform_diag = -1;
+                    if (deform_diag < 0)
+                        deform_diag = getenv("RECOMP_RT_DIAG_DEFORM_VSH") != NULL;
+                    if (deform_diag && (prog.hash == 0xabbdc5e01e36fa76ull ||
+                                        prog.hash == 0xebadfed8d7348105ull) && constants) {
+                        id<MTLBuffer> view = [s_device newBufferWithLength:(size_t)span * 3u * sizeof(float)
+                                                                  options:MTLResourceStorageModeShared];
+                        int valid = view && view.contents && vbo_buf.contents;
+                        Nv2aRtVshInput attrs[16] = {};
+                        for (unsigned a = 0; valid && a < 16; a++) {
+                            const Nv2aVshAttr *at = &batch->attr[a];
+                            nv2a_rt_vsh_fallback_value(at->size, batch->imm_attr[a], attrs[a].immediate);
+                            attrs[a].stride = at->stride;
+                            attrs[a].size = at->size;
+                            attrs[a].type = at->type;
+                            if ((prog.input_mask & (1u << a)) && at->size && at->stride) {
+                                int group = attr_group[a];
+                                if (group < 0) { valid = 0; break; }
+                                attrs[a].base = (const uint8_t *)vbo_buf.contents;
+                                attrs[a].length = vbo_buf.length;
+                                attrs[a].offset = groups[group].vbo_off + at->offset - groups[group].min_off;
+                            }
+                        }
+                        if (valid)
+                            valid = nv2a_rt_vsh_deform(attrs, prog.input_mask, span, constants,
+                                                       (float *)view.contents, nv2a_vsh_run);
+                        if (valid) {
+                            if (alpha_diag)
+                                recorded = nv2a_metal_rt_record_alpha_draw(view, 0, 12, span, ibo_buf, ibo_off,
+                                            tri_count, phys, constants, target->guest_w, target->guest_h, 1);
+                            else
+                                recorded = nv2a_metal_rt_record_view_draw(view, 0, 12, span, ibo_buf, ibo_off,
+                                            tri_count, phys, constants, target->guest_w, target->guest_h);
+                        }
+                    }
+                }
+                rt_diag_record_program(&prog, tri_count, recorded);
+                if (alpha_diag)
+                    rt_diag_alpha_material(&prog, state, textures, texture_count, recorded);
+                /* Preserve a restricted, observed material's inputs per
+                 * instance for future alpha-aware traversal. Nothing in the
+                 * current shadow kernel consumes these snapshots. */
+                if (recorded && alpha_diag && (getenv("RECOMP_RT_DIAG_ALPHA_SNAPSHOT") ||
+                    getenv("RECOMP_RT_EXPERIMENTAL_ALPHA_SHADOW")) &&
+                    prog.hash == 0xcacfe14ee2ceaf61ull && !combiner && texture_count == 1 &&
+                    textures[0].texture.color == 0x0fu && state->alpha_func == 518u &&
+                    !bound[0].is_cube && bound[0].tex && bound[0].samp &&
+                    vbo_buf.contents && span && span <= 65536u) {
+                    Nv2aRtVshInput attrs[16] = {};
+                    int valid = 1;
+                    for (unsigned a = 0; a < 16; a++) {
+                        const Nv2aVshAttr *at = &batch->attr[a];
+                        nv2a_rt_vsh_fallback_value(at->size, batch->imm_attr[a], attrs[a].immediate);
+                        attrs[a].stride = at->stride;
+                        attrs[a].size = at->size;
+                        attrs[a].type = at->type;
+                        if ((prog.input_mask & (1u << a)) && at->size && at->stride) {
+                            int group = attr_group[a];
+                            if (group < 0) { valid = 0; break; }
+                            attrs[a].base = (const uint8_t *)vbo_buf.contents;
+                            attrs[a].length = vbo_buf.length;
+                            attrs[a].offset = groups[group].vbo_off + at->offset - groups[group].min_off;
+                        }
+                    }
+                    Nv2aRtAlphaVarying *values = (Nv2aRtAlphaVarying *)malloc((size_t)span * sizeof(*values));
+                    const float scale[2] = {batch->tex_u_scale[0], batch->tex_v_scale[0]};
+                    if (valid && values &&
+                        nv2a_rt_vsh_alpha_varyings(attrs, prog.input_mask, span, scale, values, nv2a_vsh_run))
+                        nv2a_metal_rt_attach_alpha_material(values, span, ibo_buf, ibo_off, tri_count,
+                                                           bound[0].tex, bound[0].samp, state->alpha_ref & 255u);
+                    free(values);
+                }
+                if (recorded) {
+                    s_rt_diag_opaque_draws++;
+                    s_rt_diag_opaque_depth = dt;
+                    s_rt_diag_opaque_depth_texture = dt ? dt->tex : nil;
+                    s_rt_diag_opaque_target = target;
+                }
             }
             bool light_pass = cube_blend || shadow_vol ||
                               (state->blend_enable && b_src == MTLBlendFactorOne &&
@@ -3472,20 +3957,40 @@ extern "C" int nv2a_metal_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshB
         if (count_pixels)
             *passed_pixels = 0;
         if (write_color) {
+            rt_color_history_note(target, textures, texture_count, bound, state, tri_count,
+                                  draw, 'V', prog.hash);
             mark_target_dirty(target, draw);
             target->serial++;
             if (target->guest_w >= 512 && target->guest_h >= 384) {
                 s_last_scene_target = target;
                 if (!depth_on && !stencil_on && !cube_blend)
-                    record_ui_rect((float)draw.left, (float)draw.bottom,
+                    record_ui_rect(target, (float)draw.left, (float)draw.bottom,
                                    (float)draw.right, (float)draw.top,
                                    (float)target->guest_w, (float)target->guest_h);
             }
         }
         if (dt && (state->depth_write || (stencil_on && (state->stencil_write_mask & 255u)))) {
             dirty_depth(dt, draw);
-            if (target->guest_w >= 512 && target->guest_h >= 384)
+            if (state->depth_write && rt_depth_provenance_enabled())
+                nv2a_rt_depth_provenance_note(&s_rt_depth_provenance, dt, (__bridge const void *)dt->tex, target);
+            if (state->depth_write)
+                rt_depth_history('V', dt, target, tri_count,
+                                 (state->depth_test_enable ? 1u : 0u) | (w_depth ? 2u : 0u) |
+                                 (state->blend_enable ? 16u : 0u), state->depth_func, draw);
+            if (state->depth_write && rt_depth_diag_enabled()) {
+                dt->diag_draw_seq = ++s_rt_depth_diag_seq;
+                dt->diag_draw_target = target;
+                dt->diag_draw_count = tri_count;
+                dt->diag_draw_func = state->depth_func;
+                dt->diag_draw_flags = (state->depth_test_enable ? 1u : 0u) |
+                    (w_depth ? 2u : 0u) | (shadow_vol ? 4u : 0u) |
+                    (write_color ? 8u : 0u) | (state->blend_enable ? 16u : 0u);
+                dt->diag_draw_rect = draw;
+            }
+            if (state->depth_write && target->guest_w >= 512 && target->guest_h >= 384) {
                 s_last_scene_depth = dt;
+                nv2a_rt_depth_selection_note(&s_last_scene_depth_selection, dt, (__bridge const void *)dt->tex);
+            }
         }
         if (cube_blend)
             s_cube_blend_draws++;
@@ -3506,7 +4011,7 @@ extern "C" int nv2a_metal_draw_flat(const Nv2aSurface *surface, const Nv2aAccelV
         unsigned width = surface->width, height = surface->height;
         int count_pixels = passed_pixels != NULL;
         int write_color = state->color_mask != 0;
-        int stencil_on = state->stencil_enable != 0;
+        int stencil_on = !metal_diag_no_stencil() && state->stencil_enable != 0;
         int depth_on = state->depth_test_enable || state->depth_write;
 
         if (!vertices || !count || (count % 3u) || texture_count > 4 ||
@@ -3727,17 +4232,37 @@ extern "C" int nv2a_metal_draw_flat(const Nv2aSurface *surface, const Nv2aAccelV
         if (count_pixels)
             *passed_pixels = 0;
         if (write_color) {
+            rt_color_history_note(target, textures, texture_count, bound, state, count / 3u,
+                                  draw, 'F', 0);
             mark_target_dirty(target, draw);
             target->serial++;
             if (target->guest_w >= 512 && target->guest_h >= 384) {
                 s_last_scene_target = target;
                 if (!depth_on && !stencil_on)
-                    record_ui_rect((float)x, (float)y, (float)(x + draw_w), (float)(y + draw_h),
+                    record_ui_rect(target, (float)x, (float)y, (float)(x + draw_w), (float)(y + draw_h),
                                    (float)target->guest_w, (float)target->guest_h);
             }
         }
-        if (dt && (state->depth_write || (stencil_on && (state->stencil_write_mask & 255u))))
+        if (dt && (state->depth_write || (stencil_on && (state->stencil_write_mask & 255u)))) {
             dirty_depth(dt, draw);
+            if (state->depth_write && rt_depth_provenance_enabled())
+                nv2a_rt_depth_provenance_note(&s_rt_depth_provenance, dt, (__bridge const void *)dt->tex, target);
+            if (state->depth_write && !state->blend_enable)
+                nv2a_rt_depth_snapshot_invalidate(&s_rt_depth_snapshot, dt);
+            if (state->depth_write)
+                rt_depth_history('F', dt, target, count / 3u,
+                                 (state->depth_test_enable ? 1u : 0u) |
+                                 (state->blend_enable ? 16u : 0u), state->depth_func, draw);
+            if (state->depth_write && rt_depth_diag_enabled()) {
+                dt->diag_draw_seq = ++s_rt_depth_diag_seq;
+                dt->diag_draw_target = target;
+                dt->diag_draw_count = count / 3u;
+                dt->diag_draw_func = state->depth_func;
+                dt->diag_draw_flags = (state->depth_test_enable ? 1u : 0u) |
+                    (write_color ? 8u : 0u) | (state->blend_enable ? 16u : 0u) | 32u;
+                dt->diag_draw_rect = draw;
+            }
+        }
         s_draws_flat++;
         return 1;
     }
@@ -3824,6 +4349,15 @@ extern "C" unsigned nv2a_metal_clear(const Nv2aSurface *surface, unsigned flags,
 
         int full_rect = (left == 0 && bottom == 0 && right >= gw && top >= gh);
         int full_rgba = !want_color || ((flags & 0xF0u) == 0xF0u);
+        if (dt && (flags & 1u))
+            rt_depth_forget_replaced_scene(dt);
+        if (dt && (flags & 1u))
+            rt_depth_history('C', dt, target, 0, full_rect ? 1u : 0u, 0, r);
+        if (dt && (flags & 1u) && rt_depth_diag_enabled()) {
+            dt->diag_clear_seq = ++s_rt_depth_diag_seq;
+            dt->diag_clear_depth = clear_d;
+            dt->diag_clear_full = full_rect;
+        }
 
         if (full_rect && want_ds && (flags & 1u) && gw >= 512 && gh >= 384)
             s_ui_rect_count = 0;
@@ -3923,6 +4457,8 @@ static void publish_scanout_to_metal_layer(uint32_t address, uint64_t bytes)
     ColorTarget *t = find_scanout_target(address, bytes);
     id<MTLTexture> pub_tex = nil;
     id<MTLTexture> rt_mask = nil;
+    id<MTLTexture> rt_reference_mask = nil;
+    id<MTLBuffer> color_marker = nil;
     uint32_t pub_w = 0, pub_h = 0;
     int is_hdr = 0;
 
@@ -3930,37 +4466,181 @@ static void publish_scanout_to_metal_layer(uint32_t address, uint64_t bytes)
         /* End active render pass so MSAA resolves into t->tex! */
         end_active_encoder();
 
-        /* Copy t->tex into 3-slot immutable present ring so frame N+1 can never
-         * race with MetalFX/CAS reading frame N on the main thread. */
-        unsigned slot = s_present_idx++ % PRESENT_RING_SLOTS;
-        id<MTLTexture> dst = s_present_ring[slot];
-        if (!dst || dst.width != t->host_w || dst.height != t->host_h || dst.pixelFormat != t->format) {
-            MTLTextureDescriptor *pd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:t->format
-                                                                                          width:t->host_w
-                                                                                         height:t->host_h
-                                                                                      mipmapped:NO];
-            pd.usage = MTLTextureUsageShaderRead;
-            pd.storageMode = MTLStorageModePrivate;
-            dst = [s_device newTextureWithDescriptor:pd];
-            s_present_ring[slot] = dst;
-        }
         id<MTLCommandBuffer> cmd = ensure_cmd_buffer();
-        id<MTLBlitCommandEncoder> blit = [cmd blitCommandEncoder];
-        [blit copyFromTexture:t->tex
-                  sourceSlice:0 sourceLevel:0
-                 sourceOrigin:MTLOriginMake(0, 0, 0)
-                   sourceSize:MTLSizeMake(t->host_w, t->host_h, 1)
-                    toTexture:dst
-             destinationSlice:0 destinationLevel:0
-            destinationOrigin:MTLOriginMake(0, 0, 0)];
-        [blit endEncoding];
+        id<MTLTexture> dst = nv2a_metal_new_present_copy(s_device, cmd, t->tex);
+        if (!dst) {
+            fprintf(stderr, "[NV2A METAL] color snapshot allocation or blit failed; dropping presentation\n");
+#ifdef HAVE_NV2A_METAL_RT
+            nv2a_metal_rt_reset_frame();
+#endif
+            commit_cmd_buffer(0);
+            s_rt_color_history_count = s_rt_depth_history_count = 0;
+            s_rt_color_post_writes = 0;
+            s_rt_prior_color_destination = NULL;
+            s_rt_prior_color_texture = nil;
+            nv2a_rt_depth_snapshot_reset(&s_rt_depth_snapshot);
+            nv2a_rt_depth_provenance_reset(&s_rt_depth_provenance);
+            nv2a_rt_depth_provenance_reset(&s_rt_saved_depth_provenance);
+            s_rt_diag_opaque_draws = 0;
+            s_rt_diag_opaque_depth = NULL;
+            s_rt_diag_opaque_depth_texture = nil;
+            s_rt_diag_opaque_target = NULL;
+            s_ui_rect_count = 0;
+            return;
+        }
 
+        if (rt_color_history_enabled()) {
+            static uint64_t history_frames = 0;
+            static unsigned interval = 0;
+            if (!interval) {
+                const char *value = getenv("RECOMP_RT_COLOR_HISTORY_INTERVAL");
+                char *end = NULL;
+                unsigned long parsed = value ? strtoul(value, &end, 10) : 0;
+                interval = value && end != value && !*end && parsed >= 1 && parsed <= 300
+                    ? (unsigned)parsed : 300u;
+            }
+            if ((++history_frames % interval) == 0) {
+                unsigned first = s_rt_color_history_count > 256u ? s_rt_color_history_count - 256u : 0;
+                const RtColorEvent *last = s_rt_color_history_count
+                    ? &s_rt_color_history[(s_rt_color_history_count - 1u) % 256u] : NULL;
+                fprintf(stderr, "[RT COLOR HISTORY] scanout_no=%llu events=%u scanout=%08x requested=%08x exact=%u prior_target=%u prior_texture=%u prior_serial=%u current_target=%u current_texture=%u current_serial=%u serial_delta=%u post_writes=%u post_tris=%u post_blend=%u post_depth_write=%u\n",
+                        (unsigned long long)history_frames, s_rt_color_history_count, t->surface.color_va,
+                        address, (t->surface.color_va & 0x03ffffffu) == (address & 0x03ffffffu),
+                        s_rt_prior_color_destination == t,
+                        s_rt_prior_color_texture && s_rt_prior_color_texture == t->tex,
+                        s_rt_prior_color_destination == t && s_rt_prior_color_serial == t->serial,
+                        last && last->destination_target == t,
+                        last && last->destination_target == t && last->destination_texture == (__bridge const void *)t->tex,
+                        last && last->destination_target == t && last->destination_serial_after_draw == t->serial,
+                        last && last->destination_target == t ? t->serial - last->destination_serial_after_draw : 0u,
+                        last && last->destination_target == t ? s_rt_color_post_writes : 0u,
+                        last && last->destination_target == t && s_rt_color_post_writes ? s_rt_color_post_triangles : 0u,
+                        last && last->destination_target == t && s_rt_color_post_writes ? s_rt_color_post_blend : 0u,
+                        last && last->destination_target == t && s_rt_color_post_writes ? s_rt_color_post_depth_write : 0u);
+                for (unsigned i = first; i < s_rt_color_history_count; i++) {
+                    const RtColorEvent &event = s_rt_color_history[i % 256u];
+                    fprintf(stderr, "[RT COLOR HISTORY] dst=%08x src=%08x stage=%u tris=%u blend=%u depth_write=%u binding=%u\n",
+                            event.destination, event.source, event.stage, event.triangles,
+                            event.blend, event.depth_write, event.binding);
+                }
+                if (getenv("RECOMP_RT_POST_HISTORY") && last && last->destination_target == t) {
+                    unsigned begin = s_rt_color_post_writes > 16u ? s_rt_color_post_writes - 16u : 0;
+                    for (unsigned i = begin; i < s_rt_color_post_writes; i++) {
+                        const RtPostColorWrite &write = s_rt_post_color_history[i % 16u];
+                        fprintf(stderr, "[RT POST WRITE] n=%u kind=%c tris=%u blend=%u src=%x dst=%x depth_write=%u alpha=%u textures=%u vsh=%016llx rect=%u,%u,%u,%u\n",
+                                i, write.kind, write.triangles, write.blend, write.blend_src, write.blend_dst,
+                                write.depth_write, write.alpha_test, write.texture_count,
+                                (unsigned long long)write.vertex_shader, write.rect.left, write.rect.bottom,
+                                write.rect.right, write.rect.top);
+                    }
+                }
+                if (rt_ui_history_enabled()) {
+                    for (unsigned i = 0; i < s_ui_rect_count; i++) {
+                        const MetalUiRect &rect = s_ui_rects[i];
+                        const char *origin = s_ui_rect_mixed[i] ? "mixed" :
+                            s_ui_rect_origins[i] == t && s_ui_rect_origin_textures[i] == (__bridge const void *)t->tex ? "scanout" : "other";
+                        int last_target = !s_ui_rect_mixed[i] && last &&
+                            s_ui_rect_origins[i] == last->destination_target &&
+                            s_ui_rect_origin_textures[i] == last->destination_texture;
+                        fprintf(stderr, "[RT UI HISTORY] index=%u origin=%s origin_va=%08x last_destination=%u rect=%.5f,%.5f,%.5f,%.5f\n",
+                                i, origin, s_ui_rect_origin_addresses[i], last_target,
+                                rect.min_x, rect.min_y, rect.max_x, rect.max_y);
+                    }
+                }
+            }
+            /* Remember the last sampled-color draw's actual destination and
+             * version. A matching address alone cannot rule out target reuse
+             * or a later overwrite between the draw and the next flip. */
+            s_rt_prior_color_destination = NULL;
+            s_rt_prior_color_texture = nil;
+            if (s_rt_color_history_count) {
+                const RtColorEvent &last = s_rt_color_history[(s_rt_color_history_count - 1u) % 256u];
+                if (last.destination_target && last.destination_target->in_use &&
+                    (__bridge const void *)last.destination_target->tex == last.destination_texture) {
+                    s_rt_prior_color_destination = last.destination_target;
+                    s_rt_prior_color_texture = last.destination_target->tex;
+                    s_rt_prior_color_serial = last.destination_serial_after_draw;
+                }
+            }
+        }
+
+        if (rt_depth_history_enabled()) {
+            static uint64_t history_frames = 0;
+            if ((++history_frames % 300u) == 0) {
+                unsigned first = s_rt_depth_history_count > 128u ? s_rt_depth_history_count - 128u : 0;
+                fprintf(stderr, "[RT DEPTH HISTORY] frame=%llu events=%u scanout=%08x\n",
+                        (unsigned long long)history_frames, s_rt_depth_history_count, t->surface.color_va);
+                for (unsigned i = first; i < s_rt_depth_history_count; i++) {
+                    const RtDepthEvent &e = s_rt_depth_history[i % 128u];
+                    fprintf(stderr, "[RT DEPTH HISTORY] %c slot=%u tris=%u flags=%u func=%x color=%08x rect=%u,%u,%u,%u\n",
+                            e.kind, e.slot, e.count, e.flags, e.func, e.color,
+                            e.rect.left, e.rect.bottom, e.rect.right, e.rect.top);
+                }
+            }
+        }
 #ifdef HAVE_NV2A_METAL_RT
         const Nv2aRenderConfig *cfg = nv2a_render_config_get();
-        if (cfg->enable_hybrid_rt_shadows && s_last_scene_depth && s_last_scene_depth->tex &&
+        static uint64_t rt_depth_diag_frames = 0;
+        if (rt_depth_diag_enabled() && s_last_scene_depth &&
+            (++rt_depth_diag_frames == 1 || (rt_depth_diag_frames % 300u) == 0)) {
+            DepthTarget *dt = s_last_scene_depth;
+            fprintf(stderr, "[NV2A RT DEPTH] draw_seq=%llu clear_seq=%llu clear=%.9f full=%d "
+                            "draw_target_matches=%d valid=%d samples=%u\n",
+                    (unsigned long long)dt->diag_draw_seq, (unsigned long long)dt->diag_clear_seq,
+                    dt->diag_clear_depth, dt->diag_clear_full, dt->diag_draw_target == t,
+                    dt->has_valid, dt->sample_count);
+            fprintf(stderr, "[NV2A RT DEPTH] scanout=%08x last_scene=%08x\n",
+                    t->surface.color_va, s_last_scene_target ? s_last_scene_target->surface.color_va : 0);
+            for (unsigned di = 0; di < DEPTH_TARGETS; ++di) {
+                DepthTarget *candidate = &s_depth_targets[di];
+                if (!candidate->in_use)
+                    continue;
+                fprintf(stderr, "[NV2A RT DEPTH] slot=%u selected=%d size=%ux%u draw_seq=%llu "
+                                "clear_seq=%llu clear=%.9f draw_color=%08x valid=%d "
+                                "triangles=%u flags=%u func=%x rect=%u,%u,%u,%u\n",
+                        di, candidate == dt, candidate->host_w, candidate->host_h,
+                        (unsigned long long)candidate->diag_draw_seq,
+                        (unsigned long long)candidate->diag_clear_seq, candidate->diag_clear_depth,
+                        candidate->diag_draw_target ? candidate->diag_draw_target->surface.color_va : 0,
+                        candidate->has_valid, candidate->diag_draw_count, candidate->diag_draw_flags,
+                        candidate->diag_draw_func, candidate->diag_draw_rect.left,
+                        candidate->diag_draw_rect.bottom, candidate->diag_draw_rect.right,
+                        candidate->diag_draw_rect.top);
+            }
+        }
+        if (cfg->enable_hybrid_rt_shadows && s_last_scene_depth && s_last_scene_depth->in_use &&
+            s_last_scene_depth->has_valid && s_last_scene_depth->tex &&
+            nv2a_rt_depth_selection_matches(&s_last_scene_depth_selection, s_last_scene_depth,
+                                            (__bridge const void *)s_last_scene_depth->tex) &&
             s_last_scene_depth->host_w == t->host_w && s_last_scene_depth->host_h == t->host_h) {
-            rt_mask = nv2a_metal_rt_encode_shadows(cmd, s_last_scene_depth->tex,
+            id<MTLTexture> rt_depth = s_last_scene_depth->tex;
+            bool used_saved_depth = false;
+            if (nv2a_rt_depth_snapshot_matches(&s_rt_depth_snapshot, s_last_scene_depth,
+                                               s_last_scene_depth->tex) && s_rt_diag_saved_depth &&
+                s_rt_diag_saved_depth.width == t->host_w && s_rt_diag_saved_depth.height == t->host_h) {
+                rt_depth = s_rt_diag_saved_depth;
+                used_saved_depth = true;
+            }
+            rt_mask = nv2a_metal_rt_encode_shadows(cmd, rt_depth,
                                                    t->host_w, t->host_h);
+            rt_reference_mask = nv2a_metal_rt_reference_mask();
+            if (rt_mask && rt_depth_provenance_enabled()) {
+                const Nv2aRtDepthProvenance *prov = used_saved_depth ? &s_rt_saved_depth_provenance : &s_rt_depth_provenance;
+                Nv2aRtFrameStats stats = {};
+                nv2a_metal_rt_get_frame_stats(&stats);
+                int depth_match = nv2a_rt_depth_provenance_matches_depth(prov, s_last_scene_depth,
+                                                                        (__bridge const void *)s_last_scene_depth->tex);
+                fprintf(stderr, "[RT DEPTH PROVENANCE] frame=%llu source=%s writes_since_reset=%u latest_depth_match=%d latest_color_target_match=%d\n",
+                        (unsigned long long)stats.frame, used_saved_depth ? "saved" : "current", prov->writes,
+                        depth_match, depth_match && prov->color_target == t);
+            }
+            if (rt_mask && getenv("RECOMP_RT_DIAG_STAMP")) {
+                id<MTLBuffer> marker = [s_device newBufferWithLength:8 options:MTLResourceStorageModeShared];
+                Nv2aRtFrameStats stats = {};
+                nv2a_metal_rt_get_frame_stats(&stats);
+                if (nv2a_metal_encode_frame_marker(cmd, marker, (uint32_t)stats.frame))
+                    color_marker = marker;
+            }
         } else {
             nv2a_metal_rt_reset_frame();
         }
@@ -3975,27 +4655,38 @@ static void publish_scanout_to_metal_layer(uint32_t address, uint64_t bytes)
         /* Fallback for CPU-only splash screens written directly to guest RAM. */
         uint32_t phys = address & 0x03FFFFFFu;
         if (phys + 640u * 480u * 4u <= 0x04000000u) {
-            if (!s_cpu_scanout_tex) {
-                MTLTextureDescriptor *cd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-                                                                                              width:640 height:480 mipmapped:NO];
-                cd.usage = MTLTextureUsageShaderRead;
-                cd.storageMode = MTLStorageModeShared;
-                s_cpu_scanout_tex = [s_device newTextureWithDescriptor:cd];
-            }
+            MTLTextureDescriptor *cd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                          width:640 height:480 mipmapped:NO];
+            cd.usage = MTLTextureUsageShaderRead;
+            cd.storageMode = MTLStorageModeShared;
+            id<MTLTexture> cpu_tex = [s_device newTextureWithDescriptor:cd];
             const uint8_t *src = (const uint8_t *)((uintptr_t)xbox_GetMemoryOffset() + address);
-            [s_cpu_scanout_tex replaceRegion:MTLRegionMake2D(0, 0, 640, 480)
-                                 mipmapLevel:0
-                                   withBytes:src
-                                 bytesPerRow:640u * 4u];
-            pub_tex = s_cpu_scanout_tex;
+            [cpu_tex replaceRegion:MTLRegionMake2D(0, 0, 640, 480)
+                       mipmapLevel:0 withBytes:src bytesPerRow:640u * 4u];
+            pub_tex = cpu_tex;
             pub_w = 640;
             pub_h = 480;
             is_hdr = 0;
         }
     }
 
+    /* Bound each diagnostic history to a scanout attempt, including misses. */
+    if (!t || !t->tex) {
+        s_rt_prior_color_destination = NULL;
+        s_rt_prior_color_texture = nil;
+    }
+    s_rt_color_history_count = 0;
+    s_rt_color_post_writes = 0;
+    s_rt_depth_history_count = 0;
+    nv2a_rt_depth_snapshot_reset(&s_rt_depth_snapshot);
+    nv2a_rt_depth_provenance_reset(&s_rt_depth_provenance);
+    nv2a_rt_depth_provenance_reset(&s_rt_saved_depth_provenance);
+    s_rt_diag_opaque_draws = 0;
+    s_rt_diag_opaque_depth = NULL;
+    s_rt_diag_opaque_depth_texture = nil;
+    s_rt_diag_opaque_target = NULL;
     if (pub_tex) {
-        metal_present_publish_texture(s_device, s_queue, pub_tex, rt_mask, pub_w, pub_h, is_hdr,
+        metal_present_publish_texture(s_device, s_queue, pub_tex, rt_mask, rt_reference_mask, color_marker, pub_w, pub_h, is_hdr,
                                       s_ui_rects, s_ui_rect_count);
         s_ui_rect_count = 0;
         s_scanout_direct++;
@@ -4039,6 +4730,7 @@ extern "C" void nv2a_metal_sync_surfaces(uint32_t address, uint64_t bytes, unsig
                     if (s_depth_targets[i].in_use) {
                         if (s_enc_depth == &s_depth_targets[i])
                             end_active_encoder();
+                        rt_depth_forget_replaced_scene(&s_depth_targets[i]);
                         s_depth_targets[i].has_valid = 0;
                         s_depth_targets[i].has_dirty = 0;
                     }
@@ -4052,6 +4744,7 @@ extern "C" void nv2a_metal_sync_surfaces(uint32_t address, uint64_t bytes, unsig
                     if (has_sw && dt->zbuf != zd && (!zs || dt->stencil != zs))
                         continue;
                     export_depth_target(dt);
+                    rt_depth_forget_replaced_scene(dt);
                     dt->has_valid = 0;
                 }
             }

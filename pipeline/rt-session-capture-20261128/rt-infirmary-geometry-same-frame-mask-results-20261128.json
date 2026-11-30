@@ -1,0 +1,65 @@
+{
+  "note": "full and static-only masks from same rendered frame; differences show effect of recorded view-space geometry, not proof of correctness",
+  "frames": [
+    {
+      "frame": "snap_000_mask.pgm",
+      "width": 960,
+      "height": 540,
+      "changed_gt_1_pct": 2.377507716049383,
+      "changed_gt_6_pct": 2.376350308641975,
+      "max_abs": 255,
+      "darker_pct": 2.377507716049383,
+      "lighter_pct": 0.0
+    },
+    {
+      "frame": "snap_001_mask.pgm",
+      "width": 960,
+      "height": 540,
+      "changed_gt_1_pct": 2.3821373456790123,
+      "changed_gt_6_pct": 2.380401234567901,
+      "max_abs": 255,
+      "darker_pct": 2.3821373456790123,
+      "lighter_pct": 0.0
+    },
+    {
+      "frame": "snap_002_mask.pgm",
+      "width": 960,
+      "height": 540,
+      "changed_gt_1_pct": 2.373070987654321,
+      "changed_gt_6_pct": 2.3717206790123457,
+      "max_abs": 255,
+      "darker_pct": 2.373070987654321,
+      "lighter_pct": 0.0
+    },
+    {
+      "frame": "snap_003_mask.pgm",
+      "width": 960,
+      "height": 540,
+      "changed_gt_1_pct": 2.371141975308642,
+      "changed_gt_6_pct": 2.3697916666666665,
+      "max_abs": 255,
+      "darker_pct": 2.371141975308642,
+      "lighter_pct": 0.0
+    },
+    {
+      "frame": "snap_004_mask.pgm",
+      "width": 960,
+      "height": 540,
+      "changed_gt_1_pct": 2.377314814814815,
+      "changed_gt_6_pct": 2.3757716049382713,
+      "max_abs": 255,
+      "darker_pct": 2.377314814814815,
+      "lighter_pct": 0.0
+    },
+    {
+      "frame": "snap_005_mask.pgm",
+      "width": 960,
+      "height": 540,
+      "changed_gt_1_pct": 2.3748070987654324,
+      "changed_gt_6_pct": 2.3740354938271606,
+      "max_abs": 255,
+      "darker_pct": 2.3748070987654324,
+      "lighter_pct": 0.0
+    }
+  ]
+}

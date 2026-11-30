@@ -1,0 +1,18 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "8b5e63e75c3ac8e3b63e1d86afa80ffffb0ae6623789e8f2027cc06cc632bf9a",
+  "active_map_seen": true,
+  "input_ack": true,
+  "direct_s16_records": [],
+  "fresh_samples": [
+    "60.00",
+    "59.94",
+    "45.00",
+    "45.95",
+    "48.95"
+  ],
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 55.3,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-camera-basis-audit-20261128.log"
+}

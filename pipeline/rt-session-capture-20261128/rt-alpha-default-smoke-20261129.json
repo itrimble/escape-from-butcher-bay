@@ -1,0 +1,8 @@
+{
+  "binary_sha256": "0cfc9f5c1cc48d22cb7ad1bbdd00effbd7d36dd8b572df91a11dd9166e3ada42",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-alpha-default-smoke-izkt5j4z/run.log",
+  "ready": false,
+  "reason": "free space below 300 MiB",
+  "elapsed_seconds": 51.2,
+  "limitations": "No image or default alpha shadow fidelity verified. Alpha tag count is diagnostic only and cannot count untagged alpha draws."
+}

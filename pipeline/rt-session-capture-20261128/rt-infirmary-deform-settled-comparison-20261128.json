@@ -1,0 +1,27 @@
+{
+  "baseline_run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-bkisgtk4",
+  "enabled_run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-oqjag17o",
+  "binary_sha256": "29479dc696b3352c78afb1c71c9edb54041414cbac2d7506fd99bade10fa74ee",
+  "same_binary": true,
+  "capture_ready": [
+    true,
+    true
+  ],
+  "input_ack": [
+    true,
+    true
+  ],
+  "extra_settle_seconds": [
+    20,
+    20
+  ],
+  "deforming_draw_recorded_enabled": true,
+  "closest_rt_off_frames": {
+    "baseline": "snap_005_rt_off.bmp",
+    "enabled": "snap_003_rt_off.bmp",
+    "mean_abs_rgb": 29.0868,
+    "pixel_pct_max_rgb_delta_above_6": 91.152
+  },
+  "visual_inspection": "Baseline shows a wide room view; enabled shows a close guard view. Both inspected images are clear of the mission overlay. Camera/game state differs substantially, so visual differences cannot be attributed to the experiment.",
+  "comparison_valid": false
+}

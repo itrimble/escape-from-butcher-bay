@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(EscapeFromButcherBay C)
+include(CTest)
 if(APPLE)
     enable_language(OBJCXX)
 endif()
@@ -9,6 +10,43 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 set(XBOXRECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/xboxrecomp" CACHE PATH
     "Path to the xboxrecomp toolkit")
+
+if(BUILD_TESTING)
+    enable_language(CXX)
+    add_executable(test_vsh_light tests/test_vsh_light.cpp)
+    target_include_directories(test_vsh_light PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${XBOXRECOMP_DIR}/src/kernel)
+    add_test(NAME vsh_light COMMAND test_vsh_light)
+    add_executable(test_warp_guest_string tests/test_warp_guest_string.c)
+    target_include_directories(test_warp_guest_string PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    add_test(NAME warp_guest_string COMMAND test_warp_guest_string)
+    add_executable(test_warp_scene_signal tests/test_warp_scene_signal.c)
+    target_include_directories(test_warp_scene_signal PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    add_test(NAME warp_scene_signal COMMAND test_warp_scene_signal)
+    if(APPLE)
+        add_executable(test_rt_visibility tests/test_rt_visibility.mm)
+        target_compile_options(test_rt_visibility PRIVATE -fobjc-arc)
+        target_link_libraries(test_rt_visibility PRIVATE "-framework Metal" "-framework Foundation")
+        add_test(NAME rt_visibility COMMAND test_rt_visibility ${CMAKE_CURRENT_SOURCE_DIR}/src/nv2a_metal_rt.mm)
+        set_tests_properties(rt_visibility PROPERTIES SKIP_RETURN_CODE 77)
+        add_executable(test_rt_record tests/test_rt_record.mm src/nv2a_vsh_msl.c ${XBOXRECOMP_DIR}/src/kernel/nv2a_vsh_interp.c)
+        target_include_directories(test_rt_record PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${XBOXRECOMP_DIR}/src/kernel)
+        target_compile_options(test_rt_record PRIVATE -fobjc-arc)
+        target_link_libraries(test_rt_record PRIVATE "-framework Metal" "-framework Foundation")
+        add_test(NAME rt_record COMMAND test_rt_record)
+        set_tests_properties(rt_record PROPERTIES SKIP_RETURN_CODE 77)
+        add_executable(test_metal_seed tests/test_metal_seed.mm)
+        target_compile_options(test_metal_seed PRIVATE -fobjc-arc)
+        target_link_libraries(test_metal_seed PRIVATE "-framework Metal" "-framework Foundation")
+        add_test(NAME metal_seed COMMAND test_metal_seed)
+        set_tests_properties(metal_seed PROPERTIES SKIP_RETURN_CODE 77)
+        add_executable(test_metal_depth_copy tests/test_metal_depth_copy.mm)
+        target_compile_options(test_metal_depth_copy PRIVATE -fobjc-arc)
+        target_link_libraries(test_metal_depth_copy PRIVATE "-framework Metal" "-framework Foundation")
+        add_test(NAME metal_depth_copy COMMAND test_metal_depth_copy)
+        set_tests_properties(metal_depth_copy PROPERTIES SKIP_RETURN_CODE 77)
+    endif()
+endif()
 
 option(RECOMP_RUNTIME_ASAN "Instrument the native runtime with AddressSanitizer" OFF)
 if(RECOMP_RUNTIME_ASAN)
@@ -113,6 +151,7 @@ add_executable(EscapeFromButcherBay
     src/nv2a_render_config.c
     src/recomp_manual.c
     src/warp_hotkeys.c
+    src/warp_probe.c
     src/recomp_ui.c
     src/recomp_missing_entries.c
     ${RECOMP_GEN_SOURCES}

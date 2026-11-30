@@ -1,0 +1,14 @@
+{
+  "level": "Pa2_Diner",
+  "readiness": "provisional readiness",
+  "lit_frame": true,
+  "reason": "lit frame",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-switch-readiness-76se8flu",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-switch-readiness-76se8flu/run.log",
+  "snapshots": [
+    "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-switch-readiness-76se8flu/snaps/snap_000.bmp"
+  ],
+  "binary_sha256": "fdb50d61aec0e81f2ba933f3321db4ce9ccef5303190a94a8661678e9dd2698c",
+  "elapsed_seconds": 56.1,
+  "limitations": "A request, target package open, fresh samples and bright frame do not prove scene identity or load completion."
+}

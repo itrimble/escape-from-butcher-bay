@@ -1,0 +1,16 @@
+(lldb) process attach --pid 49471
+Process 49471 stopped
+* thread #1, queue = 'com.apple.main-thread', stop reason = signal SIGSTOP
+       frame #0: 0x000000019010bc34 libsystem_kernel.dylib`mach_msg2_trap + 8
+libsystem_kernel.dylib`mach_msg2_trap:
+->  0x19010bc34 <+8>: ret    
+
+libsystem_kernel.dylib`macx_swapon:
+    0x19010bc38 <+0>: mov    x16, #-0x30               ; =-48 
+    0x19010bc3c <+4>: svc    #0x80
+    0x19010bc40 <+8>: ret    
+Target 0: (EscapeFromButcherBay) stopped.
+Executable binary set to "/Users/ian/projects/escape-from-butcher-bay/build/EscapeFromButcherBay".
+Architecture set to: arm64-apple-macosx-.
+(lldb) command script import /Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/experimental-depth/heap-stages-inspect_heap.py
+error: module importing failed: Python discourages dashes in module names: heap-stages-inspect_heap

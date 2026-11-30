@@ -1,0 +1,18 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "52cbd41bffa8d9be9f98cff5e94b7787ec5e680f61d2d98d1a16cb1317e3ad86",
+  "active_map_seen": true,
+  "input_ack": true,
+  "direct_s16_records": [],
+  "fresh_samples": [
+    "60.00",
+    "59.94",
+    "59.94",
+    "60.00",
+    "60.88"
+  ],
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 55.19,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-rigid-direct-s16-final-audit-20261128.log"
+}

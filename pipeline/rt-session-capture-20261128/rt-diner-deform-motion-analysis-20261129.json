@@ -1,0 +1,36 @@
+{
+  "manifest": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-diner-deform-motion-20261129.json",
+  "level": "Pa2_Diner",
+  "binary_sha256": "63deca96a380ba3f8d124e0e8f2a94035dfeae4a4b11fd52ef01d645e4d293fe",
+  "frames": [
+    {
+      "frame": 0,
+      "reference_miss_to_full_depth_match": 37912,
+      "full_approx_depth_match_pct": 97.7118,
+      "reference_approx_depth_match_pct": 90.3985,
+      "full_camera_misses": 11862
+    },
+    {
+      "frame": 1,
+      "reference_miss_to_full_depth_match": 47602,
+      "full_approx_depth_match_pct": 99.6956,
+      "reference_approx_depth_match_pct": 90.5131,
+      "full_camera_misses": 1578,
+      "rgb_change_gt_6_vs_previous_pixels": 57183,
+      "center_character_region_change_gt_6": 8277
+    },
+    {
+      "frame": 2,
+      "reference_miss_to_full_depth_match": 47912,
+      "full_approx_depth_match_pct": 99.6634,
+      "reference_approx_depth_match_pct": 90.4211,
+      "full_camera_misses": 1745,
+      "rgb_change_gt_6_vs_previous_pixels": 60635,
+      "center_character_region_change_gt_6": 9401
+    }
+  ],
+  "method": "Each mask compared against its own same-frame static-only mask; approximate camera-depth tolerance max(5 units,5%). Consecutive RT-off images box-downsampled to 960x540 and compared with max-channel delta >6/255.",
+  "limitations": "Three sparse frames from one capture interval, view includes name overlay. Image changes are not proof of exact animated mesh tracking, and depth agreement is approximate. No shadow correctness, continuous motion or performance claim. No RT limit counters were enabled, so build-budget or instance-limit drops cannot be confirmed or ruled out.",
+  "visual_review": "The center NPC changes pose between frames while the view shifts slightly. In frame 0, the full camera-ray miss overlay covers much of the left NPC head and torso; this region mostly matches in frames 1 and 2. Sparse samples do not establish why the first frame missed it.",
+  "miss_overlay": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-diner-deform-motion-misses-20261129.png"
+}

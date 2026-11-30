@@ -1,0 +1,25 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "8b60dfccf895181b3253ee5e729b97ebb81ccd9ed3864d38e51024443c35e930",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-bias-control-1tky84pl",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-bias-control-1tky84pl/run.log",
+  "diagnostics": {
+    "RECOMP_RT_DIAG_DEFORM_VSH": "1",
+    "RECOMP_RT_DIAG_GEOMETRY_AB": "1",
+    "RECOMP_RT_TRACE_DIAG": "9",
+    "RECOMP_RT_DIAG_BIAS_AB": "unset"
+  },
+  "target_package_opened": true,
+  "movement_ack": true,
+  "fresh_after_move": true,
+  "fresh_samples": [
+    60.0,
+    60.94,
+    60.0,
+    59.94,
+    59.94
+  ],
+  "reason": "five fresh reports after input",
+  "elapsed_seconds": 71.5,
+  "warnings": "One log-only control; not a visual test, performance benchmark, or proof of cause."
+}

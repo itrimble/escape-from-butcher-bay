@@ -1,0 +1,16 @@
+{
+  "binary_sha256": "72de4f9cb7798b70290ced4d4a6f9927c148e66b9757aeacf8508a9e39538751",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-deform-build-count-so_ulmml/run.log",
+  "reason": "interval completed",
+  "movement_ack": true,
+  "samples": 607,
+  "fresh_fps_samples": 10,
+  "fresh_fps_min": 59.88,
+  "mean_builds": 37.88797364085667,
+  "mean_view_space_builds": 37.88797364085667,
+  "mean_other_builds": 0,
+  "frames_with_build_drops": 0,
+  "max_build_drops": 0,
+  "elapsed_seconds": 76.2,
+  "limitations": "Opt-in deform geometry; view-space builds are not necessarily distinct characters. No image, frame identity or controlled performance proof."
+}

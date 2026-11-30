@@ -1,0 +1,90 @@
+{
+  "reclaim": true,
+  "levels": [
+    {
+      "level": "Pa1_Infirmary",
+      "active": true,
+      "fresh_fps": [
+        56.89,
+        7.98,
+        54.0,
+        59.94,
+        59.88,
+        58.0,
+        59.94,
+        58.94
+      ],
+      "last_five_fresh": true
+    },
+    {
+      "level": "Pa2_Diner",
+      "active": true,
+      "fresh_fps": [
+        11.0,
+        18.0,
+        60.0,
+        58.94,
+        47.95,
+        52.89,
+        60.0,
+        60.0
+      ],
+      "last_five_fresh": true
+    },
+    {
+      "level": "Pa2_Hangar",
+      "active": true,
+      "fresh_fps": [
+        27.0,
+        59.0,
+        58.94,
+        59.94,
+        59.94,
+        60.0,
+        59.94,
+        59.46
+      ],
+      "last_five_fresh": true
+    },
+    {
+      "level": "Pa3_CryoPyramids",
+      "active": true,
+      "fresh_fps": [
+        9.0,
+        39.0,
+        59.94,
+        60.0,
+        59.94,
+        41.96,
+        43.87,
+        20.9
+      ],
+      "last_five_fresh": true
+    },
+    {
+      "level": "Pa3_FinalBattle",
+      "active": true,
+      "fresh_fps": [
+        6.0,
+        3.99,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "last_five_fresh": false
+    }
+  ]
+}

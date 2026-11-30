@@ -1,0 +1,30 @@
+{
+  "binary_sha256": "65a8ec9af2c68edc2fd01a3e3ead6b027088746a639ebcaa693baa4e2605cf15",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-switch-multi-0d24pu7_",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-switch-multi-0d24pu7_/run.log",
+  "records": [
+    {
+      "level": "Pa2_Diner",
+      "readiness": "provisional readiness",
+      "lit_frame": true,
+      "new_snapshots": [],
+      "elapsed_seconds": 55.9
+    },
+    {
+      "level": "Pa2_Courtyard",
+      "readiness": "provisional readiness",
+      "lit_frame": true,
+      "new_snapshots": [],
+      "elapsed_seconds": 60.6
+    },
+    {
+      "level": "Pa3_CorpOffice",
+      "readiness": "provisional readiness",
+      "lit_frame": true,
+      "new_snapshots": [],
+      "elapsed_seconds": 65.5
+    }
+  ],
+  "reason": "complete",
+  "limitations": "Requests, package opens, fresh samples and bright images do not establish exact scene identity or completed story state; visual review separate; no performance benchmark."
+}

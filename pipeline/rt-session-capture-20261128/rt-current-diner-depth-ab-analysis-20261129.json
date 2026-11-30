@@ -1,0 +1,25 @@
+{
+  "capture_manifest": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-current-diner-depth-ab-20261129.json",
+  "level": "Pa2_Diner",
+  "binary_sha256": "d4f1cacb16d72a0e839b7c082e720aa78ffb3fb8c17a6bde1ab2fd233153cd03",
+  "mask_size": [
+    960,
+    540
+  ],
+  "tolerance": "max(5 game units, 5% of reconstructed camera-ray distance)",
+  "full_counts": {
+    "128": 49346,
+    "191": 1012,
+    "223": 468042
+  },
+  "reference_without_small_counts": {
+    "128": 49346,
+    "191": 1012,
+    "223": 468042
+  },
+  "reference_to_full_transitions": {},
+  "full_match_pct": 90.2859,
+  "reference_match_pct": 90.2859,
+  "meaning": "128=no camera-ray hit; 191=hit at depth outside tolerance; 223=hit at depth inside tolerance; other codes are skipped/invalid depth. Full includes eligible <8-triangle geometry; reference excludes that class but includes any other enabled classes.",
+  "limitations": "One frame, experimental small-mesh inclusion, no preserved-depth override or packed/deformation diagnostic enabled. Approximate depth agreement does not prove same surface, correct materials, correct occluders, moving geometry coverage or shadow behavior. No performance conclusion."
+}

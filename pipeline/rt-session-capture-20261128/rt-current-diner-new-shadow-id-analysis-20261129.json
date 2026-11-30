@@ -1,0 +1,31 @@
+{
+  "capture_manifest": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-current-diner-new-shadow-id-20261129.json",
+  "binary_sha256": "a3ad76dd256b9b74a0668101486959db812bb521fc3eeb49a101ea41e68841fd",
+  "level": "Pa2_Diner",
+  "mask_size": [
+    960,
+    540
+  ],
+  "full_identity_counts": {
+    "0": 514687,
+    "32": 1647,
+    "160": 1182,
+    "192": 884
+  },
+  "reference_identity_counts": {
+    "0": 468536,
+    "32": 49864
+  },
+  "meanings": {
+    "0": "no classified new darkening or skipped",
+    "32": "camera ray missed: inconclusive",
+    "64": "camera-ray depth mismatch: inconclusive",
+    "128": "invalid instance identity",
+    "160": "same instance different triangle",
+    "176": "different instance shared cached BLAS",
+    "192": "different cached BLAS",
+    "224": "same instance and primitive"
+  },
+  "method": "Single frame; full trace and reference static mask 1 traced from same biased origin and light, classified only if unfiltered full visibility is more than 1/255 darker. Camera hit must agree with raster depth within max(5 units,5%).",
+  "limitations": "Unfiltered diagnostic, not exact attribution for separately captured bilateral-filtered masks. Same instance may cast genuine self-shadow; different BLAS can contain related or duplicate actor geometry. Camera misses and mismatches are inconclusive. One view with experimental deformation enabled; shadow correctness, exact viewpoint and performance unverified."
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "level": "Pa3_CorpOffice",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-er_bncp8",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      54.95,
+      59.94,
+      50.0,
+      60.0,
+      48.95,
+      57.94
+    ],
+    "binary_sha256": "083b181723dab9d3890408d4a1fae33d9fbc5e8d683f8d8a9360bb34721975aa",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-er_bncp8/level-00"
+  },
+  {
+    "level": "Pa3_FinalBattle",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-er_bncp8",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      42.0,
+      35.96,
+      28.0,
+      46.95,
+      39.92,
+      45.95
+    ],
+    "binary_sha256": "083b181723dab9d3890408d4a1fae33d9fbc5e8d683f8d8a9360bb34721975aa",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-er_bncp8/level-01"
+  }
+]

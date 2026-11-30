@@ -1,0 +1,83 @@
+{
+  "binary_sha256": "936bfe848bbdd252a7f9d56b3afec928c46d5a39eecccf75db71260406239901",
+  "configuration": "small meshes and preserved depth diagnostics; default 32 BLAS builds/frame; 4 seconds forward per level; no snapshots",
+  "records": [
+    {
+      "level": "Pa2_Diner",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "input_ack": true,
+      "unexpected_map": null,
+      "limit_samples": [
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "limit_delta": null,
+      "fresh_samples": [
+        1.0,
+        0.0,
+        2.0,
+        0.0,
+        1.0
+      ],
+      "running_at_end": true
+    },
+    {
+      "level": "Pa2_Courtyard",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "input_ack": true,
+      "unexpected_map": null,
+      "limit_samples": [],
+      "limit_delta": null,
+      "fresh_samples": [
+        1.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0
+      ],
+      "running_at_end": true
+    },
+    {
+      "level": "Pa3_FinalBattle",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "input_ack": true,
+      "unexpected_map": null,
+      "limit_samples": [],
+      "limit_delta": null,
+      "fresh_samples": [
+        2.0,
+        2.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "running_at_end": true
+    },
+    {
+      "level": "Pa3_CorpOffice",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "input_ack": false,
+      "unexpected_map": null,
+      "limit_samples": [],
+      "limit_delta": null,
+      "fresh_samples": [
+        1.0,
+        0.0,
+        2.0
+      ],
+      "running_at_end": false
+    }
+  ],
+  "process_exit_code": -15,
+  "elapsed_seconds": 101.22,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-small-mesh-motion-sweep-20261128.log",
+  "measurement_valid": false,
+  "invalid_reason": "Runner did not require settled positive fresh FPS or two RT counter samples before movement and subsequent level switches. Fresh rates were already near 0-2 before/through the first movement. The last child was intentionally terminated."
+}

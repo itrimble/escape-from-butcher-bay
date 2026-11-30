@@ -1,0 +1,44 @@
+{
+  "level": "Pa2_Diner",
+  "source_results": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-diner-small-meshes-20261128.json",
+  "source_raw_frames": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-4jlbw_fg/level-00",
+  "source_binary_sha256": "f4c72da848c34bce9374b6972bc6a9855e839ac3e618b99c4f50451fbc1ee234",
+  "recorded_strength": 0.38,
+  "method": "At 1920x1080, bilinearly upsample saved 960x540 mask to prescale RT-off/on BMP size. Predict on from quantized RT-off using strength 0.38 and smoothstep(0.03,0.14, Rec.709 luminance). Compare maximum RGB channel error. Threshold masked means interpolated visibility <250/255. All three inputs are same-frame captures.",
+  "limitations": "Approximation: saved textures are quantized, input may have been HDR, CPU interpolation may differ from Metal, UI exclusion is not reconstructed. Hypothetical unweighted composite is a calculation, not an actual capture and not a correctness recommendation. Old experimental small-mesh build; no current-build or other-scene conclusion.",
+  "frames": [
+    {
+      "frame": 0,
+      "full_resolution_masked_pixels": 92421,
+      "formula_within_2_per_channel_pixels": 92306,
+      "formula_within_2_pct": 99.8756,
+      "mean_max_channel_error": 0.1866,
+      "very_dark_masked_pixels": 54324,
+      "very_dark_observed_delta_gt_2": 0,
+      "masked_observed_delta_gt_2": 10894,
+      "masked_unweighted_hypothetical_delta_gt_2": 28995
+    },
+    {
+      "frame": 1,
+      "full_resolution_masked_pixels": 92220,
+      "formula_within_2_per_channel_pixels": 92093,
+      "formula_within_2_pct": 99.8623,
+      "mean_max_channel_error": 0.1853,
+      "very_dark_masked_pixels": 54452,
+      "very_dark_observed_delta_gt_2": 0,
+      "masked_observed_delta_gt_2": 10623,
+      "masked_unweighted_hypothetical_delta_gt_2": 28926
+    },
+    {
+      "frame": 2,
+      "full_resolution_masked_pixels": 92264,
+      "formula_within_2_per_channel_pixels": 92130,
+      "formula_within_2_pct": 99.8548,
+      "mean_max_channel_error": 0.1855,
+      "very_dark_masked_pixels": 54581,
+      "very_dark_observed_delta_gt_2": 0,
+      "masked_observed_delta_gt_2": 10925,
+      "masked_unweighted_hypothetical_delta_gt_2": 28767
+    }
+  ]
+}

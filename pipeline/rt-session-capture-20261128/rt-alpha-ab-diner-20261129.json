@@ -1,0 +1,39 @@
+{
+  "binary_sha256": "938c386acdf3ab114209b33e1e8145046702f7b3702245740c8642e561fd5788",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-alpha-ab-7210fugc/run.log",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-alpha-ab-7210fugc",
+  "reason": "capture files produced",
+  "movement_ack": true,
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 1.4039725065231323,
+      "delta_max": 19.0,
+      "changed_pct": 0.04210069444444445,
+      "mean_luminance": 34.847740173339844,
+      "bright_pixel_pct": 80.24088541666666,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "mask_frame": 852,
+      "mask_frame_scope": "RT mask only; color frame is not verified",
+      "classification_counts": {
+        "128": 617,
+        "191": 1025,
+        "223": 516750
+      },
+      "camera_depth_match_pct": 99.68325128474204,
+      "reference_mask_frame": 852,
+      "geometry_depth_transitions": {
+        "128->223": 918,
+        "223->191": 1025
+      },
+      "published_seq": 963,
+      "published_rt_frame": 852,
+      "mask_matches_published_rt_frame": true,
+      "alpha_instances": 2,
+      "build_drops": 0
+    }
+  ],
+  "elapsed_seconds": 68.6,
+  "limitations": "Only collected alpha-tested draws are tagged; mode 5 is an approximate camera-depth diagnostic, not a shadow mask; stamp proves mask frame not color/depth texture identity."
+}

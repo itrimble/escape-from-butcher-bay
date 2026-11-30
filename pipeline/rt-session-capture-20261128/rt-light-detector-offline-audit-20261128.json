@@ -1,0 +1,49 @@
+{
+  "source": "Complete RT VSH instruction records retained in session logs; one record per distinct hash.",
+  "before_ilu_fix": "Current detector with ILU-provenance invalidation removed; other preceding changes retained.",
+  "scope": "Not an exhaustive set of game shaders or light passes.",
+  "matched_program_count": 8,
+  "differing_program_count": 0,
+  "programs": [
+    {
+      "program_hash": "589ca65755e84243",
+      "before_ilu_fix": -1,
+      "current": -1
+    },
+    {
+      "program_hash": "6fa06d7e4c70fded",
+      "before_ilu_fix": 11,
+      "current": 11
+    },
+    {
+      "program_hash": "99df9a258b4f20a2",
+      "before_ilu_fix": -1,
+      "current": -1
+    },
+    {
+      "program_hash": "abbdc5e01e36fa76",
+      "before_ilu_fix": -1,
+      "current": -1
+    },
+    {
+      "program_hash": "b13ff314070825d0",
+      "before_ilu_fix": -1,
+      "current": -1
+    },
+    {
+      "program_hash": "bdf197ea5ffab5a6",
+      "before_ilu_fix": -1,
+      "current": -1
+    },
+    {
+      "program_hash": "cacfe14ee2ceaf61",
+      "before_ilu_fix": -1,
+      "current": -1
+    },
+    {
+      "program_hash": "ebadfed8d7348105",
+      "before_ilu_fix": -1,
+      "current": -1
+    }
+  ]
+}

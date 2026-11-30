@@ -1,0 +1,106 @@
+{
+  "level": "Pa2_Diner",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-pcfeipvp",
+  "loaded": true,
+  "active_map_seen": true,
+  "capture_ready": true,
+  "fps": [
+    57.94,
+    59.88,
+    54.95,
+    60.0,
+    58.94,
+    59.94
+  ],
+  "binary_sha256": "47ab2e7df765f8ea58dd7af49329e4e6d8644f6fc80da4f39124ff1471dfcd9a",
+  "note": "",
+  "session": true,
+  "pre_capture_pad": "lup:4000",
+  "pre_capture_input_ack": true,
+  "settle_seconds": 10,
+  "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-pcfeipvp/level-00",
+  "diagnostic_ray_view": "0.5,-1,0.5,1000",
+  "mask_semantics": "primary: experimental view-space geometry only; static_mask: rigid geometry only; classification, not shadows",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 2.7947206497192383,
+      "delta_max": 19.0,
+      "changed_pct": 15.236593364197532,
+      "mean_luminance": 34.811302185058594,
+      "bright_pixel_pct": 80.18465470679013,
+      "mask_valid": true,
+      "mask_kind": "ray_classification",
+      "classification_counts": {
+        "96": 1498,
+        "191": 504981,
+        "223": 11921
+      },
+      "ray_hit_pct": 2.2995756172839505,
+      "static_to_deform_ray_codes": {
+        "191->223": 9920,
+        "223->191": 463176
+      }
+    },
+    {
+      "frame": 1,
+      "delta_mean": 2.803494691848755,
+      "delta_max": 18.0,
+      "changed_pct": 15.280719521604938,
+      "mean_luminance": 34.9015998840332,
+      "bright_pixel_pct": 80.37717013888889,
+      "mask_valid": true,
+      "mask_kind": "ray_classification",
+      "classification_counts": {
+        "96": 1499,
+        "191": 505022,
+        "223": 11879
+      },
+      "ray_hit_pct": 2.291473765432099,
+      "static_to_deform_ray_codes": {
+        "191->223": 9881,
+        "223->191": 463585
+      }
+    },
+    {
+      "frame": 2,
+      "delta_mean": 2.8022286891937256,
+      "delta_max": 17.0,
+      "changed_pct": 15.248987268518519,
+      "mean_luminance": 34.892616271972656,
+      "bright_pixel_pct": 80.3675250771605,
+      "mask_valid": true,
+      "mask_kind": "ray_classification",
+      "classification_counts": {
+        "96": 1497,
+        "191": 504707,
+        "223": 12196
+      },
+      "ray_hit_pct": 2.3526234567901234,
+      "static_to_deform_ray_codes": {
+        "191->223": 10108,
+        "223->191": 463490
+      }
+    },
+    {
+      "frame": 3,
+      "delta_mean": 2.807976484298706,
+      "delta_max": 18.0,
+      "changed_pct": 15.285542052469136,
+      "mean_luminance": 34.94732666015625,
+      "bright_pixel_pct": 80.47844328703704,
+      "mask_valid": true,
+      "mask_kind": "ray_classification",
+      "classification_counts": {
+        "96": 1499,
+        "191": 503752,
+        "223": 13149
+      },
+      "ray_hit_pct": 2.5364583333333335,
+      "static_to_deform_ray_codes": {
+        "191->223": 10934,
+        "223->191": 463675
+      }
+    }
+  ]
+}

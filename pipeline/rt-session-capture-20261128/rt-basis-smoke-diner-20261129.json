@@ -1,0 +1,9 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "d4f1cacb16d72a0e839b7c082e720aa78ffb3fb8c17a6bde1ab2fd233153cd03",
+  "package_open_and_fresh": true,
+  "elapsed_seconds": 55.2,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-basis-smoke-diner-20261129.log",
+  "visual_verified": false,
+  "data_source": "reused isolated smoke data"
+}

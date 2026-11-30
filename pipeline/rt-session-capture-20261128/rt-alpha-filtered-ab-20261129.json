@@ -1,0 +1,31 @@
+{
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-alpha-filtered-ab-zf2vvdme",
+  "binary_sha256": "2ad772969c87a8ea93672b3fb00864237258d90996c616ea9706732bf12d1d2b",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 0.03631381690502167,
+      "delta_max": 33.0,
+      "changed_pct": 0.1476658950617284,
+      "mean_luminance": 34.72441482543945,
+      "bright_pixel_pct": 80.09114583333333,
+      "mask_valid": true,
+      "mask_frame": 731,
+      "mask_frame_scope": "RT mask only; color frame is not verified",
+      "occluded_pct": 3.5882112378277444,
+      "reference_mask_frame": 731,
+      "geometry_changed_pct": 0.034722758067254125,
+      "geometry_darker_pct": 0.0,
+      "geometry_lighter_pct": 0.034722758067254125,
+      "published_seq": 841,
+      "published_rt_frame": 731,
+      "alpha_tagged_instances": 4,
+      "alpha_snapshots": 4,
+      "alpha_trace_active": true,
+      "mask_matches_published_rt_frame": true
+    }
+  ],
+  "reference": "same geometry, opaque filtered shadow rays",
+  "primary": "experimental filtered shadow rays with level-zero alpha for supported materials",
+  "limitations": "mask stamps do not prove color or source depth identity; source textures and shadows lack verified LOD and no performance or temporal claim; map completion unverified"
+}

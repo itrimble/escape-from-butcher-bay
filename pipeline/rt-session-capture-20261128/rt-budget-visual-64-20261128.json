@@ -1,0 +1,43 @@
+{
+  "level": "Pa2_Diner",
+  "budget": 64,
+  "binary_sha256": "74ed7773c8c4d2cfc91efdfd75920e2a8e87c81d04a5d595c6d076c5e804de6f",
+  "active_map_seen": true,
+  "input_ack": true,
+  "capture_ready": true,
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-light-fix-smoke-ts3waxqy",
+  "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-light-fix-smoke-ts3waxqy/snaps-budget-visual-64",
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-budget-visual-64-20261128.log",
+  "running_at_end": true,
+  "snaps_archive": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/raw-frames/efbb-budget-visual-64-20261128",
+  "process_exit_code": -15,
+  "elapsed_seconds": 71.02,
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 0.036059509962797165,
+      "delta_max": 31.0,
+      "changed_pct": 0.1424093364197531,
+      "mean_luminance": 34.90531921386719,
+      "bright_pixel_pct": 80.37080439814814,
+      "mask_valid": true,
+      "occluded_pct": 3.8989197530864197,
+      "geometry_changed_pct": 1.0219907407407407,
+      "geometry_darker_pct": 1.0219907407407407,
+      "geometry_lighter_pct": 0.0
+    },
+    {
+      "frame": 1,
+      "delta_mean": 0.03586837649345398,
+      "delta_max": 25.0,
+      "changed_pct": 0.14076967592592593,
+      "mean_luminance": 34.90478515625,
+      "bright_pixel_pct": 80.3629436728395,
+      "mask_valid": true,
+      "occluded_pct": 3.815972222222222,
+      "geometry_changed_pct": 0.9382716049382716,
+      "geometry_darker_pct": 0.9382716049382716,
+      "geometry_lighter_pct": 0.0
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "level": "Pa3_CorpOffice",
+  "binary_sha256": "21cc24c09717867ec8a5ff81fc1f5e5583d5e541994f756dee84aa2751d56d3a",
+  "active_map_seen": true,
+  "input_ack": true,
+  "direct_s16_records": [],
+  "fresh_samples": [
+    "0.00",
+    "0.00",
+    "43.00",
+    "43.91",
+    "6.99"
+  ],
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 44.09,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-preserved-depth-guard-small-corp-20261128.log",
+  "snaps": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/raw-frames/efbb-preserved-depth-guard-small-corp-20261128",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 0.0,
+      "delta_max": 0.0,
+      "changed_pct": 0.0,
+      "mean_luminance": 8.608054161071777,
+      "bright_pixel_pct": 12.756558641975307
+    },
+    {
+      "frame": 1,
+      "delta_mean": 0.0,
+      "delta_max": 0.0,
+      "changed_pct": 0.0,
+      "mean_luminance": 2.887373208999634,
+      "bright_pixel_pct": 0.0
+    },
+    {
+      "frame": 2,
+      "delta_mean": 3.434828996658325,
+      "delta_max": 31.0,
+      "changed_pct": 19.628809799382715,
+      "mean_luminance": 39.80042266845703,
+      "bright_pixel_pct": 86.96151620370371,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 1675,
+        "191": 516725
+      },
+      "camera_depth_match_pct": 0.0
+    }
+  ],
+  "capture_ready": false,
+  "invalid_reason": "Trigger file from a prior run already existed, so captures began before the level and movement were confirmed. Keep frames; do not use for comparison."
+}

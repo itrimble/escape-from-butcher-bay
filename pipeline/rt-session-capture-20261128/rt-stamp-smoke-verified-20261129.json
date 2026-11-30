@@ -1,0 +1,30 @@
+{
+  "source": "rt-stamp-smoke-20261129.json",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 0.8563398718833923,
+      "delta_max": 23.0,
+      "changed_pct": 0.32913773148148145,
+      "mean_luminance": 24.718830108642578,
+      "bright_pixel_pct": 89.73644868827161,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "mask_frame": 143,
+      "mask_frame_scope": "RT mask only; color frame is not verified",
+      "classification_counts": {
+        "128": 7834,
+        "223": 510558
+      },
+      "camera_depth_match_pct": 98.48878840722851,
+      "reference_mask_frame": 143,
+      "geometry_depth_transitions": {
+        "128->223": 1595
+      },
+      "published_seq": 241,
+      "published_rt_frame": 143,
+      "mask_matches_published_rt_frame": true
+    }
+  ],
+  "limitations": "Marker matches only the RT mask to published RT counters; color and source depth identity remain unverified."
+}

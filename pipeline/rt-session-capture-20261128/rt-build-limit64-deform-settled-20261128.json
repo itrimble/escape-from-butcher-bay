@@ -1,0 +1,28 @@
+{
+  "level": "Pa2_Diner",
+  "mode": "experimental_deformation_budget64",
+  "binary_sha256": "74ed7773c8c4d2cfc91efdfd75920e2a8e87c81d04a5d595c6d076c5e804de6f",
+  "active_map_seen": true,
+  "input_ack": true,
+  "limit_samples": [
+    [
+      74,
+      0,
+      0
+    ],
+    [
+      74,
+      0,
+      0
+    ],
+    [
+      74,
+      0,
+      0
+    ]
+  ],
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-build-limit64-deform-settled-20261128.log",
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 69.39
+}

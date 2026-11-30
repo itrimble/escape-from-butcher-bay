@@ -1,0 +1,8 @@
+{
+  "binary_sha256": "74f5cbb0ebe16b0024f615e408248a698f43c181dc9b5a25b76d0a879f199181",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-post-recenter-smoke-19qt8z2u/run.log",
+  "ready": true,
+  "reason": "target package and fresh frames observed",
+  "elapsed_seconds": 52.8,
+  "limitations": "No retained image; fresh frames after target package open do not prove exact scene or rendering correctness."
+}

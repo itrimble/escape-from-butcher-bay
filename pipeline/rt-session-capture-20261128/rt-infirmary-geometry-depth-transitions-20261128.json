@@ -1,0 +1,60 @@
+{
+  "note": "mode 5 classification, static->full: 128 miss, 191 hit at other depth, 223 hit within max(5 units, 5%); not shadow or exact geometric correctness",
+  "frames": [
+    {
+      "frame": "snap_000_mask.pgm",
+      "pixels": 518400,
+      "changed_pct": 2.1257716049382718,
+      "static_miss_full_depth_match": 11020,
+      "static_miss_full_other_depth": 0,
+      "static_match_full_other_depth": 0,
+      "transitions": {
+        "128->223": 11020
+      }
+    },
+    {
+      "frame": "snap_001_mask.pgm",
+      "pixels": 518400,
+      "changed_pct": 2.12866512345679,
+      "static_miss_full_depth_match": 11035,
+      "static_miss_full_other_depth": 0,
+      "static_match_full_other_depth": 0,
+      "transitions": {
+        "128->223": 11035
+      }
+    },
+    {
+      "frame": "snap_002_mask.pgm",
+      "pixels": 518400,
+      "changed_pct": 2.1259645061728394,
+      "static_miss_full_depth_match": 11021,
+      "static_miss_full_other_depth": 0,
+      "static_match_full_other_depth": 0,
+      "transitions": {
+        "128->223": 11021
+      }
+    },
+    {
+      "frame": "snap_003_mask.pgm",
+      "pixels": 518400,
+      "changed_pct": 2.1199845679012346,
+      "static_miss_full_depth_match": 10990,
+      "static_miss_full_other_depth": 0,
+      "static_match_full_other_depth": 0,
+      "transitions": {
+        "128->223": 10990
+      }
+    },
+    {
+      "frame": "snap_004_mask.pgm",
+      "pixels": 518400,
+      "changed_pct": 2.1182484567901234,
+      "static_miss_full_depth_match": 10981,
+      "static_miss_full_other_depth": 0,
+      "static_match_full_other_depth": 0,
+      "transitions": {
+        "128->223": 10981
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "capture_manifest": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-current-diner-bias-retry-20261129.json",
+  "binary_sha256": "8b60dfccf895181b3253ee5e729b97ebb81ccd9ed3864d38e51024443c35e930",
+  "level": "Pa2_Diner",
+  "mask_size": [
+    960,
+    540
+  ],
+  "normal_bias_counts": {
+    "0": 514584,
+    "32": 1793,
+    "160": 1123,
+    "192": 900
+  },
+  "double_bias_counts": {
+    "0": 513560,
+    "32": 1793,
+    "160": 1263,
+    "192": 1784
+  },
+  "normal_to_double_bias_transitions": {
+    "0->160": 265,
+    "0->192": 1187,
+    "160->0": 118,
+    "160->192": 7,
+    "192->0": 310
+  },
+  "classified_at_normal": 2023,
+  "classified_at_double": 3047,
+  "classified_normal_only": 428,
+  "classified_double_only": 1452,
+  "method": "Same-frame trace mode 9 with identical geometry, light, camera, min ray distance and range. Reference doubles the normal and view-direction origin offsets; each pass classifies hits >1/255 darker than its static-only comparison after approximate camera-depth match.",
+  "limitations": "Different offsets change ray paths and can remove valid contacts. Classification is unfiltered and cannot prove acne, exact geometry correctness, visual improvement, motion stability or performance. One diagnostic frame; 32/64 are inconclusive camera results."
+}

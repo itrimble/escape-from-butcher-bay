@@ -1,0 +1,37 @@
+{
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-alpha-shadow-retry-7mfd03lt",
+  "binary_sha256": "a7dcbfc244f37973ffc9179d55a794153f8a393967784225e6c09c473d2ada6c",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 2.7883191108703613,
+      "delta_max": 17.0,
+      "changed_pct": 15.153163580246915,
+      "mean_luminance": 34.768924713134766,
+      "bright_pixel_pct": 80.17433449074073,
+      "mask_valid": true,
+      "mask_kind": "ray_classification",
+      "mask_frame": 730,
+      "mask_frame_scope": "RT mask only; color frame is not verified",
+      "classification_counts": {
+        "96": 1498,
+        "191": 497727,
+        "223": 19167
+      },
+      "ray_hit_pct": 3.697337962962963,
+      "reference_mask_frame": 730,
+      "geometry_ray_transitions": {
+        "223->191": 46
+      },
+      "published_seq": 841,
+      "published_rt_frame": 730,
+      "alpha_tagged_instances": 2,
+      "alpha_snapshots": 2,
+      "alpha_trace_active": true,
+      "mask_matches_published_rt_frame": true
+    }
+  ],
+  "reference": "same geometry with forced opaque shadow rays",
+  "primary": "sampled alpha shadow rays for supported instances only",
+  "limitations": "level-zero sampling, unfiltered diagnostic rays including backfaces, not production shadow result; mask stamps do not prove color or source depth identity; map completion and scene state unverified"
+}

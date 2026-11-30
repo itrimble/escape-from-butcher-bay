@@ -1,0 +1,45 @@
+{
+  "capture_manifest": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-current-diner-deform-identity-20261129.json",
+  "binary_sha256": "d4f1cacb16d72a0e839b7c082e720aa78ffb3fb8c17a6bde1ab2fd233153cd03",
+  "level": "Pa2_Diner",
+  "mask_size": [
+    960,
+    540
+  ],
+  "full_identity_counts": {
+    "0": 1549,
+    "32": 1673,
+    "96": 496650,
+    "160": 2329,
+    "192": 16129,
+    "224": 70
+  },
+  "reference_identity_counts": {
+    "0": 1388,
+    "32": 49773,
+    "96": 450734,
+    "160": 1190,
+    "192": 15245,
+    "224": 70
+  },
+  "reference_to_full_transitions": {
+    "32->0": 161,
+    "32->96": 46076,
+    "32->160": 1072,
+    "32->192": 791,
+    "96->160": 67,
+    "96->192": 93
+  },
+  "meanings": {
+    "0": "skipped by normal ray path",
+    "32": "camera ray missed",
+    "64": "camera-ray depth mismatch",
+    "96": "shadow ray missed",
+    "128": "invalid instance identity",
+    "160": "same instance different triangle",
+    "176": "different instance shared cached BLAS",
+    "192": "different cached BLAS",
+    "224": "same instance and primitive"
+  },
+  "limitations": "One diagnostic frame from a different run than shadow AB; cannot correlate individual pixels across captures. Camera hit accepted within max(5 units,5%). Different BLAS can represent same surface/actor; same instance different triangle can be real self-shadow. Does not establish correctness, exact viewpoint, or performance."
+}

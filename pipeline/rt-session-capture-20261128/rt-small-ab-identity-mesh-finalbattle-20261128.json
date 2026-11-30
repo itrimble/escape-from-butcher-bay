@@ -1,0 +1,48 @@
+{
+  "level": "Pa3_FinalBattle",
+  "binary_sha256": "9d168d18bbdd51f16acefec2ccefd19834100ace490676fa4c7bc231cd913773",
+  "active_map_seen": true,
+  "input_ack": true,
+  "direct_s16_records": [],
+  "fresh_samples": [
+    "59.88",
+    "60.00",
+    "60.00",
+    "59.88",
+    "61.00"
+  ],
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 52.21,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-small-ab-identity-mesh-finalbattle-20261128.log",
+  "snaps": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/raw-frames/efbb-small-ab-identity-mesh-finalbattle-20261128",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 3.289668321609497,
+      "delta_max": 61.0,
+      "changed_pct": 21.9375,
+      "mean_luminance": 21.442846298217773,
+      "bright_pixel_pct": 54.500916280864196,
+      "mask_valid": true,
+      "mask_kind": "camera_shadow_identity",
+      "classification_counts": {
+        "0": 1513,
+        "32": 29,
+        "96": 497919,
+        "192": 18939
+      },
+      "same_triangle_count": 0,
+      "geometry_identity_transitions": {
+        "32->0": 1320,
+        "32->96": 463753,
+        "32->192": 189,
+        "96->192": 18750
+      }
+    }
+  ],
+  "capture_complete": true,
+  "captured_at_local": "2026-11-29T00:07:59-06:00",
+  "trace_mode": 8,
+  "note": "Same-frame identity classification under normal depth/facing rules; primary includes sub-eight-triangle instances, reference excludes them. Code 176 is different instance sharing cached BLAS, 192 is different cached BLAS, 224 is same triangle. Camera geometry must match within max(5 units, 5%). Different BLAS entries may still contain duplicated geometry. BMPs verified; not performance or shadow correctness proof."
+}

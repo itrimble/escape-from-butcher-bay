@@ -1,0 +1,132 @@
+{
+  "level": "Pa2_Diner",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-zcgd8s38",
+  "loaded": true,
+  "active_map_seen": true,
+  "capture_ready": true,
+  "fps": [
+    54.0,
+    59.94,
+    54.0,
+    60.0,
+    55.0,
+    60.0
+  ],
+  "binary_sha256": "bdb92310a0d7b1b4f11de94edcad4ab17ecf241eb768ad2aceaff7827b5c8f25",
+  "note": "",
+  "session": true,
+  "pre_capture_pad": "lup:4000",
+  "pre_capture_input_ack": true,
+  "settle_seconds": 10,
+  "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-zcgd8s38/level-00",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 1.4042009115219116,
+      "delta_max": 34.0,
+      "changed_pct": 0.08752893518518517,
+      "mean_luminance": 34.789756774902344,
+      "bright_pixel_pct": 80.09350887345678,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 1883,
+        "223": 516517
+      },
+      "camera_depth_match_pct": 99.63676697530865,
+      "geometry_depth_transitions": {
+        "128->223": 47844
+      }
+    },
+    {
+      "frame": 1,
+      "delta_mean": 1.4042584896087646,
+      "delta_max": 34.0,
+      "changed_pct": 0.08656442901234568,
+      "mean_luminance": 34.79281234741211,
+      "bright_pixel_pct": 80.10551697530865,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 1897,
+        "223": 516503
+      },
+      "camera_depth_match_pct": 99.63406635802468,
+      "geometry_depth_transitions": {
+        "128->223": 47806
+      }
+    },
+    {
+      "frame": 2,
+      "delta_mean": 1.4057214260101318,
+      "delta_max": 34.0,
+      "changed_pct": 0.04808063271604938,
+      "mean_luminance": 34.86115264892578,
+      "bright_pixel_pct": 80.29128086419753,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 1624,
+        "223": 516776
+      },
+      "camera_depth_match_pct": 99.68672839506173,
+      "geometry_depth_transitions": {
+        "128->223": 47288
+      }
+    },
+    {
+      "frame": 3,
+      "delta_mean": 1.408939003944397,
+      "delta_max": 34.0,
+      "changed_pct": 0.07556905864197531,
+      "mean_luminance": 34.88084411621094,
+      "bright_pixel_pct": 80.29523533950618,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 1844,
+        "223": 516556
+      },
+      "camera_depth_match_pct": 99.64429012345678,
+      "geometry_depth_transitions": {
+        "128->223": 47170
+      }
+    },
+    {
+      "frame": 4,
+      "delta_mean": 1.4102469682693481,
+      "delta_max": 18.0,
+      "changed_pct": 0.04682677469135803,
+      "mean_luminance": 34.97873306274414,
+      "bright_pixel_pct": 80.50742669753086,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 1531,
+        "223": 516869
+      },
+      "camera_depth_match_pct": 99.70466820987654,
+      "geometry_depth_transitions": {
+        "128->223": 46551
+      }
+    },
+    {
+      "frame": 5,
+      "delta_mean": 1.410409927368164,
+      "delta_max": 18.0,
+      "changed_pct": 0.04890046296296296,
+      "mean_luminance": 34.97490310668945,
+      "bright_pixel_pct": 80.48750964506172,
+      "mask_valid": true,
+      "mask_kind": "camera_depth_alignment",
+      "classification_counts": {
+        "128": 1531,
+        "223": 516869
+      },
+      "camera_depth_match_pct": 99.70466820987654,
+      "geometry_depth_transitions": {
+        "128->223": 46544
+      }
+    }
+  ]
+}

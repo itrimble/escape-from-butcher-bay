@@ -1,0 +1,32 @@
+[
+  {
+    "level": "Pa3_CorpOffice",
+    "trace_mode": 3,
+    "source": "pipeline/rt-session-capture-20261128/trace-wide/results.json",
+    "binary_sha256": "5ca0b0062831f7e4c9df600ae8c5bc6c20a4a362dfb98dd90c8f20dc9c33d98b",
+    "mask_histogram": {
+      "96": 1,
+      "128": 518399
+    },
+    "pixels": 518400,
+    "ray_hit_pixels": 0,
+    "ray_hit_pct": 0.0,
+    "degenerate_normal_pixels": 1,
+    "note": "Historical classification mask; no shadow-coverage or current-build claim."
+  },
+  {
+    "level": "Pa3_FinalBattle",
+    "trace_mode": 3,
+    "source": "pipeline/rt-session-capture-20261128/trace-wide/results.json",
+    "binary_sha256": "5ca0b0062831f7e4c9df600ae8c5bc6c20a4a362dfb98dd90c8f20dc9c33d98b",
+    "mask_histogram": {
+      "96": 1,
+      "128": 518399
+    },
+    "pixels": 518400,
+    "ray_hit_pixels": 0,
+    "ray_hit_pct": 0.0,
+    "degenerate_normal_pixels": 1,
+    "note": "Historical classification mask; no shadow-coverage or current-build claim."
+  }
+]

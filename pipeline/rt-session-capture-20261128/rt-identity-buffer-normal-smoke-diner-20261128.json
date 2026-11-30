@@ -1,0 +1,45 @@
+{
+  "binary_sha256": "9d168d18bbdd51f16acefec2ccefd19834100ace490676fa4c7bc231cd913773",
+  "configuration": "small meshes and preserved depth diagnostics; default 32 BLAS builds/frame; no snapshots",
+  "records": [
+    {
+      "level": "Pa2_Diner",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "unexpected_map": null,
+      "limit_samples": [
+        [
+          142,
+          0,
+          0
+        ],
+        [
+          142,
+          0,
+          0
+        ],
+        [
+          142,
+          0,
+          0
+        ]
+      ],
+      "limit_delta": [
+        0,
+        0,
+        0
+      ],
+      "fresh_samples": [
+        60.0,
+        59.94,
+        59.94,
+        60.0,
+        59.94
+      ],
+      "running_at_end": true
+    }
+  ],
+  "process_exit_code": -15,
+  "elapsed_seconds": 59.68,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-identity-buffer-normal-smoke-diner-20261128.log"
+}

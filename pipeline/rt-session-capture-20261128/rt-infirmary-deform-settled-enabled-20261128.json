@@ -1,0 +1,94 @@
+{
+  "level": "Pa1_Infirmary",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-oqjag17o",
+  "loaded": true,
+  "active_map_seen": true,
+  "capture_ready": true,
+  "fps": [
+    58.0,
+    60.0,
+    58.0,
+    59.94,
+    59.0,
+    60.0
+  ],
+  "binary_sha256": "29479dc696b3352c78afb1c71c9edb54041414cbac2d7506fd99bade10fa74ee",
+  "note": "",
+  "session": true,
+  "pre_capture_pad": "lup:4000",
+  "pre_capture_input_ack": true,
+  "settle_seconds": 20,
+  "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-oqjag17o/level-00",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 0.006894772406667471,
+      "delta_max": 26.0,
+      "changed_pct": 0.038821373456790126,
+      "mean_luminance": 45.10892868041992,
+      "bright_pixel_pct": 94.17042824074075,
+      "mask_valid": true,
+      "occluded_pct": 2.2235725308641974
+    },
+    {
+      "frame": 1,
+      "delta_mean": 0.006837544962763786,
+      "delta_max": 26.0,
+      "changed_pct": 0.03829089506172839,
+      "mean_luminance": 45.113040924072266,
+      "bright_pixel_pct": 94.1703800154321,
+      "mask_valid": true,
+      "occluded_pct": 2.222800925925926
+    },
+    {
+      "frame": 2,
+      "delta_mean": 0.00675057852640748,
+      "delta_max": 25.0,
+      "changed_pct": 0.03616898148148148,
+      "mean_luminance": 45.090660095214844,
+      "bright_pixel_pct": 94.1484375,
+      "mask_valid": true,
+      "occluded_pct": 2.224151234567901
+    },
+    {
+      "frame": 3,
+      "delta_mean": 0.006678240839391947,
+      "delta_max": 25.0,
+      "changed_pct": 0.03592785493827161,
+      "mean_luminance": 45.09165573120117,
+      "bright_pixel_pct": 94.15306712962963,
+      "mask_valid": true,
+      "occluded_pct": 2.2251157407407405
+    },
+    {
+      "frame": 4,
+      "delta_mean": 0.006863425951451063,
+      "delta_max": 27.0,
+      "changed_pct": 0.03732638888888889,
+      "mean_luminance": 45.117496490478516,
+      "bright_pixel_pct": 94.12866512345678,
+      "mask_valid": true,
+      "occluded_pct": 2.2158564814814814
+    },
+    {
+      "frame": 5,
+      "delta_mean": 0.006792695261538029,
+      "delta_max": 26.0,
+      "changed_pct": 0.03732638888888889,
+      "mean_luminance": 45.120853424072266,
+      "bright_pixel_pct": 94.13768325617285,
+      "mask_valid": true,
+      "occluded_pct": 2.21508487654321
+    },
+    {
+      "frame": 6,
+      "delta_mean": 0.006757330149412155,
+      "delta_max": 26.0,
+      "changed_pct": 0.03650655864197531,
+      "mean_luminance": 45.11698913574219,
+      "bright_pixel_pct": 94.12398726851852,
+      "mask_valid": true,
+      "occluded_pct": 2.215663580246914
+    }
+  ]
+}

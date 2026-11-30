@@ -1,0 +1,232 @@
+[
+  {
+    "level": "Pa3_CorpOffice",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-gcz26ebd",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      57.0,
+      59.0,
+      52.95,
+      59.88,
+      54.0,
+      59.94
+    ],
+    "binary_sha256": "28e7b6f0073d4610f48a074a9af0ccdb3c5921d5a645e04da3c4dfde7150b9ba",
+    "note": "diagnostic mask, not a shadow comparison",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-gcz26ebd/level-00",
+    "frames": [
+      {
+        "frame": 0,
+        "delta_mean": 11.068185806274414,
+        "delta_max": 79.0,
+        "changed_pct": 63.61882716049383,
+        "mean_luminance": 39.72575378417969,
+        "bright_pixel_pct": 84.70384837962963,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "48": 518400
+        },
+        "ray_hit_pct": 0.0
+      },
+      {
+        "frame": 1,
+        "delta_mean": 11.098709106445312,
+        "delta_max": 79.0,
+        "changed_pct": 63.594087577160494,
+        "mean_luminance": 39.824623107910156,
+        "bright_pixel_pct": 84.70476466049382,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "48": 518400
+        },
+        "ray_hit_pct": 0.0
+      },
+      {
+        "frame": 2,
+        "delta_mean": 11.101593017578125,
+        "delta_max": 79.0,
+        "changed_pct": 63.56679205246913,
+        "mean_luminance": 39.833045959472656,
+        "bright_pixel_pct": 84.67168209876543,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "48": 518400
+        },
+        "ray_hit_pct": 0.0
+      },
+      {
+        "frame": 3,
+        "delta_mean": 11.108623504638672,
+        "delta_max": 79.0,
+        "changed_pct": 63.56929976851852,
+        "mean_luminance": 39.85588455200195,
+        "bright_pixel_pct": 84.62282986111111,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "48": 518400
+        },
+        "ray_hit_pct": 0.0
+      },
+      {
+        "frame": 4,
+        "delta_mean": 11.101131439208984,
+        "delta_max": 79.0,
+        "changed_pct": 63.50544945987654,
+        "mean_luminance": 39.8385124206543,
+        "bright_pixel_pct": 84.6692226080247,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "48": 518400
+        },
+        "ray_hit_pct": 0.0
+      }
+    ],
+    "trace_diagnostic": true,
+    "trace_mode": 1,
+    "capture_valid": false,
+    "best": {
+      "frame": 4,
+      "delta_mean": 11.101131439208984,
+      "delta_max": 79.0,
+      "changed_pct": 63.50544945987654,
+      "mean_luminance": 39.8385124206543,
+      "bright_pixel_pct": 84.6692226080247,
+      "mask_valid": true,
+      "mask_kind": "ray_classification",
+      "classification_counts": {
+        "48": 518400
+      },
+      "ray_hit_pct": 0.0
+    }
+  },
+  {
+    "level": "Pa3_FinalBattle",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-gcz26ebd",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      53.95,
+      60.0,
+      54.0,
+      59.88,
+      53.0,
+      59.94
+    ],
+    "binary_sha256": "28e7b6f0073d4610f48a074a9af0ccdb3c5921d5a645e04da3c4dfde7150b9ba",
+    "note": "diagnostic mask, not a shadow comparison",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-gcz26ebd/level-01",
+    "frames": [
+      {
+        "frame": 5,
+        "delta_mean": 2.781543493270874,
+        "delta_max": 79.0,
+        "changed_pct": 15.32595486111111,
+        "mean_luminance": 16.726308822631836,
+        "bright_pixel_pct": 45.33796296296296,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "48": 518400
+        },
+        "ray_hit_pct": 0.0
+      },
+      {
+        "frame": 6,
+        "delta_mean": 2.76639723777771,
+        "delta_max": 79.0,
+        "changed_pct": 15.197579089506172,
+        "mean_luminance": 16.6829833984375,
+        "bright_pixel_pct": 45.04494598765432,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "48": 518400
+        },
+        "ray_hit_pct": 0.0
+      },
+      {
+        "frame": 7,
+        "delta_mean": 2.7979495525360107,
+        "delta_max": 79.0,
+        "changed_pct": 15.579668209876543,
+        "mean_luminance": 16.743074417114258,
+        "bright_pixel_pct": 45.60759066358025,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "48": 518400
+        },
+        "ray_hit_pct": 0.0
+      },
+      {
+        "frame": 8,
+        "delta_mean": 2.7821335792541504,
+        "delta_max": 79.0,
+        "changed_pct": 15.405189043209877,
+        "mean_luminance": 16.714385986328125,
+        "bright_pixel_pct": 45.49845679012346,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "48": 518400
+        },
+        "ray_hit_pct": 0.0
+      },
+      {
+        "frame": 9,
+        "delta_mean": 2.7934632301330566,
+        "delta_max": 79.0,
+        "changed_pct": 15.454475308641975,
+        "mean_luminance": 16.744754791259766,
+        "bright_pixel_pct": 45.455873842592595,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "48": 518400
+        },
+        "ray_hit_pct": 0.0
+      },
+      {
+        "frame": 10,
+        "delta_mean": 2.7675294876098633,
+        "delta_max": 79.0,
+        "changed_pct": 15.27348572530864,
+        "mean_luminance": 16.6859073638916,
+        "bright_pixel_pct": 45.205680941358025,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "48": 518400
+        },
+        "ray_hit_pct": 0.0
+      }
+    ],
+    "trace_diagnostic": true,
+    "trace_mode": 1,
+    "capture_valid": false,
+    "best": {
+      "frame": 10,
+      "delta_mean": 2.7675294876098633,
+      "delta_max": 79.0,
+      "changed_pct": 15.27348572530864,
+      "mean_luminance": 16.6859073638916,
+      "bright_pixel_pct": 45.205680941358025,
+      "mask_valid": true,
+      "mask_kind": "ray_classification",
+      "classification_counts": {
+        "48": 518400
+      },
+      "ray_hit_pct": 0.0
+    }
+  }
+]

@@ -27,6 +27,8 @@
 #include <unistd.h>
 
 #include "warp_hotkeys.h"
+#include "warp_guest_mem.h"
+#include "warp_probe.h"
 
 /* ── ICALL trace ring buffer ───────────────────────────────── */
 
@@ -472,7 +474,6 @@ void sub_00014120(void);
 void sub_000258B0(void);
 void sub_002F1030(void);
 void sub_003C7F60(void);
-extern int guest_vmem_committed(uint32_t address, uint32_t bytes);
 
 /* Execute a Starbreeze console script string directly on the guest main thread
  * via CStrF (0x002F1030) + ConExecute (0x003C7F60), preserving all guest CPU
@@ -534,6 +535,7 @@ static int guest_con_execute(const char *cmd)
  * gameplay). Drains any host-queued level-switch console command right before
  * Simulate() processes CGameContext's deferred script queue. */
 static RECOMP_TLS int s_warp_exec;
+static uint64_t        s_warp_frame;
 
 static void efbb_run_pending_command(int from_simulate)
 {
@@ -551,48 +553,36 @@ static void efbb_run_pending_command(int from_simulate)
 
 static void manual_sub_00014120(void)
 {
+    /* The guest calls this once per frame with ecx = the CGameContext. Keep
+     * the pointer so the level-state probe can read the engine's own view of
+     * which level is loaded, and sample it once per frame. */
+    efbb_warp_probe_set_context((uint32_t)g_ecx);
+    efbb_warp_probe_tick(++s_warp_frame);
     efbb_run_pending_command(1);
     sub_00014120();
+    /* After the frame: the guest may have opened or closed a level load, so
+     * this is where a tracked map request can be matched against the level
+     * the engine says it is in. */
+    efbb_warp_check_scene_ready();
 }
 
-/* CGameContext::Command_ChangeMap (0x000258B0, vtable 0x004EFBB0+0x88).
- * Read-only observer wrapper: reads the guest CStr map name parameter so the
- * host level switcher always tracks the active level across natural transitions,
- * checkpoints, and debug warps. */
+static int warp_guest_read(void *context, uint32_t address, void *out, size_t size)
+{
+    return efbb_warp_guest_read(context, address, out, size);
+}
+
+/* Observe a map-change request, before the guest processes it. This is not
+ * evidence that the level has finished loading. */
 static void manual_sub_000258B0(void)
 {
-    const uint8_t *mem = (const uint8_t *)g_xbox_mem_offset;
-    if (mem && g_esp >= 0x10000u && g_esp < 0x7FFE0000u) {
-        uint32_t pdata = xpp_mem32_read(g_esp + 8u); /* CStr._Map.m_pData */
-        int readable = (pdata >= 0x10000u && pdata < 0x03FFFF80u) ||
-                       (pdata >= 0x04000000u && pdata < 0x7FFE0000u &&
-                        guest_vmem_committed(pdata, 4u));
-        if (readable) {
-            uint16_t hdr = xpp_mem16_read(pdata);
-            char name[64];
-            size_t i = 0;
-            if ((hdr & 0xA000u) == 0u) {
-                /* Narrow ASCII CStrData: NUL-terminated chars start at pdata+2. */
-                while (i + 1u < sizeof name) {
-                    uint8_t c = mem[pdata + 2u + i];
-                    if (c == 0u)
-                        break;
-                    name[i++] = (char)c;
-                }
-            } else if ((hdr & 0x8000u) != 0u && (hdr & 0x2000u) == 0u) {
-                /* UTF-16LE CStrData: wchar_t chars start at pdata+2. */
-                while (i + 1u < sizeof name) {
-                    uint16_t wc = xpp_mem16_read(pdata + 2u + (uint32_t)(i * 2u));
-                    if (wc == 0u)
-                        break;
-                    name[i++] = (wc < 128u) ? (char)wc : '?';
-                }
-            }
-            name[i] = '\0';
-            if (name[0])
-                efbb_warp_note_map_loaded(name);
-        }
-    }
+    void *mem = (void *)g_xbox_mem_offset;
+    uint32_t pdata;
+    char name[64];
+    efbb_warp_probe_set_context((uint32_t)g_ecx);
+    if (g_esp <= UINT32_MAX - 8u &&
+        warp_guest_read(mem, g_esp + 8u, &pdata, sizeof pdata) &&
+        efbb_warp_read_map_name(warp_guest_read, mem, pdata, name, sizeof name))
+        efbb_warp_note_map_requested(name);
     sub_000258B0();
 }
 

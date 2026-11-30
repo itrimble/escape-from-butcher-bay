@@ -653,3 +653,39 @@ desktop and no other windows:
 - `mac-level-cryo.jpg` from `docs/screenshots/level-switch-cryo.jpg`, 27 November 2026.
 - `mac-coverage.jpg` from `docs/screenshots/level-coverage.jpg`, generated 27 November 2026
   from the coverage run's frames.
+
+## 2026-11-28 — light detection and capture correction
+
+The Kelvin detector read the third source selector from the wrong instruction bits and missed one valid constant selector. The corrected renderer and focused decoder test built locally at `bfa1090`. A Corporate Office diagnostic observed 0 extracted lights before the fix and 5 candidates after it, selecting 4; the selected same-frame pair measured a 0.0277 mean 8-bit RGB delta. The independently launched runs are not a matched camera or a validation of light positions. Arrival measured a 0.4307 mean delta, but its capture window fell to 0–20 FPS with underruns while other work was active. The cost of the new complete geometry fingerprint is not isolated. Final Battle's sampled view recorded 2 geometry instances, 2 lights and zero A/B delta.
+
+The earlier RT sweep could select frames before the requested map became active. The November 27 reported 21/33 figures are retained only as historical leads, not verified coverage. The updated sweep waits for the active-map event, which still does not prove scene loading completed. Full playthrough, full-level visual review and a controlled performance comparison remain open.
+
+Updated the long-form draft and added three images derived from the game's own November 28 captures: Corporate Office at 14:03 Central and Arrival at 14:07 Central. The comparison panels pair the same presented frame with the RT composite bypassed and enabled; the split image adds a divider and identical display-gamma lift. Published GitHub comparison: https://github.com/itrimble/escape-from-butcher-bay#finding-the-missing-lights--november-28-2026 .
+
+November 29 correction: the November 27 matrix's 4.37 and 4.89 ms values summed per-command-buffer GPU averages. Command buffers are not guaranteed to occur once per frame, so the difference is not a verified per-frame RT cost. The local post and social source now withdraw that claim. Existing S3/S4 renders still need regeneration and visual review before use; the historical matrix and raw evidence are retained.
+
+## 2026-11-30 — a load signal the engine owns
+
+The level switcher reported the map name when the guest asked for the change. That is a
+request, not a load, and it was why the coverage sweep could pick a frame from the old
+level or from the loading screen.
+
+Two pieces of the guest's own state are now read instead. The level object the game
+context points at carries the map name it is in, at offset +0x21C, and the game context
+carries a level-load reference count at +0x14C that the engine increments when a level load
+scope opens and decrements when it closes. A switch is ready when the engine names the
+level that was asked for and that counter is back at zero.
+
+Measured on a live boot: the request, the package open and the engine's own idea of the
+level all land within one frame of each other, and the first frame of the new scene
+appears about fifteen frames later. Waiting for the counter is what separates the two.
+
+Requests now carry an id, so evidence from one transition cannot be attributed to another,
+and a request reports a mismatch, a timeout or a supersession when it does not land. The
+capture tools key off the scene-ready line; the package open and fresh frames stay as
+corroboration.
+
+The end-to-end check passes eight of nine steps. The ninth, Pa1_Infirmary, is a finding:
+the guest opens its package, calls a null function pointer and stops presenting, so it
+never finishes loading. The coverage sweep already listed it as one of the two packages
+that stall, and the old check passed it anyway because the request line was enough.

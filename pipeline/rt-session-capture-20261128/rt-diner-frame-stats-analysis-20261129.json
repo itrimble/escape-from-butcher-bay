@@ -1,0 +1,53 @@
+{
+  "capture_manifest": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-diner-frame-stats-20261129.json",
+  "binary_sha256": "036876a525565804b857961246a57187c5f8153962a917a3488095117adbed3f",
+  "frames": [
+    {
+      "snapshot": 0,
+      "published_seq": 961,
+      "stats": {
+        "rt_frame": 863,
+        "instances": 56,
+        "builds": 32,
+        "drops_build": 8,
+        "drops_staging": 0,
+        "drops_instances": 0
+      },
+      "camera_miss": 11727,
+      "camera_depth_match_pct": 97.7378,
+      "reference_miss_to_full_match": 38213
+    },
+    {
+      "snapshot": 1,
+      "published_seq": 1213,
+      "stats": {
+        "rt_frame": 1115,
+        "instances": 56,
+        "builds": 32,
+        "drops_build": 8,
+        "drops_staging": 0,
+        "drops_instances": 0
+      },
+      "camera_miss": 1609,
+      "camera_depth_match_pct": 99.6896,
+      "reference_miss_to_full_match": 47421
+    },
+    {
+      "snapshot": 2,
+      "published_seq": 1456,
+      "stats": {
+        "rt_frame": 1358,
+        "instances": 56,
+        "builds": 32,
+        "drops_build": 8,
+        "drops_staging": 0,
+        "drops_instances": 0
+      },
+      "camera_miss": 1587,
+      "camera_depth_match_pct": 99.6939,
+      "reference_miss_to_full_match": 48401
+    }
+  ],
+  "method": "Joined snapshot sequence to RT publication sequence. Per-frame drop counters cover build-budget, staging-space and instance-cap only. Masks are approximate camera-depth classifications.",
+  "limitations": "Same published sequence tags do not prove ring textures cannot be reused before the presenter consumes them; no complete temporal guarantee. Other rejection causes and visually correct shadows remain unverified. Sparse diagnostics are not a performance benchmark."
+}

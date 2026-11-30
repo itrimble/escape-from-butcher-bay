@@ -1,0 +1,40 @@
+{
+  "level": "Pa3_CorpOffice",
+  "binary_sha256": "936bfe848bbdd252a7f9d56b3afec928c46d5a39eecccf75db71260406239901",
+  "active_map_seen": true,
+  "input_ack": true,
+  "direct_s16_records": [],
+  "fresh_samples": [
+    "60.00",
+    "59.94",
+    "59.94",
+    "60.00",
+    "59.94"
+  ],
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 53.25,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-preserved-depth-small-ab-corp-20261128.log",
+  "snaps": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/raw-frames/efbb-preserved-depth-small-ab-corp-20261128",
+  "frames": [],
+  "capture_complete": false,
+  "note": "Process was stopped after mask appeared but before RT-on BMP completed. Both full-size PGM masks are readable; color pair is incomplete. Use only mask comparison.",
+  "mask_comparison": {
+    "width": 960,
+    "height": 540,
+    "primary_counts": {
+      "128": 1193,
+      "223": 517207
+    },
+    "reference_counts": {
+      "128": 514507,
+      "223": 3893
+    },
+    "reference_to_primary": {
+      "128->128": 1193,
+      "128->223": 513314,
+      "223->223": 3893
+    },
+    "interpretation": "Same-frame camera-depth diagnostic; reference excludes instances with fewer than 8 triangles. Depth match tolerance is 5% or 5 units; not a shadow correctness or performance test."
+  }
+}

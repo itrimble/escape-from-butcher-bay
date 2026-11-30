@@ -1,0 +1,74 @@
+[
+  {
+    "level": "Pa3_CorpOffice",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-gfv8t601",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      54.0,
+      59.94,
+      53.89,
+      60.0,
+      54.95,
+      60.0
+    ],
+    "binary_sha256": "28e7b6f0073d4610f48a074a9af0ccdb3c5921d5a645e04da3c4dfde7150b9ba",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-gfv8t601/level-00",
+    "mask": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-gfv8t601/level-00/snap_005_mask.pgm",
+    "depth_summary": {
+      "samples": 129600,
+      "finite": 129600,
+      "min": 0.002596419770270586,
+      "max": 0.029493674635887146,
+      "percentiles": [
+        0.005059453160502016,
+        0.02438660664483905,
+        0.02915628533810377,
+        0.02927451953291893,
+        0.029451351873576642
+      ],
+      "at_or_above_0992_pct": 0.0,
+      "exact_one_pct": 0.0,
+      "unique_values": 118238
+    }
+  },
+  {
+    "level": "Pa3_FinalBattle",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-gfv8t601",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      54.0,
+      60.0,
+      50.0,
+      59.94,
+      53.95,
+      59.94
+    ],
+    "binary_sha256": "28e7b6f0073d4610f48a074a9af0ccdb3c5921d5a645e04da3c4dfde7150b9ba",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-gfv8t601/level-01",
+    "mask": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-gfv8t601/level-01/snap_011_mask.pgm",
+    "depth_summary": {
+      "samples": 129600,
+      "finite": 129600,
+      "min": 0.0008921418921090662,
+      "max": 0.012610327452421188,
+      "percentiles": [
+        0.0023280977550894024,
+        0.010842463467270136,
+        0.011800957843661308,
+        0.012509987922385335,
+        0.012591170268133283
+      ],
+      "at_or_above_0992_pct": 0.0,
+      "exact_one_pct": 0.0,
+      "unique_values": 127800
+    }
+  }
+]

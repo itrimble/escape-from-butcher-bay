@@ -1,0 +1,136 @@
+{
+  "source_results": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-diner-small-meshes-20261128.json",
+  "source_raw_frames": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-4jlbw_fg/level-00",
+  "source_binary_sha256": "f4c72da848c34bce9374b6972bc6a9855e839ac3e618b99c4f50451fbc1ee234",
+  "level": "Pa2_Diner",
+  "method": "Each same-frame 1920x1080 on/off RGB image box-downsampled to 960x540; count mask values below 250 and bin RT-off luma using Rec.709 coefficients in saved 8-bit image space. Delta is maximum absolute per-channel difference after downsampling.",
+  "interpretation": "Describes retained experimental small-mesh capture only. Saved-image luma is not guaranteed to equal the linear scene luma used by the compositor; no conclusion about shadow correctness, visibility in other views, or current-build performance.",
+  "frames": [
+    {
+      "frame": 0,
+      "mask_below_250": 21249,
+      "mask_below_250_and_max_channel_delta_gt_2": 2785,
+      "bins": [
+        {
+          "off_luma_min_inclusive": 0,
+          "off_luma_max_exclusive": 8,
+          "pixels": 12441,
+          "pixels_max_channel_delta_gt_2": 0,
+          "mean_max_channel_delta": 0.0049
+        },
+        {
+          "off_luma_min_inclusive": 8,
+          "off_luma_max_exclusive": 16,
+          "pixels": 3594,
+          "pixels_max_channel_delta_gt_2": 24,
+          "mean_max_channel_delta": 0.6199
+        },
+        {
+          "off_luma_min_inclusive": 16,
+          "off_luma_max_exclusive": 36,
+          "pixels": 4588,
+          "pixels_max_channel_delta_gt_2": 2307,
+          "mean_max_channel_delta": 3.1327
+        },
+        {
+          "off_luma_min_inclusive": 36,
+          "off_luma_max_exclusive": 80,
+          "pixels": 620,
+          "pixels_max_channel_delta_gt_2": 450,
+          "mean_max_channel_delta": 5.379
+        },
+        {
+          "off_luma_min_inclusive": 80,
+          "off_luma_max_exclusive": 256,
+          "pixels": 6,
+          "pixels_max_channel_delta_gt_2": 4,
+          "mean_max_channel_delta": 3.8333
+        }
+      ]
+    },
+    {
+      "frame": 1,
+      "mask_below_250": 21227,
+      "mask_below_250_and_max_channel_delta_gt_2": 2735,
+      "bins": [
+        {
+          "off_luma_min_inclusive": 0,
+          "off_luma_max_exclusive": 8,
+          "pixels": 12465,
+          "pixels_max_channel_delta_gt_2": 0,
+          "mean_max_channel_delta": 0.0054
+        },
+        {
+          "off_luma_min_inclusive": 8,
+          "off_luma_max_exclusive": 16,
+          "pixels": 3587,
+          "pixels_max_channel_delta_gt_2": 24,
+          "mean_max_channel_delta": 0.6097
+        },
+        {
+          "off_luma_min_inclusive": 16,
+          "off_luma_max_exclusive": 36,
+          "pixels": 4600,
+          "pixels_max_channel_delta_gt_2": 2301,
+          "mean_max_channel_delta": 3.123
+        },
+        {
+          "off_luma_min_inclusive": 36,
+          "off_luma_max_exclusive": 80,
+          "pixels": 570,
+          "pixels_max_channel_delta_gt_2": 406,
+          "mean_max_channel_delta": 4.7614
+        },
+        {
+          "off_luma_min_inclusive": 80,
+          "off_luma_max_exclusive": 256,
+          "pixels": 5,
+          "pixels_max_channel_delta_gt_2": 4,
+          "mean_max_channel_delta": 4.0
+        }
+      ]
+    },
+    {
+      "frame": 2,
+      "mask_below_250": 21242,
+      "mask_below_250_and_max_channel_delta_gt_2": 2776,
+      "bins": [
+        {
+          "off_luma_min_inclusive": 0,
+          "off_luma_max_exclusive": 8,
+          "pixels": 12443,
+          "pixels_max_channel_delta_gt_2": 0,
+          "mean_max_channel_delta": 0.0055
+        },
+        {
+          "off_luma_min_inclusive": 8,
+          "off_luma_max_exclusive": 16,
+          "pixels": 3598,
+          "pixels_max_channel_delta_gt_2": 27,
+          "mean_max_channel_delta": 0.6028
+        },
+        {
+          "off_luma_min_inclusive": 16,
+          "off_luma_max_exclusive": 36,
+          "pixels": 4598,
+          "pixels_max_channel_delta_gt_2": 2315,
+          "mean_max_channel_delta": 3.1864
+        },
+        {
+          "off_luma_min_inclusive": 36,
+          "off_luma_max_exclusive": 80,
+          "pixels": 601,
+          "pixels_max_channel_delta_gt_2": 433,
+          "mean_max_channel_delta": 4.8636
+        },
+        {
+          "off_luma_min_inclusive": 80,
+          "off_luma_max_exclusive": 256,
+          "pixels": 2,
+          "pixels_max_channel_delta_gt_2": 1,
+          "mean_max_channel_delta": 2.5
+        }
+      ]
+    }
+  ]
+}

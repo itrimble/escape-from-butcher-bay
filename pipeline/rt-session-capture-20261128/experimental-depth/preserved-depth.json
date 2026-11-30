@@ -1,0 +1,74 @@
+[
+  {
+    "level": "Pa3_CorpOffice",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-b3pc0355",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      33.97,
+      52.53,
+      49.95,
+      59.94,
+      53.95,
+      59.94
+    ],
+    "binary_sha256": "fbe84047ebfbbc347e45d88b02e72c1bdf88027121d7464cfcf8f649bf0b1489",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-b3pc0355/level-00",
+    "depth_summary": {
+      "samples": 129600,
+      "finite": 129600,
+      "min": 0.00286294799298048,
+      "max": 0.029956694692373276,
+      "percentiles": [
+        0.019858748093247412,
+        0.02462806086987257,
+        0.029279831796884537,
+        0.029511908069252968,
+        0.029870557077229024
+      ],
+      "at_or_above_0992_pct": 0.0,
+      "exact_one_pct": 0.0,
+      "unique_values": 90146
+    },
+    "depth_mask": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-b3pc0355/level-00/snap_003_mask.pgm"
+  },
+  {
+    "level": "Pa3_FinalBattle",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-b3pc0355",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      59.94,
+      41.96,
+      59.88,
+      59.88,
+      45.95,
+      59.94
+    ],
+    "binary_sha256": "fbe84047ebfbbc347e45d88b02e72c1bdf88027121d7464cfcf8f649bf0b1489",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-b3pc0355/level-01",
+    "depth_summary": {
+      "samples": 129600,
+      "finite": 129600,
+      "min": 0.0014263126067817211,
+      "max": 0.012643091380596161,
+      "percentiles": [
+        0.008671031976118683,
+        0.010881147580221295,
+        0.011830894742161036,
+        0.012488368898630142,
+        0.01261437044478953
+      ],
+      "at_or_above_0992_pct": 0.0,
+      "exact_one_pct": 0.0,
+      "unique_values": 127622
+    },
+    "depth_mask": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-b3pc0355/level-01/snap_007_mask.pgm"
+  }
+]

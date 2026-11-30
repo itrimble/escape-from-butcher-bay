@@ -1,0 +1,161 @@
+[
+  {
+    "level": "Pa1_Infirmary",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-rxvyfra7",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      32.97,
+      60.0,
+      45.95,
+      60.0,
+      50.95,
+      60.0
+    ],
+    "binary_sha256": "ce5f1d434a7f838500594d7cfcf3eda22d622e364180b4dfefa70b64a5719098",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-rxvyfra7/level-00",
+    "frames": [
+      {
+        "frame": 0,
+        "delta_mean": 1.4068059921264648,
+        "delta_max": 10.0,
+        "changed_pct": 0.03342013888888889,
+        "mean_luminance": 23.076539993286133,
+        "bright_pixel_pct": 79.01514274691358,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "96": 1499,
+          "128": 534,
+          "191": 516367
+        },
+        "ray_hit_pct": 0.0
+      },
+      {
+        "frame": 1,
+        "delta_mean": 1.4070429801940918,
+        "delta_max": 10.0,
+        "changed_pct": 0.03211805555555556,
+        "mean_luminance": 23.078214645385742,
+        "bright_pixel_pct": 79.0706500771605,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "96": 1499,
+          "128": 534,
+          "191": 516367
+        },
+        "ray_hit_pct": 0.0
+      },
+      {
+        "frame": 2,
+        "delta_mean": 1.4056092500686646,
+        "delta_max": 10.0,
+        "changed_pct": 0.04065393518518518,
+        "mean_luminance": 23.058937072753906,
+        "bright_pixel_pct": 78.9714023919753,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "96": 1499,
+          "128": 714,
+          "191": 516187
+        },
+        "ray_hit_pct": 0.0
+      },
+      {
+        "frame": 3,
+        "delta_mean": 1.4039106369018555,
+        "delta_max": 10.0,
+        "changed_pct": 0.03279320987654321,
+        "mean_luminance": 23.038232803344727,
+        "bright_pixel_pct": 78.93171296296296,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "96": 1499,
+          "128": 711,
+          "191": 516190
+        },
+        "ray_hit_pct": 0.0
+      }
+    ],
+    "trace_mode": 1
+  },
+  {
+    "level": "Pa3_FinalBattle",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-rxvyfra7",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      49.95,
+      60.0,
+      45.95,
+      59.88,
+      51.95,
+      60.0
+    ],
+    "binary_sha256": "ce5f1d434a7f838500594d7cfcf3eda22d622e364180b4dfefa70b64a5719098",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-rxvyfra7/level-01",
+    "frames": [
+      {
+        "frame": 4,
+        "delta_mean": 0.857814610004425,
+        "delta_max": 25.0,
+        "changed_pct": 2.620997299382716,
+        "mean_luminance": 16.6856689453125,
+        "bright_pixel_pct": 45.37041859567901,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "96": 1499,
+          "128": 27,
+          "191": 516829,
+          "223": 45
+        },
+        "ray_hit_pct": 0.008680555555555556
+      },
+      {
+        "frame": 5,
+        "delta_mean": 0.8452609181404114,
+        "delta_max": 25.0,
+        "changed_pct": 2.7759452160493825,
+        "mean_luminance": 16.62137794494629,
+        "bright_pixel_pct": 44.67018711419753,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "96": 1499,
+          "128": 36,
+          "191": 516827,
+          "223": 38
+        },
+        "ray_hit_pct": 0.0073302469135802465
+      },
+      {
+        "frame": 6,
+        "delta_mean": 0.8477261662483215,
+        "delta_max": 25.0,
+        "changed_pct": 2.6918402777777777,
+        "mean_luminance": 16.63054847717285,
+        "bright_pixel_pct": 44.75829475308642,
+        "mask_valid": true,
+        "mask_kind": "ray_classification",
+        "classification_counts": {
+          "96": 1499,
+          "128": 13,
+          "191": 516853,
+          "223": 35
+        },
+        "ray_hit_pct": 0.006751543209876543
+      }
+    ],
+    "trace_mode": 1
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "d4f1cacb16d72a0e839b7c082e720aa78ffb3fb8c17a6bde1ab2fd233153cd03",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-deform-shadow-4geg75us",
+  "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-deform-shadow-4geg75us/snaps",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-deform-shadow-4geg75us/run.log",
+  "diagnostics": {
+    "RECOMP_RT_DIAG_DEFORM_VSH": "1",
+    "RECOMP_RT_DIAG_GEOMETRY_AB": "1"
+  },
+  "target_package_opened": true,
+  "movement_ack": true,
+  "fresh_after_move": true,
+  "capture_file_observed": true,
+  "reason": "captured",
+  "files": [
+    "snap_000.bmp",
+    "snap_000_mask.pgm",
+    "snap_000_rt_off.bmp",
+    "snap_000_rt_on.bmp",
+    "snap_000_static_mask.pgm"
+  ],
+  "elapsed_seconds": 74.8,
+  "warnings": "Two filtered visibility masks share one frame; reference excludes deform mask 2. Does not establish correct shadows, map completion, exact viewpoint, or performance."
+}

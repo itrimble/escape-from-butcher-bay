@@ -7,9 +7,10 @@ up natively; do not convert to GIF.
 Nothing here is posted automatically. Posting is an outward action — review the copy and
 the account, then publish one story at a time.
 
-Numbers come from this repo: `pipeline/rt-levels.md`, the benchmark matrix in `README.md`,
-and the 39-package coverage sweep. The switch is the engine's own map load in place; there is
-no measured transition time to quote.
+**Drafts only.** The November 27 performance measurements are historical, and the later audit
+found that the level sweep did not prove which map was active. Recheck all claims and the
+actual media against current evidence before publishing. Previously rendered MP4s may still
+contain superseded claims; regenerate and review them before use.
 
 ---
 
@@ -18,7 +19,7 @@ no measured transition time to quote.
 **Hook**
 > This is a 2004 Xbox game running native on Apple Silicon — no emulator.
 > The retail XBE was statically recompiled to C and rendered through Metal.
-> 4K, 60 fps, ray-traced shadows. It took a while.
+> 4K output and ray-traced shadows. It took a while.
 
 **Reply**
 > Built on the xboxrecomp toolkit: XBE → C → a native Metal NV2A backend.
@@ -35,58 +36,57 @@ no measured transition time to quote.
 ## S2 — 39 levels, one key
 
 **Hook**
-> One key opens every level in Butcher Bay.
-> F2 lists all 39 packages by chapter; pick one and the engine loads it in place —
-> no restart, no config edit. Same build, mid-session.
+> F2 lists 39 level packages by chapter and requests a map change.
+> The earlier coverage sweep did not establish which map was active in each capture;
+> I need to verify those transitions before claiming level coverage.
 
 **Reply**
 > F2 is the menu, F3/F4 step levels, Shift steps chapters. It queues the engine's own
-> `campaignmap` command and follows `Command_ChangeMap` back, so it also works paused.
+> `campaignmap` command and follows `Command_ChangeMap` back, with a paused-game path. Actual map transitions still need verification.
 
 **Alt text**
 > The in-game level select: four chapter tabs, rows of level titles and package ids,
 > Recreation Courtyard marked ACTIVE, then the same menu on the Facility tab and Cryo
-> Pyramids running after the switch.
+> Pyramids shown after the switch; the active map still needs verification.
 
 **Media:** `S2Wide.mp4` · `S2Square.mp4`
 
 ---
 
-## S3 — Ray tracing for 0.52 ms
+## S3 — A historical ray-tracing comparison
 
 **Hook**
 > Butcher Bay now casts ray-traced shadows.
 > One half-res pass against the frame's TLAS, composited on direct-lit pixels only:
-> +0.52 ms at 4K, 60 fps unchanged.
-> 21 of the 33 levels I captured show a visible contribution.
+> I withdrew the November 27 GPU cost claim: the script summed command-buffer averages.
+> The current build needs a controlled frame-time benchmark.
 
 **Reply**
 > The A/B is the same frame — pre-scale with the RT term bypassed versus composited.
-> The 8× delta shows exactly what the pass adds.
+> The 8× delta shows the difference at an exaggerated RT strength of 1.0.
 
 **Alt text**
 > The guard-quarters gate: ray-traced shadows composited around the door frame, then an
 > 8× amplified difference of the same frame showing the shadow term.
 
-**Media:** `S3Wide.mp4` · `S3Square.mp4`
+**Media:** Existing S3 renders contain the withdrawn cost claim. Regenerate and verify them before use.
 
 ---
 
-## S4 — 60 fps was the floor
+## S4 — The November 27 benchmark
 
 **Hook**
-> 60 fps wasn't the target; it was the floor.
-> 4.89 ms of a 16.6 ms frame at 4K, with MetalFX, CAS, 4× MSAA and RT on.
-> The port is display-limited, not GPU-limited.
+> I withdrew the November 27 GPU frame-time figures: the script added
+> command-buffer averages and called the sum a frame time.
+> I need a controlled benchmark before making that claim.
 
 **Reply**
-> Full benchmark matrix, method and per-feature cost in the repo.
+> The historical matrix remains in the repo with its limitations; its GPU total is not a frame time.
 
 **Alt text**
-> Two benchmark charts: before/after frame rate and the GPU frame-time matrix, followed
-> by the 4K courtyard capture.
+> Historical frame-rate chart and a 4K courtyard capture, with the frame-time claim withdrawn.
 
-**Media:** `S4Wide.mp4` · `S4Square.mp4`
+**Media:** Existing S4 renders contain the withdrawn GPU figures. Regenerate and verify them before use.
 
 ---
 
@@ -107,29 +107,28 @@ no measured transition time to quote.
 
 ---
 
-## S6 — 33 of 39
+## S6 — Coverage needs a retest
 
 **Hook**
-> 33 of 39 shipped levels run at ~60 fps in my coverage sweep.
-> The other 6 are documented, not hidden: 2 stall, 4 stay black.
-> The repo has the per-level table and the failure logs.
+> I built a selector that lists 39 level packages. My earlier screenshot sweep
+> did not prove which map was active in each frame, so its coverage count is not verified.
+> The next step is to check map identity as each level loads.
 
 **Reply**
-> Every package was booted through the same debug warp and captured. Green = rendered at
-> ~60 fps, red = black or stalled.
+> The repo documents the selector and the limits of the earlier sweep:
+> github.com/itrimble/escape-from-butcher-bay
 
 **Alt text**
-> A contact sheet of 39 level thumbnails labelled with package names, most marked OK at
-> 60 fps in green, six marked stalled or black in red.
+> The in-game level selector, followed by a note that map coverage needs a retest.
 
-**Media:** `S6Wide.mp4` · `S6Square.mp4`
+**Media:** Re-render S6 from the corrected composition before review.
 
 ---
 
 ## Publishing notes
 
 - Suggested order: S2 (level switcher) → S3 (RT) → S1 (native) → S4 (performance) →
-  S5 (fidelity) → S6 (coverage). S2 and S3 are the strongest hooks.
+  S5 (fidelity) → S6 (coverage). Review the evidence and rendered media first.
 - One story per post; the replies carry the link so the lead stays clean.
 - Attach the 16:9 on desktop-first accounts and the 1:1 when the account posts mostly
   from mobile; do not attach both to one post.

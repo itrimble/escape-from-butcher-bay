@@ -1,0 +1,36 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "63deca96a380ba3f8d124e0e8f2a94035dfeae4a4b11fd52ef01d645e4d293fe",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-deform-motion-kmgcdtxp",
+  "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-deform-motion-kmgcdtxp/snaps",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-deform-motion-kmgcdtxp/run.log",
+  "diagnostics": {
+    "RECOMP_RT_DIAG_DEFORM_VSH": "1",
+    "RECOMP_RT_DIAG_GEOMETRY_AB": "1",
+    "RECOMP_RT_TRACE_DIAG": "5"
+  },
+  "target_package_opened": true,
+  "movement_ack": true,
+  "fresh_after_move": true,
+  "capture_interval_completed": true,
+  "reason": "capture interval completed",
+  "files": [
+    "snap_000.bmp",
+    "snap_000_mask.pgm",
+    "snap_000_rt_off.bmp",
+    "snap_000_rt_on.bmp",
+    "snap_000_static_mask.pgm",
+    "snap_001.bmp",
+    "snap_001_mask.pgm",
+    "snap_001_rt_off.bmp",
+    "snap_001_rt_on.bmp",
+    "snap_001_static_mask.pgm",
+    "snap_002.bmp",
+    "snap_002_mask.pgm",
+    "snap_002_rt_off.bmp",
+    "snap_002_rt_on.bmp",
+    "snap_002_static_mask.pgm"
+  ],
+  "elapsed_seconds": 81.7,
+  "warnings": "Mode 5 compares camera hits to raster depth with a 5%/5-unit tolerance. NPCs animate without scripted movement during a 13-second capture interval. Frame presentation and exact pose must be reviewed; no shadow or performance correctness claim."
+}

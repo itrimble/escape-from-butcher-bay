@@ -1,0 +1,45 @@
+{
+  "binary_sha256": "51cd5a28f30f96f4ab0645338987bea8bb58e2b1823ec748c0eaba50c0c2016e",
+  "configuration": "small meshes and preserved depth diagnostics; default 32 BLAS builds/frame; no snapshots",
+  "records": [
+    {
+      "level": "Pa2_Diner",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "unexpected_map": null,
+      "limit_samples": [
+        [
+          122,
+          0,
+          0
+        ],
+        [
+          122,
+          0,
+          0
+        ],
+        [
+          122,
+          0,
+          0
+        ]
+      ],
+      "limit_delta": [
+        0,
+        0,
+        0
+      ],
+      "fresh_samples": [
+        59.94,
+        60.0,
+        60.0,
+        59.88,
+        59.0
+      ],
+      "running_at_end": true
+    }
+  ],
+  "process_exit_code": -15,
+  "elapsed_seconds": 60.7,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-abandoned-blas-normal-smoke-diner-20261128.log"
+}

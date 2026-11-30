@@ -1,0 +1,84 @@
+{
+  "level": "Pa1_Infirmary",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-7rcyv9l9",
+  "loaded": true,
+  "active_map_seen": true,
+  "capture_ready": true,
+  "fps": [
+    58.94,
+    59.94,
+    58.94,
+    60.0,
+    58.0,
+    60.0
+  ],
+  "binary_sha256": "bdb92310a0d7b1b4f11de94edcad4ab17ecf241eb768ad2aceaff7827b5c8f25",
+  "note": "",
+  "session": true,
+  "pre_capture_pad": "lup:4000",
+  "pre_capture_input_ack": true,
+  "settle_seconds": 20,
+  "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-7rcyv9l9/level-00",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 0.0064999680034816265,
+      "delta_max": 25.0,
+      "changed_pct": 0.03679591049382716,
+      "mean_luminance": 45.112831115722656,
+      "bright_pixel_pct": 94.14737654320989,
+      "mask_valid": true,
+      "occluded_pct": 2.214699074074074
+    },
+    {
+      "frame": 1,
+      "delta_mean": 0.0065054334700107574,
+      "delta_max": 25.0,
+      "changed_pct": 0.036940586419753084,
+      "mean_luminance": 45.11244201660156,
+      "bright_pixel_pct": 94.1575038580247,
+      "mask_valid": true,
+      "occluded_pct": 2.2160493827160495
+    },
+    {
+      "frame": 2,
+      "delta_mean": 0.006563625298440456,
+      "delta_max": 26.0,
+      "changed_pct": 0.03486689814814815,
+      "mean_luminance": 45.11276626586914,
+      "bright_pixel_pct": 94.15248842592592,
+      "mask_valid": true,
+      "occluded_pct": 2.2181712962962963
+    },
+    {
+      "frame": 3,
+      "delta_mean": 0.006618280429393053,
+      "delta_max": 25.0,
+      "changed_pct": 0.03505979938271605,
+      "mean_luminance": 45.10545349121094,
+      "bright_pixel_pct": 94.15137924382717,
+      "mask_valid": true,
+      "occluded_pct": 2.21875
+    },
+    {
+      "frame": 4,
+      "delta_mean": 0.00717142503708601,
+      "delta_max": 26.0,
+      "changed_pct": 0.03901427469135803,
+      "mean_luminance": 45.14026641845703,
+      "bright_pixel_pct": 94.10450424382717,
+      "mask_valid": true,
+      "occluded_pct": 2.2231867283950617
+    },
+    {
+      "frame": 5,
+      "delta_mean": 0.0071931262500584126,
+      "delta_max": 26.0,
+      "changed_pct": 0.03915895061728395,
+      "mean_luminance": 45.13296127319336,
+      "bright_pixel_pct": 94.10464891975309,
+      "mask_valid": true,
+      "occluded_pct": 2.222800925925926
+    }
+  ]
+}

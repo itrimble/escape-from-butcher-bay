@@ -1,0 +1,21 @@
+{
+  "level": "Pa2_Diner",
+  "binary_sha256": "63deca96a380ba3f8d124e0e8f2a94035dfeae4a4b11fd52ef01d645e4d293fe",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-attr-fallback-_nw_9q96",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-attr-fallback-_nw_9q96/run.log",
+  "deform_diagnostic": true,
+  "shader_recorded": true,
+  "target_package_opened": true,
+  "movement_ack": true,
+  "fresh_after_move": true,
+  "fresh_samples": [
+    60.0,
+    60.0,
+    59.94,
+    60.0,
+    60.0
+  ],
+  "reason": "five fresh reports after input",
+  "elapsed_seconds": 72.5,
+  "warnings": "Log-only experimental deformation smoke. Vertex-program logs may contain game data; keep local. No visual, motion-accuracy, load-completion, or performance claim."
+}

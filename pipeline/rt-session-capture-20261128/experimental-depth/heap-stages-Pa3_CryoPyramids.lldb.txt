@@ -1,0 +1,33 @@
+(lldb) process attach --pid 3811
+Process 3811 stopped
+* thread #1, queue = 'com.apple.main-thread', stop reason = signal SIGSTOP
+       frame #0: 0x000000019010bc34 libsystem_kernel.dylib`mach_msg2_trap + 8
+libsystem_kernel.dylib`mach_msg2_trap:
+->  0x19010bc34 <+8>: ret    
+
+libsystem_kernel.dylib`macx_swapon:
+    0x19010bc38 <+0>: mov    x16, #-0x30               ; =-48 
+    0x19010bc3c <+4>: svc    #0x80
+    0x19010bc40 <+8>: ret    
+Target 0: (EscapeFromButcherBay) stopped.
+Executable binary set to "/Users/ian/projects/escape-from-butcher-bay/build/EscapeFromButcherBay".
+Architecture set to: arm64-apple-macosx-.
+(lldb) command script import /var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-heap-stages-8wnnm2af/inspect_heap.py
+(lldb) inspect_heap
+BASE 0x300000000 HEAD 0x74000180
+HEAD_LINKS 0x74fb93d8 0x74a00eb8 ok True
+NODE 0 0x74fb93d8 next 0x74aa83e8 prev 0x74000180 size 0xb6 ok True
+NODE 1 0x74aa83e8 next 0x7517b008 prev 0x74fb93d8 size 0xbf ok True
+NODE 2 0x7517b008 next 0x75492008 prev 0x74aa83e8 size 0xbf ok True
+NODE 3 0x75492008 next 0x74e3a388 prev 0x7517b008 size 0xc0 ok True
+NODE 4 0x74e3a388 next 0x74cd9258 prev 0x75492008 size 0xc3 ok True
+NODE 5 0x74cd9258 next 0x74ab7008 prev 0x74e3a388 size 0xc6 ok True
+NODE 6 0x74ab7008 next 0x7442a1e8 prev 0x74cd9258 size 0xc7 ok True
+NODE 7 0x7442a1e8 next 0x752c5378 prev 0x74ab7008 size 0xc8 ok True
+NODE 8 0x752c5378 next 0x74e96348 prev 0x7442a1e8 size 0xc9 ok True
+NODE 9 0x74e96348 next 0x74ea1088 prev 0x752c5378 size 0xca ok True
+NODE 10 0x74ea1088 next 0x74ced2c8 prev 0x74e96348 size 0xcb ok True
+NODE 11 0x74ced2c8 next 0x749571f8 prev 0x74ea1088 size 0xcb ok True
+SENTINEL 18
+(lldb) detach
+Process 3811 detached

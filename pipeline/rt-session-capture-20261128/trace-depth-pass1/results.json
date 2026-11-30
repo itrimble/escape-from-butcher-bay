@@ -1,0 +1,79 @@
+{
+  "level": "Pa3_CorpOffice",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-level-Pa3_CorpOffice-ti_rszoj",
+  "loaded": true,
+  "active_map_seen": true,
+  "capture_ready": true,
+  "fps": [
+    55.94,
+    59.94,
+    55.0,
+    59.88,
+    51.0,
+    60.0
+  ],
+  "binary_sha256": "e0b44ae1df72d8a0b0bc620426693bb2ce0baf93ca4dea4424435dbc5a3e1ddf",
+  "note": "",
+  "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-level-Pa3_CorpOffice-ti_rszoj/snaps",
+  "trace_diagnostic": true,
+  "save_reused": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-ed3himv1/data",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 11.963461875915527,
+      "delta_max": 85.0,
+      "changed_pct": 65.00472608024691,
+      "mean_luminance": 39.829803466796875,
+      "bright_pixel_pct": 84.83786651234568,
+      "occluded_pct": 100.0
+    },
+    {
+      "frame": 1,
+      "delta_mean": 11.95853042602539,
+      "delta_max": 85.0,
+      "changed_pct": 64.95201581790123,
+      "mean_luminance": 39.81843185424805,
+      "bright_pixel_pct": 84.80362654320987,
+      "occluded_pct": 100.0
+    },
+    {
+      "frame": 2,
+      "delta_mean": 11.999310493469238,
+      "delta_max": 85.0,
+      "changed_pct": 65.01408179012346,
+      "mean_luminance": 39.93010711669922,
+      "bright_pixel_pct": 84.81264467592592,
+      "occluded_pct": 100.0
+    },
+    {
+      "frame": 3,
+      "delta_mean": 12.007807731628418,
+      "delta_max": 85.0,
+      "changed_pct": 65.06004050925925,
+      "mean_luminance": 39.95341110229492,
+      "bright_pixel_pct": 84.85691550925925,
+      "occluded_pct": 100.0
+    },
+    {
+      "frame": 4,
+      "delta_mean": 11.985575675964355,
+      "delta_max": 85.0,
+      "changed_pct": 64.93127893518519,
+      "mean_luminance": 39.90046310424805,
+      "bright_pixel_pct": 84.78997878086419,
+      "occluded_pct": 100.0
+    },
+    {
+      "frame": 5,
+      "delta_mean": 12.002654075622559,
+      "delta_max": 85.0,
+      "changed_pct": 64.97521219135803,
+      "mean_luminance": 39.943851470947266,
+      "bright_pixel_pct": 84.7644675925926,
+      "occluded_pct": 100.0
+    }
+  ],
+  "mask_histogram": {
+    "32": 518400
+  }
+}

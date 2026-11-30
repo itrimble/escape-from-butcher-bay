@@ -1,0 +1,16 @@
+{
+  "binary_sha256": "781710b0bd21563c7d04d414ba58580945fd8c46a9bff92e70c1dcdedbcfdfb6",
+  "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-deform-recenter-djw9o58q/run.log",
+  "reason": "interval completed",
+  "movement_ack": true,
+  "samples": 604,
+  "fresh_fps_samples": 10,
+  "fresh_fps_min": 59.88,
+  "mean_builds": 37.897350993377486,
+  "mean_view_space_builds": 37.897350993377486,
+  "mean_other_builds": 0,
+  "frames_with_build_drops": 0,
+  "max_build_drops": 0,
+  "elapsed_seconds": 76.2,
+  "limitations": "Recenter and deformed geometry are opt-in; separate unsynchronized run, no visual or per-pixel fidelity validation and not a performance benchmark."
+}

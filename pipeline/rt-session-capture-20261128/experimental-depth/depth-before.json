@@ -1,0 +1,78 @@
+[
+  {
+    "level": "Pa3_CorpOffice",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-xrispqid",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      48.0,
+      59.94,
+      52.95,
+      60.0,
+      52.0,
+      59.94
+    ],
+    "binary_sha256": "f4f0ab5324876e3cee42d9bf6a78a3e852d07d6346498b1bd9d3233cfd9f42af",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-xrispqid/level-00",
+    "trace_diagnostic": 2,
+    "save_reused": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-ed3himv1/data",
+    "depth_mask": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-xrispqid/level-00/snap_004_mask.pgm",
+    "depth_summary": {
+      "samples": 129600,
+      "finite": 129600,
+      "min": 0.9968000650405884,
+      "max": 0.9968000650405884,
+      "percentiles": [
+        0.9968000650405884,
+        0.9968000650405884,
+        0.9968000650405884,
+        0.9968000650405884,
+        0.9968000650405884
+      ],
+      "at_or_above_0992_pct": 100.0,
+      "exact_one_pct": 0.0,
+      "unique_values": 1
+    }
+  },
+  {
+    "level": "Pa3_FinalBattle",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-xrispqid",
+    "loaded": true,
+    "active_map_seen": true,
+    "capture_ready": true,
+    "fps": [
+      52.95,
+      59.94,
+      52.95,
+      60.0,
+      51.9,
+      59.94
+    ],
+    "binary_sha256": "f4f0ab5324876e3cee42d9bf6a78a3e852d07d6346498b1bd9d3233cfd9f42af",
+    "note": "",
+    "session": true,
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-xrispqid/level-01",
+    "trace_diagnostic": 2,
+    "save_reused": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-ed3himv1/data",
+    "depth_mask": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-xrispqid/level-01/snap_010_mask.pgm",
+    "depth_summary": {
+      "samples": 129600,
+      "finite": 129600,
+      "min": 0.9984000325202942,
+      "max": 0.9984000325202942,
+      "percentiles": [
+        0.9984000325202942,
+        0.9984000325202942,
+        0.9984000325202942,
+        0.9984000325202942,
+        0.9984000325202942
+      ],
+      "at_or_above_0992_pct": 100.0,
+      "exact_one_pct": 0.0,
+      "unique_values": 1
+    }
+  }
+]

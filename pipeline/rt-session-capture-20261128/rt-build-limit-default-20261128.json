@@ -1,0 +1,27 @@
+{
+  "level": "Pa2_Diner",
+  "mode": "default",
+  "binary_sha256": "22a3e8af68e2ba889fe3cb68586e1f00f2672cfc376417bc75d8c3b3c5105624",
+  "active_map_seen": true,
+  "fresh_samples": [
+    60.0,
+    59.94,
+    59.88
+  ],
+  "limit_samples": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      100,
+      0,
+      0
+    ]
+  ],
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-build-limit-default-20261128.log",
+  "running_at_end": true,
+  "process_exit_code": -15,
+  "elapsed_seconds": 59.28
+}

@@ -1,0 +1,72 @@
+{
+  "binary_sha256": "ccd3603f9c2c876a4219086d47975880152aa5a8bbe39f3d1588c0462ec7056c",
+  "configuration": "large meshes only and preserved depth diagnostics; default 32 BLAS builds/frame; no snapshots",
+  "records": [
+    {
+      "level": "Pa2_Diner",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "unexpected_map": null,
+      "limit_samples": [
+        [
+          130,
+          0,
+          0
+        ],
+        [
+          130,
+          0,
+          0
+        ],
+        [
+          130,
+          0,
+          0
+        ]
+      ],
+      "limit_delta": [
+        0,
+        0,
+        0
+      ],
+      "fresh_samples": [
+        60.0,
+        60.0,
+        59.94,
+        59.94,
+        59.94
+      ],
+      "running_at_end": true
+    }
+  ],
+  "process_exit_code": -15,
+  "elapsed_seconds": 59.71,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-large-only-drop-smoke-diner-20261128.log",
+  "mesh_drop_samples": [
+    {
+      "build_small": 0,
+      "build_large": 0,
+      "instances_small": 0,
+      "instances_large": 0
+    },
+    {
+      "build_small": 0,
+      "build_large": 130,
+      "instances_small": 0,
+      "instances_large": 0
+    },
+    {
+      "build_small": 0,
+      "build_large": 130,
+      "instances_small": 0,
+      "instances_large": 0
+    },
+    {
+      "build_small": 0,
+      "build_large": 130,
+      "instances_small": 0,
+      "instances_large": 0
+    }
+  ],
+  "note": "Cumulative samples include startup; this run is not frame-matched or a performance benchmark."
+}

@@ -1,0 +1,119 @@
+{
+  "binary_sha256": "936bfe848bbdd252a7f9d56b3afec928c46d5a39eecccf75db71260406239901",
+  "configuration": "small meshes and preserved depth diagnostics; default 32 BLAS builds/frame; no snapshots",
+  "records": [
+    {
+      "level": "Pa3_CorpOffice",
+      "active_map_seen": true,
+      "running_at_marker": true,
+      "unexpected_map": null,
+      "limit_samples": [
+        [
+          169,
+          0,
+          0
+        ],
+        [
+          169,
+          0,
+          0
+        ],
+        [
+          169,
+          0,
+          0
+        ]
+      ],
+      "limit_delta": [
+        0,
+        0,
+        0
+      ],
+      "fresh_samples": [
+        60.0,
+        59.94,
+        59.94,
+        60.0,
+        60.0
+      ],
+      "running_at_end": true
+    },
+    {
+      "level": "Pa1_Infirmary",
+      "active_map_seen": false,
+      "running_at_marker": true,
+      "log_active_map_seen": true,
+      "runner_error": "Mixed byte offsets with UTF-8 character offsets; the runner missed the map marker despite it appearing in the log.",
+      "post_marker_limit_samples": [
+        [
+          233,
+          0,
+          0
+        ],
+        [
+          233,
+          0,
+          0
+        ],
+        [
+          233,
+          0,
+          0
+        ],
+        [
+          233,
+          0,
+          0
+        ],
+        [
+          233,
+          0,
+          0
+        ],
+        [
+          233,
+          0,
+          0
+        ],
+        [
+          233,
+          0,
+          0
+        ],
+        [
+          233,
+          0,
+          0
+        ],
+        [
+          233,
+          0,
+          0
+        ],
+        [
+          233,
+          0,
+          0
+        ],
+        [
+          233,
+          0,
+          0
+        ],
+        [
+          233,
+          0,
+          0
+        ],
+        [
+          233,
+          0,
+          0
+        ]
+      ]
+    }
+  ],
+  "process_exit_code": -15,
+  "elapsed_seconds": 134.43,
+  "log": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-small-mesh-limit-sweep-20261128.log"
+}

@@ -1,25 +1,23 @@
 #!/usr/bin/env python3
-"""Summarise pipeline/rt-levels.json into a campaign-ordered table + showcase.
+"""Summarise a selected RT sweep into a campaign-ordered table and showcase.
 
-The sweep saves one A/B/delta panel per level. This writes the per-level
-table, then stacks the frames with the largest ray-traced contribution into
-`docs/screenshots/rt-levels-showcase.jpg` for the README.
+The sweep saves one A/B/delta panel per level. This includes only records
+with explicit capture validation; legacy rows remain unverified.
 
 Usage:
-    tools/mac/rt_level_report.py [--top 4]
+    tools/mac/rt_level_report.py --data results.json --panels panels --out report.md
 """
 import argparse
 import json
+import os
+import statistics
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "pipeline/rt-levels.json"
-PANELS = ROOT / "pipeline/rt-levels"
-MD = ROOT / "pipeline/rt-levels.md"
-SHOWCASE = ROOT / "docs/screenshots/rt-levels-showcase.jpg"
 
 # Same campaign order and titles as the in-engine level switcher
 # (src/warp_hotkeys.c, kCuratedLevels).
@@ -84,16 +82,26 @@ def lbl(draw, xy, text, size=14):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--top", type=int, default=4)
+    ap.add_argument("--data", type=Path, required=True, help="results JSON to review")
+    ap.add_argument("--panels", type=Path, required=True, help="directory of A/B panels")
+    ap.add_argument("--out", type=Path, required=True, help="new report path")
+    ap.add_argument("--showcase", type=Path, help="optional new showcase image path")
     args = ap.parse_args()
-    if not DATA.is_file():
-        sys.exit(f"missing {DATA}")
-    rows = json.loads(DATA.read_text())
+    if not args.data.is_file():
+        sys.exit(f"missing {args.data}")
+    if args.out.exists() or (args.showcase and args.showcase.exists()):
+        ap.error("output already exists; choose new paths")
+    if args.top < 1:
+        ap.error("--top must be positive")
+    rows = json.loads(args.data.read_text())
     rows.sort(key=lambda r: (ORDER.get(r["level"], 999), r["level"]))
-    ok = [r for r in rows if r.get("loaded") and r.get("best")]
-    missing = [r["level"] for r in rows if not r.get("loaded")]
+    ok = [r for r in rows if r.get("loaded") and r.get("capture_ready") and
+          r.get("capture_valid") and r.get("best")]
+    missing = [r["level"] for r in rows if r not in ok]
 
     lines = ["# Ray-traced shadows per level", "",
-             f"Captured {len(rows)} levels · {len(ok)} with a ray-traced A/B pair.",
+             f"Attempted {len(rows)} levels · {len(ok)} with a usable entry-view A/B pair.",
+             "Active-map and image checks do not prove gameplay, complete level coverage, or correct shadows; review frames for overlays and cutscenes.",
              "", "| Level | Title | FPS | RT delta | Changed px | Occluded | Panel |",
              "|---|---|---|---|---|---|---|"]
     for r in ok:
@@ -101,17 +109,27 @@ def main() -> int:
         title = TITLE.get(r["level"], r["level"])
         if r["level"] in CUTSCENE:
             title += " (cutscene)"
+        fps = r.get("fps")
+        fps = statistics.median(fps) if isinstance(fps, list) and fps else fps
+        panel_name = f"{r['level']}-ab.jpg"
+        panel_path = args.panels / panel_name
+        panel_link = (f"[panel]({quote(os.path.relpath(panel_path.resolve(), args.out.parent.resolve()), safe='/')})"
+                      if panel_path.is_file() else "unavailable")
         lines.append(
-            f"| `{r['level']}` | {title} | {r.get('fps') or ''} | "
+            f"| `{r['level']}` | {title} | {fps if fps is not None else ''} | "
             f"{b['delta_mean']:.2f} | {b.get('changed_pct', 0):.1f}% | "
             f"{b.get('occluded_pct', 0):.1f}% | "
-            f"[panel](rt-levels/{r['level']}-ab.jpg) |")
+            f"{panel_link} |")
     if missing:
-        lines += ["", "No lit A/B frame captured: " +
+        lines += ["", "No validated A/B pair (including unverified legacy records): " +
                   ", ".join(f"`{m}`" for m in missing)]
-    MD.write_text("\n".join(lines) + "\n")
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text("\n".join(lines) + "\n")
 
-    picks = [r for r in ok if (PANELS / f"{r['level']}-ab.jpg").is_file()
+    if not args.showcase:
+        print(f"wrote {args.out}")
+        return 0
+    picks = [r for r in ok if (args.panels / f"{r['level']}-ab.jpg").is_file()
              and r["best"]["delta_mean"] >= 0.5]
     picks.sort(key=lambda r: r["best"]["delta_mean"], reverse=True)
     picks = picks[:args.top]
@@ -121,7 +139,7 @@ def main() -> int:
     width = 1440
     scaled = []
     for r in picks:
-        im = Image.open(PANELS / f"{r['level']}-ab.jpg").convert("RGB")
+        im = Image.open(args.panels / f"{r['level']}-ab.jpg").convert("RGB")
         h = int(im.height * width / im.width)
         scaled.append((r, im.resize((width, h), Image.LANCZOS)))
     head = 30
@@ -132,17 +150,19 @@ def main() -> int:
     y = 0
     for r, im in scaled:
         b = r["best"]
+        fps = r.get("fps")
+        fps = statistics.median(fps) if isinstance(fps, list) and fps else (fps or 0)
         lbl(draw, (8, y + 7),
             f"{TITLE.get(r['level'], r['level'])}  ·  RT delta "
             f"{b['delta_mean']:.2f}/255  ·  {b.get('changed_pct', 0):.1f}% pixels "
-            f"changed  ·  {r.get('fps') or 0:.0f} fps", 16)
+            f"changed  ·  {fps:.0f} fps", 16)
         y += head
         sheet.paste(im, (0, y))
         y += im.height + gap
-    SHOWCASE.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(SHOWCASE, quality=88)
-    print(f"wrote {MD}")
-    print(f"wrote {SHOWCASE} ({sheet.width}x{sheet.height})")
+    args.showcase.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(args.showcase, quality=88)
+    print(f"wrote {args.out}")
+    print(f"wrote {args.showcase} ({sheet.width}x{sheet.height})")
     return 0
 
 

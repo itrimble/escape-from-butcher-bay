@@ -1,0 +1,97 @@
+{
+  "capture": {
+    "level": "Pa2_Diner",
+    "binary_sha256": "fdb50d61aec0e81f2ba933f3321db4ce9ccef5303190a94a8661678e9dd2698c",
+    "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-budget64-4f31pi6y",
+    "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-budget64-4f31pi6y/snaps",
+    "log": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-diner-budget64-4f31pi6y/run.log",
+    "diagnostics": {
+      "RECOMP_RT_DIAG_DEFORM_VSH": "1",
+      "RECOMP_RT_DIAG_GEOMETRY_AB": "1",
+      "RECOMP_RT_TRACE_DIAG": "5",
+      "RECOMP_RT_FRAME_DIAG": "1",
+      "RECOMP_RT_DIAG_BUILD_BUDGET": "64"
+    },
+    "target_package_opened": true,
+    "movement_ack": true,
+    "fresh_after_move": true,
+    "capture_interval_completed": true,
+    "reason": "capture interval completed",
+    "files": [
+      "snap_000.bmp",
+      "snap_000_mask.pgm",
+      "snap_000_rt_off.bmp",
+      "snap_000_rt_on.bmp",
+      "snap_000_static_mask.pgm",
+      "snap_001.bmp",
+      "snap_001_mask.pgm",
+      "snap_001_rt_off.bmp",
+      "snap_001_rt_on.bmp",
+      "snap_001_static_mask.pgm",
+      "snap_002.bmp",
+      "snap_002_mask.pgm",
+      "snap_002_rt_off.bmp",
+      "snap_002_rt_on.bmp",
+      "snap_002_static_mask.pgm"
+    ],
+    "elapsed_seconds": 82.5,
+    "warnings": "Different run and moving NPCs; not same-frame A/B or performance benchmark. Sequence association is subject to texture reuse."
+  },
+  "snapshots": [
+    {
+      "snapshot": 0,
+      "frame_stats": {
+        "seq": 962,
+        "frame": 851,
+        "instances": 64,
+        "builds": 38,
+        "drops_build": 0,
+        "drops_staging": 0,
+        "drops_instances": 0,
+        "drops_deform": 0
+      },
+      "mask_value_counts": {
+        "128": 609,
+        "191": 976,
+        "223": 516815
+      }
+    },
+    {
+      "snapshot": 1,
+      "frame_stats": {
+        "seq": 1209,
+        "frame": 1097,
+        "instances": 64,
+        "builds": 38,
+        "drops_build": 0,
+        "drops_staging": 0,
+        "drops_instances": 0,
+        "drops_deform": 0
+      },
+      "mask_value_counts": {
+        "128": 601,
+        "191": 997,
+        "223": 516802
+      }
+    },
+    {
+      "snapshot": 2,
+      "frame_stats": {
+        "seq": 1458,
+        "frame": 1346,
+        "instances": 64,
+        "builds": 38,
+        "drops_build": 0,
+        "drops_staging": 0,
+        "drops_instances": 0,
+        "drops_deform": 0
+      },
+      "mask_value_counts": {
+        "128": 603,
+        "191": 1020,
+        "223": 516777
+      }
+    }
+  ],
+  "limitations": "Different run and moving NPCs; sequence association subject to texture reuse; approximate depth comparison; not visual correctness or performance."
+}

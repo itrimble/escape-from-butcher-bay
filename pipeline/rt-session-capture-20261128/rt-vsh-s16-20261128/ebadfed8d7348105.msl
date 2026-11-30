@@ -1,0 +1,436 @@
+#include <metal_stdlib>
+using namespace metal;
+
+struct VshAttrDesc {
+    uint offset;
+    uint stride;
+    uint type;
+    uint size;
+    float4 imm;
+};
+
+struct VshUniforms {
+    float4 c[192];
+    float2 surface_size;
+    float2 vsh_aa_scale;
+    float  vsh_clip_z_offset;
+    int    vsh_clip_near_z;
+    int    vsh_fog_enable;
+    int    vsh_fog_mode;
+    float2 vsh_fog_param;
+    int    vsh_cube_stage2;
+    int    vsh_shadow_volume;
+    float2 vsh_tex_scale[4];
+    VshAttrDesc attrs[16];
+};
+
+struct FlatVertexIn {
+    float x, y, z, rhw;
+    uint  diffuse;
+    float u, v;
+    float color[4];
+    float inv_w;
+    float uvq1[3];
+    float uvq2[3];
+    float uvq3[3];
+    float d1[4];
+    float fog;
+    float stq[16];
+};
+
+struct VertexOut {
+    float4 pos [[position]];
+    float  clip_dist [[clip_distance]][2];
+    float4 pixel [[flat]];
+    float  depth;
+    float  eye_z;
+    float4 diffuse_rgba;
+    float4 uvq;
+    float3 uvq1;
+    float3 uvq2;
+    float3 uvq3;
+    float4 d1_rgba;
+    float  fog_f;
+    float4 stq0;
+    float4 stq1;
+    float4 stq2;
+    float4 stq3;
+};
+
+struct FragIn {
+    float4 pos [[position]];
+    float4 pixel [[flat]];
+    float  depth;
+    float  eye_z;
+    float4 diffuse_rgba;
+    float4 uvq;
+    float3 uvq1;
+    float3 uvq2;
+    float3 uvq3;
+    float4 d1_rgba;
+    float  fog_f;
+    float4 stq0;
+    float4 stq1;
+    float4 stq2;
+    float4 stq3;
+};
+
+struct FragUniforms {
+    float4 rc_c0[8];
+    float4 rc_c1[8];
+    float4 rc_final_c0;
+    float4 rc_final_c1;
+    float4 rc_fog_color;
+    float2 rc_tex_scale[4];
+    float4 rc_border_color[4];
+    float4 w_depth_params;
+    int    w_depth_cull;
+    int    alpha_func;
+    int    alpha_ref;
+    int    texture_count;
+    float  lod_bias;
+    int    quantize_8bit;
+    int    detail_enable;
+    float  detail_strength;
+    float  detail_scale;
+    float  detail_fade_near;
+    float  detail_fade_far;
+    int    is_scene_lit;
+};
+
+static inline float4 vsh_read_c(constant VshUniforms &u, int idx) {
+    return (idx >= 0 && idx < 192) ? u.c[idx] : u.c[0];
+}
+static inline float4 vsh_pull_attr(device const uint8_t *vbo,
+                                   VshAttrDesc a, uint vid) {
+    if (a.size == 0u || a.stride == 0u)
+        return a.imm;
+    device const uint8_t *p = vbo + a.offset + vid * a.stride;
+    switch (a.type) {
+    case 0u: { /* D3DCOLOR: BGRA bytes -> true RGBA */
+        return float4(float(p[2]), float(p[1]), float(p[0]), float(p[3])) * (1.0f / 255.0f);
+    }
+    case 1u: { /* S16N */
+        float4 r = float4(0.0f, 0.0f, 0.0f, 1.0f);
+        for (uint k = 0; k < a.size && k < 4u; k++) {
+            int16_t sv = int16_t(uint16_t(p[k*2]) | (uint16_t(p[k*2+1]) << 8));
+            r[k] = max(float(sv) * (1.0f / 32767.0f), -1.0f);
+        }
+        return r;
+    }
+    case 2u: { /* F32 */
+        float4 r = float4(0.0f, 0.0f, 0.0f, 1.0f);
+        for (uint k = 0; k < a.size && k < 4u; k++) {
+            uint bits = uint(p[k*4]) | (uint(p[k*4+1]) << 8) |
+                        (uint(p[k*4+2]) << 16) | (uint(p[k*4+3]) << 24);
+            r[k] = as_type<float>(bits);
+        }
+        return r;
+    }
+    case 4u: { /* U8N */
+        float4 r = float4(0.0f, 0.0f, 0.0f, 1.0f);
+        for (uint k = 0; k < a.size && k < 4u; k++)
+            r[k] = float(p[k]) * (1.0f / 255.0f);
+        return r;
+    }
+    case 5u: { /* S16 unnormalized */
+        float4 r = float4(0.0f, 0.0f, 0.0f, 1.0f);
+        for (uint k = 0; k < a.size && k < 4u; k++) {
+            int16_t sv = int16_t(uint16_t(p[k*2]) | (uint16_t(p[k*2+1]) << 8));
+            r[k] = float(sv);
+        }
+        return r;
+    }
+    case 6u: { /* 11:11:10 signed packed */
+        uint bits = uint(p[0]) | (uint(p[1]) << 8) | (uint(p[2]) << 16) | (uint(p[3]) << 24);
+        int x = extract_bits(int(bits), 0, 11);
+        int y = extract_bits(int(bits), 11, 11);
+        int z = extract_bits(int(bits), 22, 10);
+        return float4(float(x) * (1.0f / 1023.0f),
+                      float(y) * (1.0f / 1023.0f),
+                      float(z) * (1.0f / 511.0f), 1.0f);
+    }
+    default:
+        return a.imm;
+    }
+}
+static inline float4 vsh_rcp(float x) {
+    if (x == 0.0f) return float4(as_type<float>(0x7F800000u));
+    return float4(1.0f / x);
+}
+static inline float4 vsh_rcc(float x) {
+    if (x == 0.0f) {
+        bool neg = (as_type<uint>(x) & 0x80000000u) != 0u;
+        return float4(neg ? -1.884467e19f : 1.884467e19f);
+    }
+    float f = 1.0f / x;
+    float af = fabs(f);
+    if (af < 5.42101e-20f) f = (f < 0.0f) ? -5.42101e-20f : 5.42101e-20f;
+    if (af > 1.884467e19f) f = (f < 0.0f) ? -1.884467e19f : 1.884467e19f;
+    return float4(f);
+}
+static inline float4 vsh_rsq(float x) {
+    float ax = fabs(x);
+    if (ax == 0.0f) return float4(as_type<float>(0x7F800000u));
+    return float4(rsqrt(ax));
+}
+static inline float4 vsh_exp(float x) {
+    float fl = floor(x);
+    return float4(exp2(fl), x - fl, exp2(x), 1.0f);
+}
+static inline float4 vsh_log(float x) {
+    float ax = fabs(x);
+    if (ax == 0.0f) {
+        float ninf = -as_type<float>(0x7F800000u);
+        return float4(ninf, 1.0f, ninf, 1.0f);
+    }
+    float l = log2(ax);
+    float e = floor(l);
+    return float4(e, ax / exp2(e), l, 1.0f);
+}
+static inline float4 vsh_lit(float4 v) {
+    float nl = max(v.x, 0.0f);
+    float nh = max(v.y, 0.0f);
+    float p = clamp(v.w, -127.9961f, 127.9961f);
+    float sp = 0.0f;
+    if (v.x > 0.0f) {
+        if (nh == 0.0f) sp = (p == 0.0f) ? 1.0f : 0.0f;
+        else sp = pow(nh, p);
+    }
+    return float4(1.0f, nl, sp, 1.0f);
+}
+static inline float vsh_eval_fog(constant VshUniforms &u, float d) {
+    if (u.vsh_fog_enable == 0) return 1.0f;
+    float px = u.vsh_fog_param.x, py = u.vsh_fog_param.y;
+    float f;
+    if (u.vsh_fog_mode == 0x800 || u.vsh_fog_mode == 0x802)
+        f = px + exp2(d * py * 16.0f) - 1.5f;
+    else if (u.vsh_fog_mode == 0x801 || u.vsh_fog_mode == 0x803)
+        f = px + exp2(-d * d * py * py * 32.0f) - 1.5f;
+    else
+        f = px + d * py - 1.0f;
+    if (u.vsh_fog_mode == 0x802 || u.vsh_fog_mode == 0x803 || u.vsh_fog_mode == 0x804)
+        f = fabs(f);
+    if (isnan(f)) return 1.0f;
+    return clamp(f, 0.0f, 1.0f);
+}
+
+vertex VertexOut vsh_main(uint vid [[vertex_id]],
+                          constant VshUniforms &u [[buffer(0)]],
+                          device const uint8_t *vbo [[buffer(1)]]) {
+    float4 v0 = vsh_pull_attr(vbo, u.attrs[0], vid);
+    float4 v4 = vsh_pull_attr(vbo, u.attrs[4], vid);
+    float4 v5 = vsh_pull_attr(vbo, u.attrs[5], vid);
+    float4 R0 = float4(0.0f), R1 = float4(0.0f), R2 = float4(0.0f), R3 = float4(0.0f);
+    float4 R4 = float4(0.0f), R5 = float4(0.0f), R6 = float4(0.0f), R7 = float4(0.0f);
+    float4 R8 = float4(0.0f), R9 = float4(0.0f), R10 = float4(0.0f), R11 = float4(0.0f);
+    float4 R12 = float4(0.0f);
+    float4 oD0 = float4(0.0f, 0.0f, 0.0f, 1.0f);
+    float4 oD1 = float4(0.0f, 0.0f, 0.0f, 1.0f);
+    float4 oFog = float4(0.0f), oPts = float4(0.0f), oB0 = float4(0.0f), oB1 = float4(0.0f);
+    float4 oT0 = float4(0.0f, 0.0f, 0.0f, 1.0f);
+    float4 oT1 = float4(0.0f, 0.0f, 0.0f, 1.0f);
+    float4 oT2 = float4(0.0f, 0.0f, 0.0f, 1.0f);
+    float4 oT3 = float4(0.0f, 0.0f, 0.0f, 1.0f);
+    int a0 = 0;
+    {
+    float4 _a = v5.xyzz;
+    float4 _b = u.c[8].wwww;
+    float4 _mres = (_a * _b);
+    R3.xyz = _mres.xyz;
+    }
+    {
+    float4 _a = v0;
+    float4 _b = u.c[44];
+    float4 _mres = (_a * _b);
+    R4 = _mres;
+    }
+    {
+    float4 _a = R3.xxxx;
+    float4 _c = u.c[10];
+    a0 = int(floor(_a.x + 0.001f));
+    float4 _ires = _c;
+    oD0 = _ires;
+    }
+    {
+    float4 _a = R4;
+    float4 _c = u.c[45];
+    float4 _mres = (_a + _c);
+    R4 = _mres;
+    }
+    {
+    float4 _a = v4.xxxx;
+    float4 _b = vsh_read_c(u, 70 + a0);
+    float4 _mres = (_a * _b);
+    R0 = _mres;
+    }
+    {
+    float4 _a = v4.xxxx;
+    float4 _b = vsh_read_c(u, 71 + a0);
+    float4 _mres = (_a * _b);
+    R11 = _mres;
+    }
+    {
+    float4 _a = v4.xxxx;
+    float4 _b = vsh_read_c(u, 72 + a0);
+    float4 _mres = (_a * _b);
+    R2 = _mres;
+    }
+    {
+    float4 _a = R3.yyyy;
+    a0 = int(floor(_a.x + 0.001f));
+    }
+    {
+    float4 _a = u.c[8].yyyy;
+    float4 _mres = _a;
+    R8.y = _mres.y;
+    }
+    {
+    float4 _a = v4.yyyy;
+    float4 _b = vsh_read_c(u, 70 + a0);
+    float4 _c = R0;
+    float4 _mres = (_a * _b + _c);
+    R0 = _mres;
+    }
+    {
+    float4 _a = v4.yyyy;
+    float4 _b = vsh_read_c(u, 71 + a0);
+    float4 _c = R11;
+    float4 _mres = (_a * _b + _c);
+    R11 = _mres;
+    }
+    {
+    float4 _a = v4.yyyy;
+    float4 _b = vsh_read_c(u, 72 + a0);
+    float4 _c = R2;
+    float4 _mres = (_a * _b + _c);
+    R2 = _mres;
+    }
+    {
+    float4 _a = R3.zzzz;
+    a0 = int(floor(_a.x + 0.001f));
+    }
+    {
+    float4 _a = v4.zzzz;
+    float4 _b = vsh_read_c(u, 70 + a0);
+    float4 _c = R0;
+    float4 _mres = (_a * _b + _c);
+    R0 = _mres;
+    }
+    {
+    float4 _a = v4.zzzz;
+    float4 _b = vsh_read_c(u, 71 + a0);
+    float4 _c = R11;
+    float4 _mres = (_a * _b + _c);
+    R11 = _mres;
+    }
+    {
+    float4 _a = v4.zzzz;
+    float4 _b = vsh_read_c(u, 72 + a0);
+    float4 _c = R2;
+    float4 _mres = (_a * _b + _c);
+    R2 = _mres;
+    }
+    {
+    float4 _a = R0;
+    float4 _b = R4;
+    float4 _mres = float4(dot(_a, _b));
+    R8.x = _mres.x;
+    }
+    {
+    float4 _a = R11;
+    float4 _b = R4;
+    float4 _mres = float4(dot(_a, _b));
+    R8.z = _mres.z;
+    }
+    {
+    float4 _a = R2;
+    float4 _b = R4;
+    float4 _mres = float4(dot(_a, _b));
+    R8.w = _mres.w;
+    }
+    {
+    float4 _a = u.c[3];
+    float4 _b = R8.xzwy;
+    float4 _mres = float4(dot(_a, _b));
+    R11.w = _mres.w;
+    }
+    {
+    float4 _a = u.c[0];
+    float4 _b = R8.xzwy;
+    float4 _mres = float4(dot(_a, _b));
+    R11.x = _mres.x;
+    }
+    {
+    float4 _a = u.c[1];
+    float4 _b = R8.xzwy;
+    float4 _mres = float4(dot(_a, _b));
+    R11.y = _mres.y;
+    }
+    {
+    float4 _a = u.c[2];
+    float4 _b = R8.xzwy;
+    float4 _c = R11.wwww;
+    float4 _mres = float4(dot(_a, _b));
+    float4 _ires = vsh_rcc(_c.x);
+    R11.z = _mres.z;
+    R1.x = _ires.x;
+    }
+    {
+    float4 _a = R11;
+    float4 _b = u.c[190];
+    float4 _mres = (_a * _b);
+    R12 = _mres;
+    }
+    {
+    float4 _a = R12.xyzz;
+    float4 _b = R1.xxxx;
+    float4 _c = u.c[191].xyzz;
+    float4 _mres = (_a * _b + _c);
+    R12.xyz = _mres.xyz;
+    }
+    VertexOut o;
+    float4 _d0 = clamp(oD0, 0.0f, 1.0f);
+    float4 _d1 = clamp(oD1, 0.0f, 1.0f);
+    float _w = R12.w;
+    if (_w == 0.0f && (as_type<uint>(_w) & 0x80000000u) == 0u)
+        _w = 1.0f;
+    float2 _sp = R12.xy * u.vsh_aa_scale;
+    float _sz = R12.z;
+    bool _bad = any(isnan(R12)) || any(isinf(R12));
+    if (_bad) {
+        o.pos = float4(0.0f, 0.0f, 0.0f, 1.0f);
+        o.clip_dist[0] = -1.0f;
+        o.clip_dist[1] = -1.0f;
+    } else {
+        float2 _ndc_xy = float2(2.0f * _sp.x / u.surface_size.x - 1.0f,
+                                1.0f - 2.0f * _sp.y / u.surface_size.y);
+        float _ndc_z = _sz * (1.0f / 16777215.0f);
+        o.pos = float4(_ndc_xy * _w, _ndc_z * _w, _w);
+        /* On shadow volumes with MTLDepthClipModeClamp, do NOT clip near-Z caps
+         * open via clip_distance[0]; hardware depth clamp seals the near cap. */
+        if (u.vsh_shadow_volume != 0) {
+            o.clip_dist[0] = 1.0f;
+            o.clip_dist[1] = 1.0f;
+        } else {
+            o.clip_dist[0] = (u.vsh_clip_near_z != 0) ? ((_sz - u.vsh_clip_z_offset) * _w) : 1.0f;
+            o.clip_dist[1] = _w - 1e-3f;
+        }
+    }
+    o.pixel = _d0;
+    o.depth = _sz;
+    o.eye_z = fabs(_w);
+    o.diffuse_rgba = _d0;
+    o.d1_rgba = _d1;
+    o.fog_f = vsh_eval_fog(u, oFog.x);
+    o.uvq  = float4(oT0.xy * u.vsh_tex_scale[0], oT0.w, 1.0f);
+    o.uvq1 = float3(oT1.xy * u.vsh_tex_scale[1], oT1.w);
+    o.uvq2 = (u.vsh_cube_stage2 != 0) ? oT2.xyz : float3(oT2.xy * u.vsh_tex_scale[2], oT2.w);
+    o.uvq3 = float3(oT3.xy * u.vsh_tex_scale[3], oT3.w);
+    o.stq0 = oT0;
+    o.stq1 = oT1;
+    o.stq2 = oT2;
+    o.stq3 = oT3;
+    return o;
+}
+

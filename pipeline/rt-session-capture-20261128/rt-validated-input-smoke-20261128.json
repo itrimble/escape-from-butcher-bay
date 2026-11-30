@@ -1,0 +1,81 @@
+{
+  "level": "Pa3_CorpOffice",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-xh1g2_xg",
+  "loaded": true,
+  "active_map_seen": true,
+  "capture_ready": true,
+  "fps": [
+    56.0,
+    59.94,
+    58.0,
+    59.94,
+    55.94,
+    57.0
+  ],
+  "binary_sha256": "585daa1f44f761d0fff95f8a32b4fa569c43b2ab9713555129a226cf48e189e4",
+  "note": "",
+  "session": true,
+  "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-xh1g2_xg/level-00",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 0.0,
+      "delta_max": 0.0,
+      "changed_pct": 0.0,
+      "mean_luminance": 39.68228530883789,
+      "bright_pixel_pct": 84.65436921296296
+    },
+    {
+      "frame": 1,
+      "delta_mean": 3.419048309326172,
+      "delta_max": 25.0,
+      "changed_pct": 20.113136574074076,
+      "mean_luminance": 39.73309326171875,
+      "bright_pixel_pct": 84.61410108024691,
+      "mask_valid": true,
+      "mask_kind": "ray_classification",
+      "classification_counts": {
+        "96": 1498,
+        "128": 121,
+        "191": 516000,
+        "223": 781
+      },
+      "ray_hit_pct": 0.15065586419753088
+    },
+    {
+      "frame": 2,
+      "delta_mean": 3.423917770385742,
+      "delta_max": 42.0,
+      "changed_pct": 20.19367283950617,
+      "mean_luminance": 39.772682189941406,
+      "bright_pixel_pct": 84.65991512345678,
+      "mask_valid": true,
+      "mask_kind": "ray_classification",
+      "classification_counts": {
+        "96": 1499,
+        "128": 247,
+        "191": 515872,
+        "223": 782
+      },
+      "ray_hit_pct": 0.15084876543209877
+    },
+    {
+      "frame": 3,
+      "delta_mean": 3.421917200088501,
+      "delta_max": 28.0,
+      "changed_pct": 20.196180555555557,
+      "mean_luminance": 39.77117919921875,
+      "bright_pixel_pct": 84.57489390432099,
+      "mask_valid": true,
+      "mask_kind": "ray_classification",
+      "classification_counts": {
+        "96": 1499,
+        "128": 105,
+        "191": 516010,
+        "223": 786
+      },
+      "ray_hit_pct": 0.15162037037037035
+    }
+  ],
+  "trace_mode": 1
+}

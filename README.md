@@ -130,15 +130,15 @@ sides; the only difference is the ray-traced shadow term. The captures use
 
 | Hybrid RT pass | Implementation |
 |---|---|
-| Geometry | 30 opaque 3D draws/frame → per-frame instance TLAS over a 256-entry BLAS cache (100% steady-state hit rate after warm-up) |
+| Geometry | Opaque 3D draws → per-frame instance TLAS over a 256-entry BLAS cache; coverage and cache behavior vary by scene |
 | Trace | MSL 3.1 `rayQuery` shadow rays, 960×540 half-res mask, sun direction plus Starbreeze Kelvin VSH dynamic point/spot lights when the level records them (this arrival view is sun-only) |
 | Denoise | 3×3 depth-aware bilateral, `Depth32Float_Stencil8` resolved depth |
 | Composite | `mix(1.0, mix(1.0 - strength, 1.0, vis), lit_weight)` on lit pixels only, so stencil shadows are not crushed twice and 2D HUD rects are skipped |
-| Cost | **+0.52 ms** GPU at 4K (4.37 → 4.89 ms total, 100% BLAS hit) — see the benchmark matrix below |
+| Cost | Per-frame GPU cost is unverified; the November 27 total added command-buffer averages that cannot be treated as a frame time |
 | Captures | `tools/mac/capture_rt_showcase.py` (A/B, mask and 4K stills) and `tools/mac/compose_rt_assets.py` (figures); raw runs in `pipeline/rt-showcase-*.log` |
 
-The same TLAS also consumes Starbreeze's per-light Kelvin VSH point/spot batches when a level
-records them, so dynamic lamp light casts shadows through the identical pass; this arrival view
+The same TLAS can use candidate Starbreeze Kelvin VSH point/spot lights when a level
+records them. Correct dynamic lamp shadows still need visual validation; this arrival view
 is sun-only (`lights=0/0` in the run log). XDR HDR output (`Shift+F5`, `RGBA16Float` EDR drawable)
 is exercised by the renderer but is not representable in the 8-bit BMP snapshots used above, so
 these figures are SDR.
@@ -243,39 +243,15 @@ These historical measurements predate the November 28 geometry-cache change and 
 | **macOS Phase 3** | CGL OpenGL 4.1 · 640×480 | Batching & redundant state-change elimination | **33.9 fps** *(31.8–35.8)* | Cut GL driver submission overhead |
 | **macOS Phase 3.5** | CGL OpenGL 4.1 · 640×480 | Cubemap & blend-path shader specialization | **44.8 fps** *(43.4–46.2)* | Reduced generic combiner fallbacks |
 | **macOS Phase 4.5** | CGL OpenGL 4.1 · 640×480 | Async visibility queries, HW culling, dot-cube stages | **54.2 fps** *(51.7–57.2)* | `0` combiner rejects |
-| **macOS Phase 5.2** | CGL OpenGL 4.1 · 640×480 | Non-blocking PFB flush, targeted scanout, VBO/shader caches | **59.93 fps** *(59.5–60.1)* | NV2A encode `3.77 ms/frame`; `nv2a_ack` CPU `57.6% → 27.6%` |
+| **macOS Phase 5.2** | CGL OpenGL 4.1 · 640×480 | Non-blocking PFB flush, targeted scanout, VBO/shader caches | **59.93 fps** *(59.5–60.1)* | Historical run; CPU and draw timing need a fresh audit |
 | **Metal Stage 4 (Sync VSync)** | Native Metal · 1080p → 4K | 4× MSAA, MetalFX 4K, CAS, Hybrid RT (main-thread VSync) | **57.0 fps** *(48.9–60.0)* | Main-thread `nextDrawable` stalls & double-VSync spikes |
-| **November 27 baseline (Decoupled)** | **Native Metal · 1080p → 4K EDR** | **Dedicated `USER_INTERACTIVE` presenter, late-latching, Dynamic RT, XDR HDR, Game Mode** | **60.00 fps** *(59.88–60.00)* | **`0.06–0.10 ms` publish→commit · `0.01 ms` `nextDrawable` · `0` skipped stale · `5.12 ms` total GPU** |
+| **November 27 baseline (Decoupled)** | **Native Metal · 1080p → 4K EDR** | **Dedicated `USER_INTERACTIVE` presenter, late-latching, Dynamic RT, XDR HDR, Game Mode** | **60.00 fps** *(59.88–60.00)* | Historical sample; per-frame GPU cost is unverified |
 
-### Resolution & Settings Matrix (November 27 Baseline on Apple M4 Max)
+### Historical benchmark correction (November 27)
 
-Measured live in `pa1_thedream` courtyard gameplay (`~1,200` steady-state frames per preset) via [`tools/mac/bench_matrix.py`](tools/mac/bench_matrix.py) using Metal hardware GPU counters (`MTLCommandBuffer.GPUEndTime - GPUStartTime`). Raw results archived in [`pipeline/bench-matrix-m4max-20261127.json`](pipeline/bench-matrix-m4max-20261127.json).
+The original matrix is retained in [`pipeline/bench-matrix-m4max-20261127.json`](pipeline/bench-matrix-m4max-20261127.json). Its GPU “total” added average scene and presentation command-buffer times, even though command buffers do not necessarily correspond one-to-one with presented frames. The resulting totals, frame-budget percentages, claimed RT/HDR/upscaling costs, and headroom figures are withdrawn. The NV2A “ms/frame” estimate also divided an interval total by an assumed frame count; it is not a verified per-frame measurement. The earlier FPS readings are historical samples, not a guarantee for the current build.
 
-<p align="center">
-  <img src="docs/screenshots/bench-gpu-frametime-matrix.png" alt="Apple M4 Max hardware GPU frame time across 480p, 720p, 1080p, and 4K presets with and without Hybrid RT and XDR HDR" width="100%">
-  <br>
-  <sub><em>Stacked hardware GPU execution time (Scene GPU + Present/MetalFX/CAS GPU) across resolutions and visual presets vs. the 16.67 ms (60 FPS) frame budget.</em></sub>
-</p>
-
-| Preset | Internal Res | Output Res | MSAA / AF | Features | FPS (Med / Min) | GPU Time *(Scene / Present / Total)* | NV2A Encode | Publish→Commit | Peak RSS |
-|---|---|---|---|---|---|---|---|---|---|
-| **480p OpenGL Fallback (CGL)**\* | 640×480 (4:3) | 640×480 | 1× / 1× | Legacy CGL 4.1 (`RECOMP_NV2A_BACKEND=gl`) | **59.99** / 58.88 | n/a *(OpenGL)* | 3.77 ms | n/a | ~420 MB |
-| **480p Metal Low (1×)** | 640×480 (4:3) | 1280×720 | 1× / 1× | MetalFX Off · CAS Off · RT Off | **60.00** / 59.88 | 1.22 / 0.06 / **1.27 ms** *(7.6%)* | 2.70 ms | 0.06 ms | 460 MB |
-| **720p Metal Balanced (2×)** | 1280×720 (16:9) | 1280×720 | 2× / 8× | MetalFX + CAS · Detail On · RT Off | **60.00** / 59.94 | 1.77 / 0.08 / **1.85 ms** *(11.1%)* | 2.89 ms | 0.07 ms | 469 MB |
-| **1080p Windowed + RT (3×)** | 1920×1080 (16:9) | 1280×720 *(1×)* | 4× / 16× | MetalFX + CAS + Hybrid RT (100% BLAS hit) | **60.00** / 59.88 | 3.64 / 0.34 / **3.98 ms** *(23.9%)* | 2.92 ms | 0.08 ms | 474 MB |
-| **1080p → 1440p Retina + RT**\*\* | 1920×1080 (16:9) | 2560×1440 *(2×)* | 4× / 16× | Default Retina Windowed + MetalFX + CAS + RT | **60.00** / 59.94 | — | — | 0.08 ms | — |
-| **1080p → 4K UHD (RT Off)** | 1920×1080 (16:9) | 3840×2160 | 4× / 16× | MetalFX 4K + CAS + Detail · RT Off | **59.88** / 57.94 | 3.50 / 0.86 / **4.37 ms** *(26.2%)* | 3.54 ms | 0.10 ms | 435 MB |
-| **1080p → 4K UHD + Hybrid RT (SDR)** | 1920×1080 (16:9) | 3840×2160 | 4× / 16× | MetalFX 4K + CAS + Dynamic Hybrid RT | **59.97** / 59.88 | 3.81 / 1.08 / **4.89 ms** *(29.3%)* | 2.93 ms | 0.10 ms | 478 MB |
-| **1080p → 4K UHD + RT + XDR HDR** | 1920×1080 (16:9) | 3840×2160 EDR | 4× / 16× | MetalFX 4K + CAS + Hybrid RT + `RGBA16F` HDR | **59.97** / 59.88 | 4.06 / 1.07 / **5.12 ms** *(30.7%)* | 3.09 ms | 0.09 ms | 475 MB |
-
-<sub>\* CGL OpenGL 4.1 gameplay reference from [`pipeline/m4max-cap-opt-default-timing-20261123-152750.log`](pipeline/m4max-cap-opt-default-timing-20261123-152750.log) & [`pipeline/m4max-cap-final-windowed-60fps-20261123-153216.log`](pipeline/m4max-cap-final-windowed-60fps-20261123-153216.log). \*\* 2× Retina windowed preset from [`pipeline/metal-retina-windowed-60fps-20261124.log`](pipeline/metal-retina-windowed-60fps-20261124.log).</sub>
-
-### Measured Feature Cost & Stability Takeaways
-
-- **Hybrid Metal Ray-Traced Shadows (`+0.52 ms` GPU at 4K):** Comparing identical 4K UHD runs (`4.37 ms` RT Off vs. `4.89 ms` RT On) shows Hybrid RT adds only `+0.31 ms` scene trace/TLAS + `+0.22 ms` prescale mask composite, with a **100.0%** steady-state BLAS cache hit rate in gameplay.
-- **macOS XDR / EDR HDR Output (`+0.23 ms` GPU at 4K):** Switching `CAMetalLayer` from `BGRA8Unorm` SDR (`4.89 ms`) to `RGBA16Float` Extended Linear sRGB (`5.12 ms`) stays locked at `59.97–60.00 fps` with `0.09 ms` publish→commit latency.
-- **MetalFX 4K Spatial Upscaling (`+0.91 ms` GPU):** Scaling from `1280×720` (`3.98 ms`) to `3840×2160` 4K (`4.89 ms`) keeps total GPU load at **29.3%–30.7%** of the `16.67 ms` budget (>3.2× GPU headroom on M4 Max).
-- **Decoupled Presenter & Soak Reliability:** Across all 6 live Metal matrix runs, `skipped_stale = 0` and `nextDrawable avg = 0.01–0.03 ms`. A 13-minute continuous playtest recorded **46,200 VBlanks**, **4,148,763 GPU draws**, **0 declined shaders**, and **0 late VBlank acks** (`16.7–16.7 ms` steady pacing).
+The updated benchmark labels GPU timings as command-buffer averages and leaves per-frame totals unset. It records host draw time per report interval without assuming how many frames occurred. A controlled, scene-matched performance test remains open.
 
 To reproduce the matrix on your own Apple Silicon Mac:
 ```sh
@@ -360,11 +336,11 @@ done
 
 The retail XBE keeps its console command system, and `campaignmap "<package>"` is the
 engine's own chapter transition. The host queues that command on the guest main thread
-(`CGameContextMod::Simulate`), runs it through the engine's `ConExecute` path, and tracks
-the active package from `Command_ChangeMap`, so the UI follows natural transitions,
-checkpoints and warps. The per-frame pad poll drains the same queue, which is what makes a
-switch work while the title is paused. Nothing in `game_files` is edited, and every
-controller binding stays stock (R3 still toggles night vision).
+(`CGameContextMod::Simulate`), runs it through the engine's `ConExecute` path, and then
+waits for the guest's own state to say the level is up, so the UI follows natural
+transitions, checkpoints and warps. The per-frame pad poll drains the same queue, which is
+what makes a switch work while the title is paused. Nothing in `game_files` is edited, and
+every controller binding stays stock (R3 still toggles night vision).
 
 <p align="center">
   <img src="docs/screenshots/level-select-menu.jpg" alt="Native-4K level select overlay listing all 39 packages by chapter" width="100%">
@@ -400,13 +376,49 @@ controller binding stays stock (R3 still toggles night vision).
 </table>
 
 F3/F4 queue the transition immediately; rapid presses coalesce to the last target and the
-queue drains on the next frame, so mashing the keys does not wedge the title. The loaded
-package is reported by the `Command_ChangeMap` hook rather than assumed from the request.
+queue drains on the next frame, so mashing the keys does not wedge the title.
+
+#### Load completion and scene identity
+
+`Command_ChangeMap` fires when the guest *asks* for a map change, so the host used to report
+the requested package at that point. That is a request, not a load, and a capture that
+waited only for it could pick a frame from the old level or from the loading screen.
+
+The switcher now reads two pieces of the guest's own state instead:
+
+| Signal | Where | Meaning |
+|---|---|---|
+| Level identity | map name in the level object at `CGameContext+0x128`, offset `+0x21C` | which level the engine switched to |
+| Load counter | `CGameContext+0x14C` | the engine's level-load reference count |
+
+`sub_00022660` opens a level-load scope and increments that counter; `sub_000226B0` closes
+one and decrements it. The counter is non-zero exactly while the guest is loading a level
+and zero once every scope has closed. The host waits for the engine to report the requested
+level **and** the counter to be back at zero, then emits:
+
+```
+[WARP] map request -> Pa2_Courtyard (req 3) frame 2319
+[WARP] scene ready  -> Pa2_Courtyard (req 3) frame 2334
+```
+
+Requests carry an id, so evidence from one transition can never be attributed to another.
+A request that the engine honours differently reports `scene mismatch`, one that never
+completes reports `scene timeout`, and one that a newer request overtakes reports
+`scene superseded`. The capture tools (`rt_level_sweep.py`, `bench_matrix.py`,
+`capture_clip.py`, `rt_color_probe.py`) now key off the scene-ready line rather than the
+request, with the package open and fresh frames kept as corroboration.
+
+The signal says the engine finished loading the level it was asked for. It is not a
+picture of that level: the rendered scene is still reviewed by eye.
 
 Verified end-to-end in one boot by `tools/mac/test_level_switcher.py`: F4 → F4 → F3, a warp
 from the pause menu, a menu selection, and direct `warp:<package>` commands for
-`Pa1_PrisonArea`, `I1_Abbott` and `Pa1_Infirmary` all open their `*_Server.XDF` and present
-a lit frame, with `game_files/Config_Xbox_1.mpp` unchanged.
+`Pa1_PrisonArea` and `I1_Abbott` all report the scene ready for their own request id and
+present a lit frame, with `game_files/Config_Xbox_1.mpp` unchanged. `Pa1_Infirmary` is the
+exception and it is a real finding: the guest opens its package, then calls a null function
+pointer and stops presenting, so it never reaches "scene ready". The coverage sweep already
+listed it as one of the two packages that stall; the old check passed it anyway because the
+request line was enough. Raw log in `pipeline/level-scene-signal-20261130/`.
 
 ### Automation fallback: config bind
 

@@ -26,6 +26,7 @@
 #include <time.h>
 
 #include "metal_present.h"
+#include "nv2a_metal_rt.h"
 #include "nv2a_glyphs.h"
 #include "nv2a_render_config.h"
 #include "warp_hotkeys.h"
@@ -246,6 +247,7 @@ static id<MTLSamplerState> s_lin_sampler = nil;
 static id<MTLFXSpatialScaler> s_scaler = nil;
 static id<MTLTexture> s_prescale_tex = nil;
 static id<MTLTexture> s_snap_nort_tex = nil;
+static id<MTLTexture> s_snap_reference_tex = nil;
 static id<MTLTexture> s_snap_fx_tex = nil;
 static id<MTLTexture> s_upscaled_tex = nil;
 static id<MTLTexture> s_dummy_mask = nil;
@@ -268,6 +270,8 @@ static dispatch_semaphore_t s_inflight_sem = nil;
 /* Latest published scene texture & 2D UI protection rects from NV2A executor thread. */
 static id<MTLTexture> s_published_color = nil;
 static id<MTLTexture> s_published_rt_mask = nil;
+static id<MTLTexture> s_published_rt_reference_mask = nil;
+static id<MTLBuffer> s_published_color_marker = nil;
 static uint32_t s_published_w = 0, s_published_h = 0;
 static int s_published_hdr = 0;
 static UiRectsHost s_published_ui = {};
@@ -302,6 +306,18 @@ static uint64_t pres_now_ns(void)
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+}
+
+/* A stamp identifies the mask producer, not the independently ringed color. */
+static int64_t rt_diag_mask_frame(id<MTLBuffer> buffer, uint32_t width)
+{
+    if (!buffer || width < 8 || buffer.length < 8 || !buffer.contents)
+        return -1;
+    const uint8_t *p = (const uint8_t *)buffer.contents;
+    if (p[0] != 82 || p[1] != 84 || p[2] != 53 || p[3] != 1)
+        return -1;
+    return (int64_t)((uint32_t)p[4] | ((uint32_t)p[5] << 8) |
+                     ((uint32_t)p[6] << 16) | ((uint32_t)p[7] << 24));
 }
 
 /* Write a top-down BGRA8 buffer as a 24-bit BMP for still-frame capture. */
@@ -654,9 +670,12 @@ extern "C" void metal_present_detach(void)
         s_layer = nil;
         s_published_color = nil;
         s_published_rt_mask = nil;
+        s_published_rt_reference_mask = nil;
+        s_published_color_marker = nil;
         s_scaler = nil;
         s_prescale_tex = nil;
         s_snap_nort_tex = nil;
+        s_snap_reference_tex = nil;
         s_snap_fx_tex = nil;
         s_upscaled_tex = nil;
         s_osd_tex = nil;
@@ -747,6 +766,8 @@ void metal_present_publish_texture(id<MTLDevice> device,
                                    id<MTLCommandQueue> queue,
                                    id<MTLTexture> color_tex,
                                    id<MTLTexture> rt_shadow_mask,
+                                   id<MTLTexture> rt_reference_mask,
+                                   id<MTLBuffer> color_marker,
                                    uint32_t src_w, uint32_t src_h,
                                    int is_hdr,
                                    const MetalUiRect *ui_rects,
@@ -763,6 +784,8 @@ void metal_present_publish_texture(id<MTLDevice> device,
         s_pres_queue = queue;
     s_published_color = color_tex;
     s_published_rt_mask = rt_shadow_mask;
+    s_published_rt_reference_mask = rt_reference_mask;
+    s_published_color_marker = color_marker;
     s_published_w = src_w;
     s_published_h = src_h;
     s_published_hdr = is_hdr;
@@ -780,6 +803,15 @@ void metal_present_publish_texture(id<MTLDevice> device,
     }
     s_published_ns = now_ns;
     s_published_seq++;
+    if (rt_shadow_mask && getenv("RECOMP_RT_FRAME_DIAG")) {
+        Nv2aRtFrameStats stats = {};
+        nv2a_metal_rt_get_frame_stats(&stats);
+        fprintf(stderr, "[RT FRAME] seq=%llu frame=%llu instances=%u builds=%u drops_build=%llu drops_staging=%llu drops_instances=%llu drops_deform=%llu deform_builds=%u alpha_tagged=%u alpha_snapshots=%u alpha_trace=%u alpha_overflow=%u\n",
+                (unsigned long long)s_published_seq, (unsigned long long)stats.frame,
+                stats.instances, stats.pending_builds, (unsigned long long)stats.build_drops,
+                (unsigned long long)stats.staging_drops, (unsigned long long)stats.instance_drops,
+                (unsigned long long)stats.deform_build_drops, stats.deform_pending_builds, stats.alpha_tagged_instances, stats.alpha_snapshots, stats.alpha_trace, stats.alpha_overflow);
+    }
     pthread_cond_signal(&s_pres_cond);
     pthread_mutex_unlock(&s_pres_lock);
 }
@@ -860,6 +892,8 @@ static void *metal_present_thread_main(void *arg)
             id<MTLCommandQueue> queue = nil;
             id<MTLTexture> color_tex = nil;
             id<MTLTexture> rt_mask = nil;
+            id<MTLTexture> rt_reference_mask = nil;
+            id<MTLBuffer> color_marker = nil;
             uint32_t src_w = 0, src_h = 0;
             int is_hdr = 0, was_forced = 0;
             uint64_t seq = 0, prev_shown = 0, pub_ns = 0;
@@ -881,6 +915,8 @@ static void *metal_present_thread_main(void *arg)
             queue = s_pres_queue;
             color_tex = s_published_color;
             rt_mask = s_published_rt_mask;
+            rt_reference_mask = s_published_rt_reference_mask;
+            color_marker = s_published_color_marker;
             src_w = s_published_w;
             src_h = s_published_h;
             is_hdr = s_published_hdr;
@@ -1092,13 +1128,14 @@ static void *metal_present_thread_main(void *arg)
             static uint64_t s_last_snap_frame = 0;
             static unsigned s_snap_idx = 0;
             id<MTLBuffer> snap_buf = nil;
-            id<MTLBuffer> mask_buf = nil, before_buf = nil, after_buf = nil;
+            id<MTLBuffer> mask_buf = nil, reference_mask_buf = nil, before_buf = nil, after_buf = nil, reference_color_buf = nil, color_marker_buf = nil;
             id<MTLBuffer> fx_buf[4] = { nil, nil, nil, nil };
             int fx_ready = 0;
             id<MTLTexture> mask_tex = nil;
             uint32_t snap_w = 0, snap_h = 0, mask_w = 0, mask_h = 0, mask_row = 0;
             uint32_t ab_w = 0, ab_h = 0;
             uint64_t pres_now_count = __atomic_load_n(&s_presented_count, __ATOMIC_RELAXED);
+            uint64_t fresh_now_count = __atomic_load_n(&s_fresh_count, __ATOMIC_RELAXED);
             /* Capture window for footage: while RECOMP_METAL_SNAP_TRIGGER exists,
              * dump every (or every Nth) fresh present instead of the 2 s cadence.
              * Stride 0 or 1 keeps every frame; 2 halves it for 30 fps output. */
@@ -1109,7 +1146,7 @@ static void *metal_present_thread_main(void *arg)
             unsigned snap_stride = (snap_stride_s && *snap_stride_s)
                 ? (unsigned)atoi(snap_stride_s) : 0;
             int snap_gate = snap_triggered
-                ? (snap_window && (snap_stride <= 1 || (s_snap_idx % snap_stride) == 0))
+                ? (snap_window && (snap_stride <= 1 || (fresh_now_count % snap_stride) == 0))
                 : (pres_now_count == 10 || (pres_now_count >= s_last_snap_frame + 120));
             if (snap_dir && *snap_dir && seq != prev_shown && snap_gate) {
                 do_snap = 1;
@@ -1121,14 +1158,22 @@ static void *metal_present_thread_main(void *arg)
                 /* RECOMP_METAL_SNAP_MASK also dumps the R8 RT shadow visibility
                  * mask (1 = lit, 0 = occluded) beside the composited frame so a
                  * capture shows the ray-traced term on its own. */
-                if (getenv("RECOMP_METAL_SNAP_MASK") && s_published_rt_mask) {
-                    mask_tex = s_published_rt_mask;
+                /* Use the mask captured under s_pres_lock with color_tex/seq.
+                 * The publisher may already have replaced the global mask. */
+                if (getenv("RECOMP_METAL_SNAP_MASK") && rt_mask) {
+                    mask_tex = rt_mask;
                     mask_w = (uint32_t)mask_tex.width;
                     mask_h = (uint32_t)mask_tex.height;
                     mask_row = (mask_w + 255u) & ~255u;
                     mask_buf = [dev newBufferWithLength:(size_t)mask_row * mask_h
                                                 options:MTLResourceStorageModeShared];
+                    if (rt_reference_mask && rt_reference_mask.width == mask_w &&
+                        rt_reference_mask.height == mask_h)
+                        reference_mask_buf = [dev newBufferWithLength:(size_t)mask_row * mask_h
+                                                              options:MTLResourceStorageModeShared];
                 }
+                if (getenv("RECOMP_RT_DIAG_STAMP") && color_marker && color_marker.length >= 8)
+                    color_marker_buf = [dev newBufferWithLength:8 options:MTLResourceStorageModeShared];
                 /* RECOMP_METAL_SNAP_RT_AB re-runs only the pre-scale pass with
                  * the RT composite bypassed. Both pre-scale images come from the
                  * same frame, so the pair isolates the ray-traced term with no
@@ -1170,6 +1215,39 @@ static void *metal_present_thread_main(void *arg)
                                                      options:MTLResourceStorageModeShared];
                         after_buf = [dev newBufferWithLength:ab_row * ab_h
                                                     options:MTLResourceStorageModeShared];
+                    }
+                    /* Optional same-frame color comparison against the
+                     * opaque reference, using the same scene input and UI. */
+                    if (getenv("RECOMP_METAL_SNAP_RT_REFERENCE") && rt_reference_mask) {
+                        if (!s_snap_reference_tex || s_snap_reference_tex.width != ab_w ||
+                            s_snap_reference_tex.height != ab_h) {
+                            MTLTextureDescriptor *rd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                                         width:ab_w height:ab_h mipmapped:NO];
+                            rd.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+                            rd.storageMode = MTLStorageModePrivate;
+                            s_snap_reference_tex = [dev newTextureWithDescriptor:rd];
+                        }
+                        if (s_snap_reference_tex) {
+                            MTLRenderPassDescriptor *rd = [MTLRenderPassDescriptor renderPassDescriptor];
+                            rd.colorAttachments[0].texture = s_snap_reference_tex;
+                            rd.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+                            rd.colorAttachments[0].storeAction = MTLStoreActionStore;
+                            id<MTLRenderCommandEncoder> re = [cmd renderCommandEncoderWithDescriptor:rd];
+                            if (re) {
+                                re.label = @"PreScale RT opaque reference (A/B capture)";
+                                [re setRenderPipelineState:s_prescale_pso];
+                                struct PreScaleParamsHost rp = {cfg->rt_shadow_strength, 1, is_hdr, 0.0f};
+                                [re setFragmentBytes:&rp length:sizeof rp atIndex:0];
+                                [re setFragmentBytes:&ui_rects length:sizeof ui_rects atIndex:1];
+                                [re setFragmentTexture:color_tex atIndex:0];
+                                [re setFragmentTexture:rt_reference_mask atIndex:1];
+                                [re setFragmentSamplerState:s_lin_sampler atIndex:0];
+                                [re drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+                                [re endEncoding];
+                                reference_color_buf = [dev newBufferWithLength:(size_t)ab_w * 4u * ab_h
+                                                                         options:MTLResourceStorageModeShared];
+                            }
+                        }
                     }
                 }
                 /* RECOMP_METAL_SNAP_FX_AB dumps the same frame through the
@@ -1267,6 +1345,18 @@ static void *metal_present_thread_main(void *arg)
                        destinationBytesPerRow:mask_row
                      destinationBytesPerImage:(size_t)mask_row * mask_h];
                     }
+                    if (reference_mask_buf) {
+                        [blit copyFromTexture:rt_reference_mask
+                                  sourceSlice:0 sourceLevel:0
+                                 sourceOrigin:MTLOriginMake(0, 0, 0)
+                                   sourceSize:MTLSizeMake(mask_w, mask_h, 1)
+                                     toBuffer:reference_mask_buf
+                            destinationOffset:0
+                       destinationBytesPerRow:mask_row
+                     destinationBytesPerImage:(size_t)mask_row * mask_h];
+                    }
+                    if (color_marker_buf)
+                        [blit copyFromBuffer:color_marker sourceOffset:0 toBuffer:color_marker_buf destinationOffset:0 size:8];
                     if (before_buf && after_buf) {
                         size_t ab_row = (size_t)ab_w * 4u;
                         [blit copyFromTexture:s_snap_nort_tex
@@ -1286,6 +1376,11 @@ static void *metal_present_thread_main(void *arg)
                        destinationBytesPerRow:ab_row
                      destinationBytesPerImage:ab_row * ab_h];
                     }
+                    if (reference_color_buf)
+                        [blit copyFromTexture:s_snap_reference_tex sourceSlice:0 sourceLevel:0
+                                 sourceOrigin:MTLOriginMake(0, 0, 0) sourceSize:MTLSizeMake(ab_w, ab_h, 1)
+                                     toBuffer:reference_color_buf destinationOffset:0
+                       destinationBytesPerRow:(size_t)ab_w * 4u destinationBytesPerImage:(size_t)ab_w * 4u * ab_h];
                     [blit endEncoding];
                 } else {
                     do_snap = 0;
@@ -1298,8 +1393,24 @@ static void *metal_present_thread_main(void *arg)
 
             if (do_snap && snap_buf) {
                 [cmd waitUntilCompleted];
+                if (cmd.status != MTLCommandBufferStatusCompleted) {
+                    fprintf(stderr, "[METAL PRESENT] snapshot command failed; capture discarded\n");
+                    do_snap = 0;
+                }
+            }
+            if (do_snap && snap_buf) {
                 char path[512];
                 unsigned snap_index = s_snap_idx++;
+                if (getenv("RECOMP_RT_FRAME_DIAG")) {
+                    if (getenv("RECOMP_RT_DIAG_STAMP"))
+                        fprintf(stderr, "[RT SNAP] index=%u seq=%llu mask_frame=%lld ref_frame=%lld color_frame=%lld\n",
+                                snap_index, (unsigned long long)seq,
+                                (long long)rt_diag_mask_frame(mask_buf, mask_w),
+                                (long long)rt_diag_mask_frame(reference_mask_buf, mask_w),
+                                (long long)rt_diag_mask_frame(color_marker_buf, 8));
+                    else
+                        fprintf(stderr, "[RT SNAP] index=%u seq=%llu\n", snap_index, (unsigned long long)seq);
+                }
                 snprintf(path, sizeof path, "%s/snap_%03u.bmp", snap_dir, snap_index);
                 write_bmp_bgra(path, snap_buf.contents, snap_w, snap_h);
                 fprintf(stderr, "[METAL PRESENT] captured %ux%u -> %s\n", snap_w, snap_h, path);
@@ -1317,6 +1428,18 @@ static void *metal_present_thread_main(void *arg)
                                 mask_w, mask_h, mpath);
                     }
                 }
+                if (reference_mask_buf) {
+                    char mpath[512];
+                    snprintf(mpath, sizeof mpath, "%s/snap_%03u_static_mask.pgm", snap_dir, snap_index);
+                    FILE *mf = fopen(mpath, "wb");
+                    if (mf) {
+                        fprintf(mf, "P5\n%u %u\n255\n", mask_w, mask_h);
+                        const uint8_t *msrc = (const uint8_t *)reference_mask_buf.contents;
+                        for (uint32_t y = 0; y < mask_h; y++)
+                            fwrite(msrc + (size_t)y * mask_row, 1, mask_w, mf);
+                        fclose(mf);
+                    }
+                }
                 if (before_buf && after_buf) {
                     char apath[512];
                     snprintf(apath, sizeof apath, "%s/snap_%03u_rt_off.bmp",
@@ -1327,6 +1450,11 @@ static void *metal_present_thread_main(void *arg)
                     write_bmp_bgra(apath, after_buf.contents, ab_w, ab_h);
                     fprintf(stderr, "[METAL PRESENT] rt a/b %ux%u -> %s/snap_%03u_rt_{off,on}.bmp\n",
                             ab_w, ab_h, snap_dir, snap_index);
+                }
+                if (reference_color_buf) {
+                    char rpath[512];
+                    snprintf(rpath, sizeof rpath, "%s/snap_%03u_rt_reference.bmp", snap_dir, snap_index);
+                    write_bmp_bgra(rpath, reference_color_buf.contents, ab_w, ab_h);
                 }
                 if (fx_ready) {
                     static const char *fx_names[4] = { "fx_mfx_on", "fx_mfx_off",
@@ -1363,13 +1491,13 @@ static void *metal_present_thread_main(void *arg)
                     double pg_ms = pg_n ? ((double)pg_us / (double)pg_n / 1000.0) : 0.0;
                     fprintf(stderr,
                             "[METAL PRESENT] latency: publish->commit avg=%.2fms max=%.2fms | "
-                            "nextDrawable avg=%.2fms max=%.2fms | gpu_scene=%.2fms gpu_present=%.2fms "
-                            "gpu_total=%.2fms | skipped_stale=%llu\n",
+                            "nextDrawable avg=%.2fms max=%.2fms | scene_cmd_avg=%.2fms scene_cmds=%llu "
+                            "present_cmd_avg=%.2fms present_cmds=%llu | skipped_stale=%llu\n",
                             (double)age_us_sum / (double)lat_frames / 1000.0,
                             (double)age_us_max / 1000.0,
                             (double)nd_us_sum / (double)lat_frames / 1000.0,
                             (double)nd_us_max / 1000.0,
-                            sg_ms, pg_ms, sg_ms + pg_ms,
+                            sg_ms, (unsigned long long)sg_n, pg_ms, (unsigned long long)pg_n,
                             (unsigned long long)__atomic_load_n(&s_skipped_stale_count, __ATOMIC_RELAXED));
                     lat_frames = 0;
                     age_us_sum = 0; age_us_max = 0;

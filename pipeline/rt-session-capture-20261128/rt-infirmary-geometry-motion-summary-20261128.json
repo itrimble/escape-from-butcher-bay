@@ -1,0 +1,81 @@
+{
+  "clip_frames": 12,
+  "input_ack": true,
+  "capture_ready": true,
+  "transition_counts": [
+    {
+      "frame": 3,
+      "counts": {
+        "128->223": 11417
+      }
+    },
+    {
+      "frame": 4,
+      "counts": {
+        "128->223": 22065
+      }
+    },
+    {
+      "frame": 5,
+      "counts": {
+        "128->223": 280
+      }
+    },
+    {
+      "frame": 6,
+      "counts": {
+        "128->223": 2324
+      }
+    },
+    {
+      "frame": 7,
+      "counts": {
+        "128->223": 6442
+      }
+    },
+    {
+      "frame": 8,
+      "counts": {
+        "128->223": 6459
+      }
+    },
+    {
+      "frame": 9,
+      "counts": {
+        "128->223": 6470
+      }
+    },
+    {
+      "frame": 10,
+      "counts": {
+        "128->223": 6577
+      }
+    },
+    {
+      "frame": 11,
+      "counts": {
+        "128->223": 6316
+      }
+    },
+    {
+      "frame": 12,
+      "counts": {
+        "128->223": 5708
+      }
+    },
+    {
+      "frame": 13,
+      "counts": {
+        "128->223": 5576
+      }
+    },
+    {
+      "frame": 14,
+      "counts": {
+        "128->223": 5651
+      }
+    }
+  ],
+  "visual_inspection": "view changes substantially; includes an apparent camera cut, so do not interpret this as continuous actor animation",
+  "diagnostic": "128->223 means static miss became a full-scene hit within max(5 units, 5% of camera distance); not proof of exact geometry or correct shadows"
+}

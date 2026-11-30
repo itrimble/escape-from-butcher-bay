@@ -6,6 +6,7 @@
  * (0x00014120), using Starbreeze's native `campaignmap "<level>"` command
  * (the same command wired into CubeWnd.xcr's developer ZoneMenu). */
 #include "warp_hotkeys.h"
+#include "warp_probe.h"
 
 #include <SDL.h>
 #include <ctype.h>
@@ -110,6 +111,19 @@ static int           s_pending_index = -1;
 static char          s_start_level[EFBB_WARP_NAME_MAX];
 static int           s_start_dispatched;
 static uint64_t      s_sim_ticks;
+
+/* Tracked level-switch request.
+ *
+ * The guest asks for a map change in CGameContext::Command_ChangeMap
+ * (0x000258B0). That is a request: the guest has not loaded anything yet. The
+ * request is tracked here until the guest's own state says the level is up,
+ * so a capture can wait for the scene instead of for the request. */
+static uint32_t s_request_seq;
+static uint32_t s_request_id;                              /* 0 when nothing is in flight */
+static char     s_request_name[EFBB_WARP_NAME_MAX];        /* requested map, as the guest named it */
+static char     s_request_key[EFBB_WARP_NAME_MAX];         /* requested map, lower case */
+static char     s_request_previous_key[EFBB_WARP_NAME_MAX];/* level the guest was in when it asked */
+static uint64_t s_request_frame;
 
 static void notify_osd_changed(void)
 {
@@ -863,50 +877,147 @@ void efbb_warp_guest_requeue_command(const char *cmd)
     pthread_mutex_unlock(&s_lock);
 }
 
-void efbb_warp_note_map_loaded(const char *raw_map_name)
+void efbb_warp_note_map_requested(const char *raw_map_name)
 {
     char clean[EFBB_WARP_NAME_MAX];
-    const char *p;
-    size_t n;
-    int idx;
+    char key[EFBB_WARP_NAME_MAX];
+    char previous[EFBB_WARP_NAME_MAX] = "";
+    uint32_t id, previous_id = 0;
+    uint64_t frame;
 
     if (!raw_map_name || !*raw_map_name)
         return;
 
     /* Strip optional path prefix ("worlds\\") and ".xw" extension. */
-    p = raw_map_name;
-    {
-        const char *slash = strrchr(p, '\\');
-        const char *fslash = strrchr(p, '/');
-        if (fslash && (!slash || fslash > slash))
-            slash = fslash;
-        if (slash && slash[1])
-            p = slash + 1;
-    }
-    n = strlen(p);
-    if (n > 3u && strcasecmp(p + n - 3u, ".xw") == 0)
-        n -= 3u;
-    if (n == 0)
+    efbb_warp_clean_map_name(raw_map_name, clean, sizeof clean);
+    if (!clean[0])
         return;
-    if (n >= sizeof clean)
-        n = sizeof clean - 1u;
-    memcpy(clean, p, n);
-    clean[n] = '\0';
+    efbb_warp_lower(clean, key, sizeof key);
+
+    frame = efbb_warp_probe_current_frame();
+
+    /* The level the guest is in right now. The engine rewrites its own level
+     * name a frame later, so this is still the level it is leaving. */
+    {
+        char current[EFBB_WARP_NAME_MAX] = "";
+        if (efbb_warp_probe_read_level_name(current, sizeof current))
+            efbb_warp_lower(current, s_request_previous_key,
+                       sizeof s_request_previous_key);
+        else
+            s_request_previous_key[0] = '\0';
+    }
 
     pthread_mutex_lock(&s_lock);
     load_catalog_locked();
-    snprintf(s_current_raw, sizeof s_current_raw, "%s", clean);
-    idx = find_level_locked(clean);
-    if (idx >= 0) {
-        s_current_index = idx;
-        s_pending_index = -1;
-        if (!s_menu_open)
-            sync_selection_to_index_locked(idx);
+    if (s_request_id) {
+        previous_id = s_request_id;
+        snprintf(previous, sizeof previous, "%s", s_request_name);
+    }
+    id = ++s_request_seq;
+    snprintf(s_request_name, sizeof s_request_name, "%s", clean);
+    snprintf(s_request_key, sizeof s_request_key, "%s", key);
+    s_request_id = id;
+    s_request_frame = frame;
+    pthread_mutex_unlock(&s_lock);
+
+    if (previous_id)
+        fprintf(stderr, "  [WARP] scene superseded -> %s (req %u)\n",
+                previous, previous_id);
+    fprintf(stderr, "  [WARP] map request -> %s (req %u) frame %llu\n",
+            clean, id, (unsigned long long)frame);
+    fflush(stderr);
+
+}
+
+void efbb_warp_check_scene_ready(void)
+{
+    char engine[EFBB_WARP_NAME_MAX] = "";
+    char engine_key[EFBB_WARP_NAME_MAX] = "";
+    char requested[EFBB_WARP_NAME_MAX] = "";
+    char previous_key[EFBB_WARP_NAME_MAX] = "";
+    char request_key[EFBB_WARP_NAME_MAX] = "";
+    uint32_t id;
+    uint64_t frame, request_frame = 0;
+    int loading, have_name, matched = 0;
+
+    /* Nothing pending: do not touch guest memory at all. The guest's state is
+     * only worth reading while a request is open. */
+    pthread_mutex_lock(&s_lock);
+    id = s_request_id;
+    pthread_mutex_unlock(&s_lock);
+    if (!id)
+        return;
+
+    frame = efbb_warp_probe_current_frame();
+    loading = efbb_warp_probe_load_in_progress();
+    have_name = efbb_warp_probe_read_level_name(engine, sizeof engine);
+    if (have_name)
+        efbb_warp_lower(engine, engine_key, sizeof engine_key);
+
+    pthread_mutex_lock(&s_lock);
+    if (s_request_id != id) {
+        pthread_mutex_unlock(&s_lock);
+        return;
+    }
+    snprintf(requested, sizeof requested, "%s", s_request_name);
+    snprintf(previous_key, sizeof previous_key, "%s", s_request_previous_key);
+    snprintf(request_key, sizeof request_key, "%s", s_request_key);
+    request_frame = s_request_frame;
+    pthread_mutex_unlock(&s_lock);
+
+    /* A request that never completes must not hang a capture for ever. */
+    if (frame > request_frame + EFBB_WARP_SCENE_TIMEOUT_FRAMES) {
+        pthread_mutex_lock(&s_lock);
+        s_request_id = 0;
+        pthread_mutex_unlock(&s_lock);
+        fprintf(stderr, "  [WARP] scene timeout -> %s (req %u) frame %llu\n",
+                requested, id, (unsigned long long)frame);
+        fflush(stderr);
+        return;
+    }
+
+    matched = (strcmp(engine_key, request_key) == 0);
+
+    if (!matched) {
+        /* The engine is not in the requested level. While it still sits in the
+         * level it was in before the request this is just the load running;
+         * only a move to a third level means the request was not honoured. */
+        if (previous_key[0] && strcmp(engine_key, previous_key) == 0)
+            return;
+        pthread_mutex_lock(&s_lock);
+        s_request_id = 0;
+        pthread_mutex_unlock(&s_lock);
+        fprintf(stderr, "  [WARP] scene mismatch -> engine=%s requested=%s (req %u)\n",
+                engine[0] ? engine : "<none>", requested, id);
+        fflush(stderr);
+        return;
+    }
+
+    /* The engine is in the requested level. It is only loaded once every
+     * level-load scope the guest opened has closed again. */
+    if (loading)
+        return;
+    if (frame <= request_frame + 1u)
+        return;
+
+    pthread_mutex_lock(&s_lock);
+    s_request_id = 0;
+    s_current_raw[0] = '\0';
+    snprintf(s_current_raw, sizeof s_current_raw, "%s", requested);
+    {
+        int idx = find_level_locked(requested);
+        if (idx >= 0) {
+            s_current_index = idx;
+            s_pending_index = -1;
+            if (!s_menu_open)
+                sync_selection_to_index_locked(idx);
+        }
     }
     s_ui_rev++;
     pthread_mutex_unlock(&s_lock);
 
-    fprintf(stderr, "  [WARP] active map -> %s (index %d/%d)\n",
-            clean, idx + 1, s_level_count);
+    fprintf(stderr, "  [WARP] scene ready -> %s (req %u) frame %llu\n",
+            requested, id, (unsigned long long)frame);
+    fflush(stderr);
     notify_osd_changed();
 }

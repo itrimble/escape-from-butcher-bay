@@ -1,0 +1,53 @@
+{
+  "level": "Pa2_Diner",
+  "run": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-xip_022a",
+  "loaded": true,
+  "active_map_seen": true,
+  "capture_ready": true,
+  "fps": [
+    48.0,
+    42.0,
+    23.0,
+    33.0,
+    25.95,
+    39.0
+  ],
+  "binary_sha256": "f4c72da848c34bce9374b6972bc6a9855e839ac3e618b99c4f50451fbc1ee234",
+  "note": "",
+  "session": true,
+  "pre_capture_pad": "lup:4000",
+  "pre_capture_input_ack": true,
+  "snaps": "/var/folders/js/1r1swrbn61q0995p6h3c3lr40000gn/T/efbb-rt-session-xip_022a/level-00",
+  "frames": [
+    {
+      "frame": 0,
+      "delta_mean": 0.029831212013959885,
+      "delta_max": 21.0,
+      "changed_pct": 0.11337770061728394,
+      "mean_luminance": 34.70874786376953,
+      "bright_pixel_pct": 80.06370563271605,
+      "mask_valid": true,
+      "occluded_pct": 3.140239197530864
+    },
+    {
+      "frame": 1,
+      "delta_mean": 0.030128922313451767,
+      "delta_max": 21.0,
+      "changed_pct": 0.11636766975308642,
+      "mean_luminance": 34.82465362548828,
+      "bright_pixel_pct": 80.24652777777777,
+      "mask_valid": true,
+      "occluded_pct": 3.123070987654321
+    },
+    {
+      "frame": 2,
+      "delta_mean": 0.004696019925177097,
+      "delta_max": 19.0,
+      "changed_pct": 0.011140046296296297,
+      "mean_luminance": 34.91648483276367,
+      "bright_pixel_pct": 80.39380787037037,
+      "mask_valid": true,
+      "occluded_pct": 1.3680555555555556
+    }
+  ]
+}

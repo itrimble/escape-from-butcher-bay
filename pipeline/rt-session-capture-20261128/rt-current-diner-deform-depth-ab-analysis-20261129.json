@@ -1,0 +1,25 @@
+{
+  "capture_manifest": "/Users/ian/projects/escape-from-butcher-bay/pipeline/rt-session-capture-20261128/rt-current-diner-deform-depth-ab-20261129.json",
+  "level": "Pa2_Diner",
+  "binary_sha256": "d4f1cacb16d72a0e839b7c082e720aa78ffb3fb8c17a6bde1ab2fd233153cd03",
+  "mask_size": [
+    960,
+    540
+  ],
+  "tolerance": "max(5 game units, 5% of reconstructed camera-ray distance)",
+  "full_counts": {
+    "128": 1915,
+    "223": 516485
+  },
+  "reference_static_counts": {
+    "128": 50382,
+    "223": 468018
+  },
+  "reference_to_full_transitions": {
+    "128->223": 48467
+  },
+  "full_match_pct": 99.6306,
+  "reference_match_pct": 90.2812,
+  "meaning": "128=no camera-ray hit; 191=hit at depth outside tolerance; 223=hit at depth inside tolerance. Full includes accepted experimental deformed geometry; same-frame reference uses only static mask 1.",
+  "limitations": "One frame; only two shader hashes accepted by experimental deformation path. No small-mesh, packed-position, or preserved-depth diagnostics. Approximate depth agreement does not prove same surface or correct shadows. Separate runs have different NPC poses. No performance conclusion."
+}

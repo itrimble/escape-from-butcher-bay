@@ -101,6 +101,41 @@ done
 - **Live 13-Minute Playtest (`ButcherBay-latest.log`)**: `46,200` VBlanks, `4,148,763` GPU draws, `0` declined, `0` late acks, locked `16.7–16.7 ms` (60.00 FPS), seamless 4K fullscreen ↔ Retina windowed switching and MKB capture.
 - **Live 75 s Verification (`pipeline/polish-1-3-verify.log`, `RECOMP_HDR_DISPLAY=1`)**: `6 × 1024` CoreAudio (`128.0 ms` max), locked **`59.88–60.00 fps`**, `publish->commit avg=0.06 ms (max 0.09 ms)`, `nextDrawable avg=0.01 ms (max 0.02 ms)`, `skipped_stale=0`, `0` shader/PSO/Metal errors.
 
+### Level Switching and Scene Verification (2026-11-30)
+
+- **What the guest actually says.** `Command_ChangeMap` fires when the guest *asks* for a
+  map change, so the old `[WARP] active map` line was a request, not a load. The host now
+  reads two pieces of the guest's own state: the map name in the level object at
+  `CGameContext+0x128` → `+0x21C`, and the engine's level-load reference count at
+  `CGameContext+0x14C` (incremented by `sub_00022660`, decremented by `sub_000226B0`). A
+  switch is ready when the engine names the requested level **and** that count is back at
+  zero, which lands about 15 guest frames before the new scene's first frame.
+- **Signal shape.** `[WARP] map request -> <level> (req <n>)` and
+  `[WARP] scene ready -> <level> (req <n>) frame <f>`. Requests carry an id, so evidence
+  from one transition cannot be attributed to another. A request the engine honours
+  differently reports `scene mismatch`, one that never completes reports `scene timeout`,
+  one a newer request overtakes reports `scene superseded`.
+- **Checked against the picture.** `tools/mac/verify_scene_ready.py` boots once per level,
+  frames the scene it is leaving, switches, waits for the scene-ready line for that request,
+  lets the scene settle, and frames the scene it arrived at. A frame counts only after two
+  consecutive lit snapshots, so a frame caught mid-fade is not mistaken for a settled
+  scene. Evidence: `pipeline/level-scene-signal-20261130/visual-verify/`.
+- **Result.** 12 of 13 scene-ready transitions landed on the requested level's geometry;
+  8 of the 9 with a reference frame match it essentially frame for frame.
+- **Three corrections to the earlier record.** `I1_Abbott` is a false pass: the guest
+  reports the scene ready and then the presentation collapses to 0 fps and never recovers,
+  so the switcher's single-lit-frame check had scored a door close-up captured mid-load as a
+  success. `Pa1_Infirmary` does load in an isolated boot. `Pa2_PrisonExit` and `Pa2_Rail`
+  render geometry, though `Pa2_Rail` comes up far too bright.
+- **One boot per level.** Driving all thirteen through a single boot wedged the guest:
+  asked to switch to the level it was already in, the next load never finished and nothing
+  was presented. Do not warp to the level the guest is currently in.
+- **Still open.** No host-side proof that a presented frame belongs to the requested level
+  — the check reads the picture rather than deriving the answer from engine state. 26 of
+  the 39 shipped packages have not been through the visual check. Why the coverage sweep's
+  `changemap` config bind and the in-game `warp:` deferred script disagree about the four
+  levels above was not isolated.
+
 ### Remaining Optional Follow-Up
 
 - **Full campaign playthrough**: Play through deeper Butcher Bay chapters (Single Max, Courtyard riot, Pit/Dwellers, Tower 17, Mining Core, Heavy Guard mech) to verify zero late-game VSH/combiner, shadow-volume, cutscene, or checkpoint edge cases.

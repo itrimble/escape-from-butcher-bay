@@ -408,17 +408,22 @@ completes reports `scene timeout`, and one that a newer request overtakes report
 `capture_clip.py`, `rt_color_probe.py`) now key off the scene-ready line rather than the
 request, with the package open and fresh frames kept as corroboration.
 
-The signal says the engine finished loading the level it was asked for. It is not a
-picture of that level: the rendered scene is still reviewed by eye.
+The scene-ready line says the engine finished loading the level it was asked for. It is
+not, by itself, a picture of that level. The presenter now writes a 72-byte stamp beside
+each snapshot (`snap_NNN.stamp`) from guest state sampled on the guest thread: the level
+name, the load refcount, the request id, and how many frames have been presented since
+that request became ready. `verify_scene_ready.py` fails the run when the stamp is missing,
+names a different level, shows a non-zero load count, or when presented fps falls to 0
+after the scene-ready line and does not recover. The picture is still reviewed as well.
+The 2026-11-30 numbers below were captured before that stamp existed.
 
 Verified end-to-end in one boot by `tools/mac/test_level_switcher.py`: F4 → F4 → F3, a warp
 from the pause menu, a menu selection, and direct `warp:<package>` commands for
 `Pa1_PrisonArea` and `I1_Abbott` all report the scene ready for their own request id and
-present a lit frame, with `game_files/Config_Xbox_1.mpp` unchanged. `Pa1_Infirmary` is the
-exception and it is a real finding: the guest opens its package, then calls a null function
-pointer and stops presenting, so it never reaches "scene ready". The coverage sweep already
-listed it as one of the two packages that stall; the old check passed it anyway because the
-request line was enough. Raw log in `pipeline/level-scene-signal-20261130/`.
+present a lit frame, with `game_files/Config_Xbox_1.mpp` unchanged. `Pa1_Infirmary` did not
+finish loading in that shared boot: the guest opened its package and then called a null
+function pointer. An isolated boot later did reach scene ready and presented the infirmary.
+Raw log in `pipeline/level-scene-signal-20261130/`.
 
 #### Checking the picture behind the signal
 
@@ -447,8 +452,16 @@ frame. The one failure is the interesting one: `I1_Abbott` reports the scene rea
 the guest's presentation collapses to zero frames per second and never recovers, so no
 settled frame exists. The switcher had scored that level as `ok` on the strength of a single
 lit snapshot, which turned out to be a close-up of a door captured while the level was still
-loading. Frames, comparisons, contact sheets and the per-level logs are in
+loading. The stamp check fails that case from the log without another look at the picture.
+Frames, comparisons, contact sheets and the per-level logs are in
 `pipeline/level-scene-signal-20261130/visual-verify/`.
+
+`warp:` is not a spelling of the coverage sweep's `changemap "<level>", 0` bind. `warp:`
+runs `campaignmap` (one string, sets `DEFAULTGAME`, no integer) after clearing menus and
+unpausing. `changemap` takes the level and an integer. Both open `I1_Abbott` and then the
+presentation dies. `Pa2_PrisonExit` and `Pa2_Rail` stay black under `changemap` and show
+geometry under `campaignmap`; Rail comes up far too bright, and that exposure is not yet
+explained. Detail is in `pipeline/level-scene-signal-20261130.md`.
 
 ### Automation fallback: config bind
 

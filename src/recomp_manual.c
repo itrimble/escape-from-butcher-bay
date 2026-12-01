@@ -564,6 +564,9 @@ static void manual_sub_00014120(void)
      * this is where a tracked map request can be matched against the level
      * the engine says it is in. */
     efbb_warp_check_scene_ready();
+    /* Publish after the ready check so the stamp sees a request close on the
+     * same guest frame. The presenter copies this; it does not read guest RAM. */
+    efbb_scene_stamp_publish();
 }
 
 static int warp_guest_read(void *context, uint32_t address, void *out, size_t size)

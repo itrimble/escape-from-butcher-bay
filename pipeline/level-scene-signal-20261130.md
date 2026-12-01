@@ -89,7 +89,9 @@ It proves the engine finished loading the level it was asked for, and that the l
 one that was requested. It does not prove the frame on screen is that level's geometry, that
 the spawn point or quest flags are right, or that the capture is reproducible. The rendered
 scene is still reviewed by eye, and the package open plus fresh frames remain corroboration
-rather than proof.
+rather than proof. A later change, described under "Host stamp" below, binds each snapshot
+to this same guest state. The picture set in this note was captured before that stamp
+existed.
 
 ## Does the picture match the signal?
 
@@ -177,17 +179,116 @@ Scanning a guest object for the Starbreeze CStr vtable `0x511238` lists every st
 an object owns with its offset, which is how the map-name field was identified without
 guessing at the layout.
 
-## Still open
+## Host stamp, and why `changemap` and `warp:` disagree
 
-- A single host-side proof that the presented frame belongs to the requested level, without
-  reading the picture. The visual check reads the picture; it does not derive the answer
-  from engine state.
-- Why the coverage sweep's `changemap` bind and the in-game `warp:` deferred script disagree
-  about `I1_Abbott`, `Pa1_Infirmary`, `Pa2_PrisonExit` and `Pa2_Rail`.
-- Whether the request path is the reason, or whether the boot state is. The three levels
-  above were not run through both paths.
-- `Pa2_Rail` renders geometry but far too brightly. Whether that is a fade-in caught early
-  or a lighting fault is not established.
+Added after the 2026-11-30 picture run. The frames in `visual-verify/` were not captured
+again, so those jpgs do not carry the stamp. The check below is what a new run fails on.
+
+### What a snapshot now proves
+
+Every guest `Simulate` frame, after the scene-ready check, publishes the engine's level
+name (`CGameContext+0x128` → `+0x21C`), the raw load refcount at `+0x14C`, and the active
+request id. The Metal presenter copies that record. It does not read guest memory. On each
+presented frame whose record says the scene is ready, it counts one post-ready frame, and
+it writes `snap_NNN.stamp` (72 bytes, magic `SCID`) before `snap_NNN.bmp`. The log line is
+
+```
+[SCENE] snap=N level=... load=... req=... post=... ready=... frame=...
+```
+
+The 8-byte GPU marker (`RT5`) is unchanged. It still only names the producer frame.
+
+`tools/mac/verify_scene_ready.py` reads the stamp next to the after-snapshot and the log
+tail after that request's scene-ready line. It fails the process, in this order, on:
+
+1. presented fps at or below 0.05 after scene ready, with no later sample at or above 1 fps (`presentation collapsed`)
+2. no settled frame (`no frame after scene ready`)
+3. a missing or undecodable stamp (`provenance missing`)
+4. `ready != 1`, `valid != 1`, or a non-zero load refcount (`load in progress`)
+5. a level name that is not the one requested (`provenance mismatch`)
+6. `post_ready_frames < 1` (`no post-ready frame`)
+
+A 0 fps line from boot, before that request's scene-ready line, does not count. A dip that
+recovers does not fail. Brightness does not fail: `Pa2_Rail` staying over-bright is not a
+provenance failure.
+
+Requesting a warp to the level already active is refused in `queue_level_locked`
+(`[WARP] same-level warp ignored`) so the guest is not asked to load the level it is in.
+That was the single-boot wedge. The guard compares the cleaned name with the live engine
+name and with the last level a tracked request finished on. If neither can be read, the
+warp is sent.
+
+### `changemap` is not `warp:`
+
+`warp:<level>` does not send the word `changemap`. The host queues
+
+```
+deferredscript "cg_clearmenus; pause 0; campaignmap \"LEVEL\""
+```
+
+and `ConExecute`s it at the start of `CGameContextMod::Simulate` (`manual_sub_00014120`).
+
+`campaignmap` is `sub_00013A00` (registered from `sub_00014F20` with the syntax string at
+`0x4EFD10`). It takes one string. It copies the literal `campaign` (`0x4F0048`), calls
+vtable+0x124 on `this+0x40` with the key `DEFAULTGAME` (`0x4F0DA8`), then builds a second
+string and calls vtable+0x88. It never parses an integer. `sub_00014600` is the dashboard
+confirm command, not `campaignmap`.
+
+The coverage sweep rewrites a spare pad bind to `changemap "<level>", 0`. No deferred
+script, no `cg_clearmenus`, no `pause 0`. `changemap` is `sub_00029480` (registered from
+`sub_0002ACC0`, syntax at `0x4F212C`): a string and an integer. It parses `%i` (`0x4F222C`)
+and calls `sub_000200E0` after an indirect call at vtable+0x24. The integer is a real
+second parameter. The server's own strings use `changemap "%s", %d`, and one checkpoint
+path hardcodes `changemap ".", 4`. Coverage passes 0. What the integer selects inside
+`sub_000200E0` was not traced line by line, so it stays "spawn/checkpoint-style".
+
+Both commands can reach `Command_ChangeMap` (`sub_000258B0`). The campaignmap warps emit
+`[WARP] map request`.
+
+### `I1_Abbott`
+
+The warp visual log reports scene ready for request 3 at guest frame 1927, then
+
+```
+[ICALL] target 0xBEEF0001 is not code
+```
+
+with caller return `0x003073A6` and `ecx = 0x8232E534`. The four dwords at `ecx` are zero.
+That site is `sub_00306F20`: it loads a slot, then calls `MEM32(edx + 0xC)`. With the
+object zeroed, `edx` is 0 and the slot read is `MEM32(0xC)`, which resolved to
+`0xBEEF0001` and was skipped (`eax` stays 0). Presented, guest and fresh fps then sit at
+0. The changemap coverage log for the same package also goes to 0 fps after the package
+opens. Scene ready has already fired, because the level name matches and the load count is
+back at 0 before this script call. The stall is the level's script object, on both entry
+commands. Whether `0xBEEF0001` was written by the host bridge or was already in guest
+memory is not established. The object being four zero dwords fits a null script value
+whose slot read returned the sentinel. The 0 fps check is the automatic catch. No new
+Abbott boot was run for this note; the lines are the 2026-11-30 logs.
+
+### `Pa2_PrisonExit` and `Pa2_Rail`
+
+These two do depend on the entry command.
+
+| Path | PrisonExit | Rail |
+|---|---|---|
+| `changemap "LEVEL", 0` (coverage sweep) | black, about 60 fps, mean about 0.4 | black, about 60 fps, mean about 0.4 |
+| `campaignmap` via `warp:` (visual verify) | geometry, mean 38.43, diff 16.31 | geometry, mean 130.89, std 67.06, diff 98.13, fps stayed near 60 through the 3 s settle |
+
+Presentation was alive in all four cases. The black frames are a black picture, not a
+stall. Rail's campaignmap frame is high-key (mean 131, std 67), not a stuck white fade,
+which would be a mean near 255 and a tiny std, and it was not a single frame caught during
+a fade: the settle was 3 seconds and fps held. The state differences on the way in are the
+integer `changemap` passes, `campaignmap` setting `DEFAULTGAME` without that integer, and
+the warp prefix clearing menus and unpausing. Which of those, or a Metal lighting fault,
+makes Rail too hot was not isolated. No paired A/B was run. The stamp proves which level
+the engine says is loaded. It does not grade exposure.
+
+### Still open
+
+- The 13-level picture set has not been captured again since the stamp landed, so
+  `visual-verify/manifest.json` does not yet contain provenance fields.
+- What `changemap`'s integer selects, and which difference makes `Pa2_Rail` over-bright.
+- Whether `0xBEEF0001` at the Abbott call was host-synthesized or guest poison.
 - The remaining twenty-six shipped packages were not run through the visual check.
 
 ## Validation

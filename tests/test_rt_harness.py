@@ -766,6 +766,132 @@ class CaptureEvidenceTests(unittest.TestCase):
             empty.write_bytes(b"")
             self.assertIsNone(verify.load_complete(empty))
 
+    def _rail_stamp(self, **overrides):
+        stamp = {
+            "level": "Pa2_Rail",
+            "load_refcount": 0,
+            "request_id": 3,
+            "post_ready_frames": 2,
+            "guest_frame": 1948,
+            "ready": 1,
+            "valid": 1,
+        }
+        stamp.update(overrides)
+        return stamp
+
+    def test_verify_provenance_rejects_the_wrong_level_and_an_open_load(self):
+        ok_stamp = self._rail_stamp()
+        status, proven = verify.decide_capture(
+            collapsed=False, have_frame=True, stamp=ok_stamp, level="pa2_rail",
+            mean=130.89, diff=98.13)
+        self.assertEqual(status, "captured")
+        self.assertTrue(proven)
+
+        status, proven = verify.decide_capture(
+            collapsed=False, have_frame=True,
+            stamp=self._rail_stamp(level="Pa2_PrisonExit"), level="Pa2_Rail",
+            mean=40.0, diff=20.0)
+        self.assertEqual(status, "provenance mismatch")
+        self.assertFalse(proven)
+
+        status, proven = verify.decide_capture(
+            collapsed=False, have_frame=True,
+            stamp=self._rail_stamp(load_refcount=2), level="Pa2_Rail",
+            mean=40.0, diff=20.0)
+        self.assertEqual(status, "load in progress")
+        self.assertFalse(proven)
+
+        status, proven = verify.decide_capture(
+            collapsed=False, have_frame=True,
+            stamp=self._rail_stamp(ready=0), level="Pa2_Rail",
+            mean=40.0, diff=20.0)
+        self.assertEqual(status, "load in progress")
+        self.assertFalse(proven)
+
+        status, proven = verify.decide_capture(
+            collapsed=False, have_frame=True,
+            stamp=self._rail_stamp(post_ready_frames=0), level="Pa2_Rail",
+            mean=40.0, diff=20.0)
+        self.assertEqual(status, "no post-ready frame")
+        self.assertFalse(proven)
+
+    def test_verify_missing_stamp_is_not_a_pass(self):
+        self.assertIsNone(verify.decode_scene_stamp(b""))
+        self.assertIsNone(verify.decode_scene_stamp(b"NOPE" + b"\x00" * 68))
+        status, proven = verify.decide_capture(
+            collapsed=False, have_frame=True, stamp=None, level="Pa2_Rail",
+            mean=40.0, diff=20.0)
+        self.assertEqual(status, "provenance missing")
+        self.assertFalse(proven)
+        with tempfile.TemporaryDirectory() as directory:
+            bmp = Path(directory) / "snap_003.bmp"
+            bmp.write_bytes(b"bmp")
+            self.assertIsNone(verify.read_scene_stamp(bmp))
+            bmp.with_suffix(".stamp").write_bytes(b"\x00" * 8)
+            self.assertIsNone(verify.read_scene_stamp(bmp))
+
+    def test_verify_decodes_the_fixed_scene_stamp(self):
+        raw = bytearray(72)
+        raw[0:4] = b"SCID"
+        raw[4] = 1
+        raw[5] = 1
+        raw[6] = 1
+        raw[12] = 3
+        raw[16] = 2
+        raw[20] = 0x9C
+        raw[21] = 0x07
+        raw[28:37] = b"Pa2_Rail\x00"
+        stamp = verify.decode_scene_stamp(bytes(raw))
+        self.assertEqual(stamp["level"], "Pa2_Rail")
+        self.assertEqual(stamp["load_refcount"], 0)
+        self.assertEqual(stamp["request_id"], 3)
+        self.assertEqual(stamp["post_ready_frames"], 2)
+        self.assertEqual(stamp["guest_frame"], 1948)
+        self.assertEqual(stamp["ready"], 1)
+        self.assertEqual(stamp["valid"], 1)
+        raw[28:68] = b"A" * 40
+        self.assertIsNone(verify.decode_scene_stamp(bytes(raw)))
+
+    def test_verify_post_ready_zero_fps_fails_and_a_recovery_does_not(self):
+        collapsed = (
+            "[FBWIN] presented 50.00 fps, guest 50.00 fps, fresh 50.00 fps\n"
+            "[FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps\n"
+        )
+        self.assertTrue(verify.presentation_collapsed(collapsed))
+        self.assertFalse(verify.presentation_collapsed(
+            collapsed + "[FBWIN] presented 60.00 fps, guest 60.00 fps, fresh 60.00 fps\n"))
+        self.assertTrue(verify.presentation_collapsed("[METAL PRESENT] fps=0.00\n"))
+        self.assertFalse(verify.presentation_collapsed(
+            "[METAL PRESENT] fps=0.00\n[METAL PRESENT] fps=59.88\n"))
+        self.assertFalse(verify.presentation_collapsed("still loading\n"))
+        # A sample between the two thresholds does not clear a collapse.
+        self.assertTrue(verify.presentation_collapsed(
+            "[FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps\n"
+            "[FBWIN] presented 0.50 fps, guest 0.50 fps, fresh 0.50 fps\n"))
+
+        boot = (
+            "[FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps\n"
+            "[WARP] scene ready -> Pa2_Rail (req 3) frame 1948\n"
+            "[FBWIN] presented 60.00 fps, guest 60.00 fps, fresh 60.00 fps\n"
+        )
+        ready = "[WARP] scene ready -> Pa2_Rail (req 3) frame 1948"
+        self.assertFalse(verify.presentation_collapsed(
+            verify.text_after_scene_ready(boot, ready)))
+
+        abbott = (
+            "[WARP] scene ready -> I1_Abbott (req 3) frame 1927\n"
+            "[ICALL] target 0xBEEF0001 is not code\n"
+            "[FBWIN] presented 0.00 fps, guest 0.00 fps, fresh 0.00 fps\n"
+        )
+        abbott_ready = "[WARP] scene ready -> I1_Abbott (req 3) frame 1927"
+        tail = verify.text_after_scene_ready(abbott, abbott_ready)
+        self.assertTrue(verify.presentation_collapsed(tail))
+        status, proven = verify.decide_capture(
+            collapsed=True, have_frame=False, stamp=None, level="I1_Abbott",
+            mean=None, diff=None)
+        self.assertEqual(status, "presentation collapsed")
+        self.assertFalse(proven)
+
     def test_verify_writes_one_contact_sheet_per_six_levels(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

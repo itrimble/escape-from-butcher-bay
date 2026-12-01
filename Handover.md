@@ -129,12 +129,46 @@ done
   render geometry, though `Pa2_Rail` comes up far too bright.
 - **One boot per level.** Driving all thirteen through a single boot wedged the guest:
   asked to switch to the level it was already in, the next load never finished and nothing
-  was presented. Do not warp to the level the guest is currently in.
-- **Still open.** No host-side proof that a presented frame belongs to the requested level
-  — the check reads the picture rather than deriving the answer from engine state. 26 of
-  the 39 shipped packages have not been through the visual check. Why the coverage sweep's
-  `changemap` config bind and the in-game `warp:` deferred script disagree about the four
-  levels above was not isolated.
+  was presented. `queue_level_locked` now refuses that request and logs
+  `[WARP] same-level warp ignored`. The first warp of a boot, before any level name can be
+  read, is still sent.
+- **Host stamp.** Each presented snapshot now gets a 72-byte `snap_NNN.stamp` written by
+  the Metal presenter from a record the guest thread publishes every Simulate frame:
+  level name (`CGameContext+0x128` → `+0x21C`), load refcount (`+0x14C`), request id, and
+  how many frames have been presented since that request became ready. The 8-byte GPU
+  frame marker is unchanged. `verify_scene_ready.py` fails the process when the stamp is
+  missing, not ready, the load count is not zero, the name disagrees, `post` is still 0,
+  or presented fps falls to 0 after the scene-ready line and does not recover. The
+  2026-11-30 picture set was not re-run after this check was added.
+- **`changemap` and `warp:` are different commands.** `warp:` queues
+  `deferredscript "cg_clearmenus; pause 0; campaignmap \"LEVEL\""` and `ConExecute`s it.
+  `campaignmap` is `sub_00013A00`: one string, writes `DEFAULTGAME` through vtable+0x124
+  on `this+0x40` using the literal `campaign`, then console-executes a second string
+  (vtable+0x88). It does not take an integer. The coverage sweep fires
+  `changemap "LEVEL", 0` from a pad bind, with no deferred script, no menu clear and no
+  `pause 0`. `changemap` is `sub_00029480`: string plus integer, parsed with `%i`, then
+  `sub_000200E0` after vtable+0x24. The integer is a real second argument
+  (spawn/checkpoint-style). Coverage passes 0. One checkpoint path hardcodes
+  `changemap ".", 4`. What that integer selects inside `sub_000200E0` was not read
+  line by line.
+- **`I1_Abbott` dies after scene ready, on both paths.** The warp log reports scene ready
+  at guest frame 1927, then `sub_00306F20` at `0x003073A6` indirect-calls through a
+  zeroed script object. The target `0xBEEF0001` is not code, the call is skipped, and
+  presented, guest and fresh fps go to 0 and stay there. The changemap smoke log also
+  recorded 0 fps after the package opened. The stall is that script object, not which
+  command asked for the load. Whether `0xBEEF0001` was planted by the host bridge or was
+  leftover guest state is not established. The new 0 fps check is what fails this level
+  without a person looking at the picture.
+- **`Pa2_PrisonExit` and `Pa2_Rail` diverge by entry command.** Changemap coverage:
+  black frames at about 60 fps, mean luminance about 0.4, so presentation was alive and
+  the picture was black. `campaignmap`: geometry, PrisonExit mean about 38, Rail mean
+  130.89 with std 67.06, and fps stayed near 60 through the 3 second settle. Rail is
+  high-key geometry, not a one-frame white fade. Which of the command differences makes
+  it that bright, versus a Metal lighting fault, was not settled. No paired A/B was run,
+  and the harness does not fail Rail for brightness.
+- **Still open.** 26 of the 39 shipped packages have not been through the visual check.
+  The 13-level picture set was not captured again with the stamp in place. Rail's
+  exposure and the exact meaning of `changemap`'s integer are still unexplained.
 
 ### Remaining Optional Follow-Up
 

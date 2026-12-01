@@ -15,7 +15,12 @@ another frame. Both frames are put next to the level's reference frame from
 of the level it came from.
 
 A level that never renders is reported as such. The tool never claims a
-transition succeeded because the guest said the load finished.
+transition succeeded because the guest said the load finished. Each snapshot
+also carries a host stamp of the guest's level name, load refcount, request id
+and the number of frames presented after scene ready. The run fails when that
+stamp does not name the requested level, the load count is not zero, the stamp
+is missing, or presentation falls to 0 fps after the scene-ready line and does
+not recover.
 
 Usage:
     tools/mac/verify_scene_ready.py
@@ -38,6 +43,13 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/mac"))
 import capture_rt_showcase as cap  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont, ImageStat  # noqa: E402
+from scene_provenance import (  # noqa: E402
+    decide_capture,
+    decode_scene_stamp,
+    presentation_collapsed,
+    read_scene_stamp,
+    text_after_scene_ready,
+)
 
 REFERENCE_DIR = ROOT / "pipeline/level-smoke-frames"
 BIN = Path(os.environ.get("EFBB_BIN", ROOT / "build/EscapeFromButcherBay"))
@@ -186,13 +198,17 @@ def capture_frame(snaps: Path, trigger: Path, proc, timeout: float,
 
 
 def discard_other_snaps(snaps: Path, keep: Path | None) -> None:
-    """Keep the picked frame only; the capture window can be large."""
-    for path in snapshots(snaps):
-        if keep is None or path.name != keep.name:
-            try:
-                path.unlink()
-            except OSError:
-                pass
+    """Keep the picked frame and its stamp; the capture window can be large."""
+    keep_name = keep.name if keep is not None else None
+    keep_stamp = keep.with_suffix(".stamp").name if keep is not None else None
+    paths = list(snapshots(snaps)) + list(snaps.glob("snap_*.stamp"))
+    for path in paths:
+        if path.name == keep_name or path.name == keep_stamp:
+            continue
+        try:
+            path.unlink()
+        except OSError:
+            pass
 
 
 def save_frame(img: Image.Image, path: Path) -> None:
@@ -301,7 +317,8 @@ def run_level(level: str, out: Path, run: Path, args) -> dict:
 
     record = {"level": level, "request_id": None, "status": "unknown",
               "scene_ready_line": None, "before": None, "after": None,
-              "reference": None, "boot_transitions": [], "notes": ""}
+              "reference": None, "boot_transitions": [], "notes": "",
+              "provenance": None, "provenance_ok": False}
 
     proc = None
     t0 = time.monotonic()
@@ -348,36 +365,56 @@ def run_level(level: str, out: Path, run: Path, args) -> dict:
         time.sleep(args.settle)
         after_path, after_img, after_stats = capture_frame(
             snaps, trigger, proc, timeout=15.0)
+        after_text = text_after_scene_ready(tail(log, offset), ready_line)
+        stamp = read_scene_stamp(after_path)
+        record["provenance"] = stamp
         discard_other_snaps(snaps, after_path)
 
-        if after_img is None:
-            record["status"] = "no frame after scene ready"
-            record["notes"] = "presentation produced no settled frame"
-            return record
+        diff = None
+        mean = None
+        if after_img is not None:
+            save_frame(after_img, out / "frames" / f"{level}-after.jpg")
+            record["after"] = {"path": f"frames/{level}-after.jpg", **after_stats}
+            mean = after_stats.get("mean")
+            if before_img is not None:
+                diff = round(frame_diff(before_img, after_img), 2)
+                record["diff_before_after"] = diff
 
-        save_frame(after_img, out / "frames" / f"{level}-after.jpg")
-        record["after"] = {"path": f"frames/{level}-after.jpg", **after_stats}
-        if before_img is not None:
-            record["diff_before_after"] = round(frame_diff(before_img, after_img), 2)
+            reference = REFERENCE_DIR / f"{level}.jpg"
+            reference_img = None
+            if reference.is_file():
+                record["reference"] = f"pipeline/level-smoke-frames/{level}.jpg"
+                reference_img = Image.open(reference).convert("RGB")
+                record["diff_after_reference"] = round(
+                    frame_diff(after_img, reference_img), 2)
 
-        reference = REFERENCE_DIR / f"{level}.jpg"
-        reference_img = None
-        if reference.is_file():
-            record["reference"] = f"pipeline/level-smoke-frames/{level}.jpg"
-            reference_img = Image.open(reference).convert("RGB")
-            record["diff_after_reference"] = round(
-                frame_diff(after_img, reference_img), 2)
+            build_compare(before_img, after_img, reference_img, level,
+                          out / "compare" / f"{level}.jpg")
+            record["after_image"] = after_img
 
-        build_compare(before_img, after_img, reference_img, level,
-                      out / "compare" / f"{level}.jpg")
-
-        if record["after"]["mean"] <= 5.0:
-            record["status"] = "black after scene ready"
-        elif record.get("diff_before_after", 99.0) < 1.5:
-            record["status"] = "unchanged across transition"
-        else:
-            record["status"] = "captured"
-        record["after_image"] = after_img
+        status, provenance_ok = decide_capture(
+            collapsed=presentation_collapsed(after_text),
+            have_frame=after_img is not None,
+            stamp=stamp,
+            level=level,
+            mean=mean,
+            diff=diff)
+        record["status"] = status
+        record["provenance_ok"] = provenance_ok
+        notes = {
+            "presentation collapsed":
+                "presented fps fell to 0 after scene ready and did not recover",
+            "no frame after scene ready": "presentation produced no settled frame",
+            "provenance missing": "snapshot has no decodable scene stamp",
+            "load in progress":
+                "scene stamp is not ready or the load refcount is not zero",
+            "provenance mismatch":
+                "scene stamp names a different level than the request",
+            "no post-ready frame":
+                "scene stamp has no presented frame after scene ready",
+        }
+        if status in notes:
+            record["notes"] = notes[status]
     finally:
         if proc is not None and proc.poll() is None:
             proc.send_signal(signal.SIGTERM)
@@ -402,15 +439,16 @@ def write_summary(out: Path, summary: dict, records: list[dict],
              "guest reported the requested level loaded. `diff` is the mean absolute",
              "difference between the two, so a small value would mean the picture",
              "did not change even though the guest said the load finished.", "",
-             "| Level | Status | Req | Before mean | After mean | Diff before/after | Reference |",
-             "|---|---|---|---|---|---|---|"]
+             "| Level | Status | Req | Before mean | After mean | Diff before/after | Reference | Provenance |",
+             "|---|---|---|---|---|---|---|---|"]
     for r in records:
         before = r["before"]["mean"] if r.get("before") else ""
         after = r["after"]["mean"] if r.get("after") else ""
         diff = r.get("diff_before_after", "")
         lines.append(f"| `{r['level']}` | {r['status']} | {r['request_id'] or ''} | "
                      f"{before} | {after} | {diff} | "
-                     f"{'yes' if r.get('reference') else 'no'} |")
+                     f"{'yes' if r.get('reference') else 'no'} | "
+                     f"{'ok' if r.get('provenance_ok') else 'fail'} |")
     lines += ["", "## Contact sheets", ""]
     for sheet in sheets:
         lines.append(f"![{sheet.stem}]({sheet.name})")
@@ -479,7 +517,7 @@ def main() -> int:
     print(f"[verify] {captured}/{len(records)} transitions captured a changed scene",
           flush=True)
     print(f"[verify] wrote {out}", flush=True)
-    return 0
+    return 0 if captured == len(records) else 1
 
 
 if __name__ == "__main__":

@@ -21,6 +21,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "nv2a_metal_frame_marker.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -55,7 +57,20 @@ int  efbb_warp_probe_read_level_name(char *out, size_t cap);
  * sub_000226B0 closes one and decrements it. The counter is therefore
  * non-zero exactly while the guest is loading a level, and zero once every
  * load scope has closed. Returns 1 when the counter was read. */
+int  efbb_warp_probe_read_load_refcount(uint32_t *out);
 int  efbb_warp_probe_load_in_progress(void);
+
+/* Publish the guest's scene identity for the presenter.
+ *
+ * Called once per guest frame, on the guest thread, after the scene-ready
+ * check. The presenter copies the record; it does not read guest memory.
+ * `post_ready_frames` is left at 0 here. The presenter counts presented
+ * frames and writes that count into the snapshot's stamp. */
+void efbb_scene_stamp_publish(void);
+
+/* Copy the latest published stamp. Returns 0 when nothing has been published
+ * and leaves `out` zeroed. Does not read guest memory. */
+int  efbb_scene_stamp_copy(EfbbSceneStampFields *out);
 
 /* Decode a guest CStr into `out` (NUL terminated). Returns 1 when the string
  * was read, 0 when the field is empty or unreadable. */

@@ -20,6 +20,7 @@
 #import <QuartzCore/CAMetalLayer.h>
 #import <dispatch/dispatch.h>
 #include <pthread.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -30,6 +31,7 @@
 #include "nv2a_glyphs.h"
 #include "nv2a_render_config.h"
 #include "warp_hotkeys.h"
+#include "warp_probe.h"
 
 extern "C" int mkb_is_captured(void);
 extern "C" const char *xbox_InputControllerName(uint32_t dwPort);
@@ -359,6 +361,65 @@ static void write_bmp_bgra(const char *path, const void *pixels, uint32_t w, uin
         free(row_out);
     }
     fclose(f);
+}
+
+/* Presented frames since the current request id became ready. Reset when the
+ * published request id changes. Not a guest-frame delta. */
+static uint32_t s_scene_post_ready;
+static uint32_t s_scene_post_req;
+
+static void scene_stamp_for_present(EfbbSceneStampFields *out)
+{
+    EfbbSceneStampFields stamp;
+
+    memset(&stamp, 0, sizeof stamp);
+    (void)efbb_scene_stamp_copy(&stamp);
+    if (stamp.request_id != s_scene_post_req) {
+        s_scene_post_req = stamp.request_id;
+        s_scene_post_ready = 0;
+    }
+    if (stamp.ready) {
+        if (s_scene_post_ready < UINT32_MAX)
+            s_scene_post_ready++;
+        stamp.post_ready_frames = s_scene_post_ready;
+    } else {
+        stamp.post_ready_frames = 0;
+    }
+    *out = stamp;
+}
+
+/* Write the stamp before the bitmap so a reader that sees the bitmap also
+ * sees a finished stamp. A short write is removed rather than left to decode. */
+static void scene_write_sidecar(const char *dir, unsigned index,
+                                const EfbbSceneStampFields *stamp)
+{
+    char path[512];
+    uint8_t bytes[EFBB_SCENE_STAMP_BYTES];
+    FILE *fp;
+    const char *level;
+
+    if (!dir || !stamp || !efbb_scene_stamp_encode(bytes, stamp))
+        return;
+    snprintf(path, sizeof path, "%s/snap_%03u.stamp", dir, index);
+    fp = fopen(path, "wb");
+    if (!fp)
+        return;
+    if (fwrite(bytes, 1, sizeof bytes, fp) != sizeof bytes) {
+        fclose(fp);
+        remove(path);
+        return;
+    }
+    if (fclose(fp) != 0) {
+        remove(path);
+        return;
+    }
+    level = stamp->level[0] ? stamp->level : "-";
+    fprintf(stderr,
+            "[SCENE] snap=%u level=%s load=%u req=%u post=%u ready=%u frame=%llu\n",
+            index, level, stamp->load_refcount, stamp->request_id,
+            stamp->post_ready_frames, (unsigned)stamp->ready,
+            (unsigned long long)stamp->guest_frame);
+    fflush(stderr);
 }
 
 static void *metal_present_thread_main(void *arg);
@@ -1398,9 +1459,13 @@ static void *metal_present_thread_main(void *arg)
                     do_snap = 0;
                 }
             }
+            EfbbSceneStampFields scene_stamp;
+            scene_stamp_for_present(&scene_stamp);
+
             if (do_snap && snap_buf) {
                 char path[512];
                 unsigned snap_index = s_snap_idx++;
+                scene_write_sidecar(snap_dir, snap_index, &scene_stamp);
                 if (getenv("RECOMP_RT_FRAME_DIAG")) {
                     if (getenv("RECOMP_RT_DIAG_STAMP"))
                         fprintf(stderr, "[RT SNAP] index=%u seq=%llu mask_frame=%lld ref_frame=%lld color_frame=%lld\n",

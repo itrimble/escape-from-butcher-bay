@@ -1,5 +1,6 @@
 /* Guest level-state probe for the native level switcher. See warp_probe.h. */
 #include "warp_probe.h"
+#include "warp_hotkeys.h"
 #include "warp_guest_mem.h"
 
 #include <pthread.h>
@@ -195,14 +196,27 @@ int efbb_warp_probe_read_level_name(char *out, size_t cap)
     return efbb_warp_probe_read_cstr(level_va + LEVEL_NAME_OFFSET, out, cap);
 }
 
-int efbb_warp_probe_load_in_progress(void)
+int efbb_warp_probe_read_load_refcount(uint32_t *out)
 {
     const void *mem = (const void *)g_xbox_mem_offset;
     uint32_t count;
 
+    if (!out)
+        return 0;
+    *out = 0;
     if (!s_context)
         return 0;
     if (!efbb_warp_guest_read(mem, s_context + 0x14Cu, &count, sizeof count))
+        return 0;
+    *out = count;
+    return 1;
+}
+
+int efbb_warp_probe_load_in_progress(void)
+{
+    uint32_t count;
+
+    if (!efbb_warp_probe_read_load_refcount(&count))
         return 0;
     return count != 0u;
 }
@@ -682,4 +696,72 @@ void efbb_warp_probe_tick(uint64_t tick)
     probe_scan_watched_objects();
     pthread_mutex_unlock(&s_lock);
     fflush(stderr);
+}
+
+_Static_assert(EFBB_SCENE_STAMP_NAME_CAP == EFBB_WARP_NAME_MAX,
+               "scene stamp name field matches the warp name cap");
+
+/* The presenter thread copies this. It is never read back from guest RAM. */
+static pthread_mutex_t     s_stamp_lock = PTHREAD_MUTEX_INITIALIZER;
+static EfbbSceneStampFields s_stamp;
+static int                 s_stamp_have;
+
+void efbb_scene_stamp_publish(void)
+{
+    EfbbSceneStampFields stamp;
+    char level[EFBB_WARP_NAME_MAX];
+    char ready_name[EFBB_WARP_NAME_MAX];
+    uint32_t load = 0;
+    uint32_t request_id = 0;
+    int ready_valid = 0;
+    int have_level;
+    int have_load;
+    size_t name_len;
+
+    /* Guest reads happen before the stamp lock is taken, and the probe lock
+     * is not held across them. The presenter only ever copies `s_stamp`. */
+    memset(&stamp, 0, sizeof stamp);
+    memset(level, 0, sizeof level);
+    memset(ready_name, 0, sizeof ready_name);
+    have_level = efbb_warp_probe_read_level_name(level, sizeof level);
+    have_load = efbb_warp_probe_read_load_refcount(&load);
+    efbb_warp_scene_observables(ready_name, sizeof ready_name,
+                                &request_id, NULL, &ready_valid);
+
+    if (have_level) {
+        name_len = strlen(level);
+        if (name_len >= EFBB_SCENE_STAMP_NAME_CAP)
+            have_level = 0;
+        else
+            memcpy(stamp.level, level, name_len + 1u);
+    }
+    stamp.load_refcount = have_load ? load : 0xffffffffu;
+    stamp.request_id = request_id;
+    stamp.guest_frame = efbb_warp_probe_current_frame();
+    stamp.post_ready_frames = 0;
+    stamp.valid = (have_level && have_load) ? 1 : 0;
+    stamp.ready = 0;
+    if (stamp.valid && ready_valid && load == 0u &&
+        efbb_warp_same_level(stamp.level, ready_name))
+        stamp.ready = 1;
+
+    pthread_mutex_lock(&s_stamp_lock);
+    s_stamp = stamp;
+    s_stamp_have = 1;
+    pthread_mutex_unlock(&s_stamp_lock);
+}
+
+int efbb_scene_stamp_copy(EfbbSceneStampFields *out)
+{
+    if (!out)
+        return 0;
+    pthread_mutex_lock(&s_stamp_lock);
+    if (!s_stamp_have) {
+        pthread_mutex_unlock(&s_stamp_lock);
+        memset(out, 0, sizeof *out);
+        return 0;
+    }
+    *out = s_stamp;
+    pthread_mutex_unlock(&s_stamp_lock);
+    return 1;
 }

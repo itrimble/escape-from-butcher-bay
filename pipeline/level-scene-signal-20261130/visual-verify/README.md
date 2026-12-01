@@ -48,9 +48,11 @@ snapshot, which was a close-up of a door captured while the level was still load
 
 `Pa1_Infirmary`, `Pa2_PrisonExit` and `Pa2_Rail` have no reference frame because the earlier
 coverage sweep could not present them. They do render here. The coverage sweep reached them
-through a config bind (`changemap "<level>", 0`) while this run uses the in-game
-`warp:<level>` deferred script; that difference is the likely reason for the disagreement
-but was not isolated, so it stays a lead.
+through a config bind (`changemap "<level>", 0`). This run uses `warp:<level>`, which queues
+`campaignmap` rather than `changemap`. That split, and why Abbott's presentation dies after
+scene ready, is written up in `pipeline/level-scene-signal-20261130.md`. This directory is
+the 2026-11-30 picture set. It predates the host scene stamp, so `manifest.json` here has
+no provenance fields. A later run fails closed when the stamp does not match.
 
 ## Provenance
 

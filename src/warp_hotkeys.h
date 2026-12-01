@@ -93,6 +93,39 @@ static inline void efbb_warp_lower(const char *in, char *out, size_t cap)
     out[n] = '\0';
 }
 
+/* 1 when both names clean to the same non-empty level, ignoring case, a
+ * path prefix, and a trailing ".xw". An empty or unreadable name does not
+ * match anything, including another empty name. */
+static inline int efbb_warp_same_level(const char *engine_level, const char *requested)
+{
+    char engine_clean[EFBB_WARP_NAME_MAX];
+    char requested_clean[EFBB_WARP_NAME_MAX];
+    char engine_key[EFBB_WARP_NAME_MAX];
+    char requested_key[EFBB_WARP_NAME_MAX];
+
+    if (!efbb_warp_clean_map_name(engine_level, engine_clean, sizeof engine_clean))
+        return 0;
+    if (!efbb_warp_clean_map_name(requested, requested_clean, sizeof requested_clean))
+        return 0;
+    efbb_warp_lower(engine_clean, engine_key, sizeof engine_key);
+    efbb_warp_lower(requested_clean, requested_key, sizeof requested_key);
+    if (!engine_key[0] || !requested_key[0])
+        return 0;
+    return strcmp(engine_key, requested_key) == 0;
+}
+
+/* 1 when a published stamp may be treated as `requested`: the guest reported
+ * the level ready, the load count is zero, the name was readable, and the
+ * name is that level. The presenter's post-ready frame count is not part of
+ * this check. */
+static inline int efbb_scene_identity_ok(int ready, int valid, uint32_t load_refcount,
+                                         const char *level, const char *requested)
+{
+    if (!ready || !valid || load_refcount != 0u)
+        return 0;
+    return efbb_warp_same_level(level, requested);
+}
+
 static inline int efbb_warp_read_map_name(EfbbWarpGuestRead read_guest, void *context,
                                           uint32_t address, char *out, size_t cap)
 {
@@ -218,6 +251,15 @@ void efbb_warp_note_map_requested(const char *raw_map_name);
  *   [WARP] scene superseded -> <name> (req <n>)         a newer request won
  */
 void efbb_warp_check_scene_ready(void);
+
+/* The request the presenter should stamp onto the next frame.
+ * While a request is in flight, `request_id` is that request and `ready_valid`
+ * is 0. After one has completed and nothing newer is open, `request_id` is the
+ * completed request, `ready_name` is its level, and `ready_valid` is 1.
+ * Otherwise every output is zero. Any pointer may be NULL. */
+void efbb_warp_scene_observables(char *ready_name, size_t cap,
+                                 uint32_t *request_id, uint64_t *ready_frame,
+                                 int *ready_valid);
 
 #ifdef __cplusplus
 }

@@ -125,6 +125,13 @@ static char     s_request_key[EFBB_WARP_NAME_MAX];         /* requested map, low
 static char     s_request_previous_key[EFBB_WARP_NAME_MAX];/* level the guest was in when it asked */
 static uint64_t s_request_frame;
 
+/* The request that last reached scene ready. Cleared when a newer request
+ * opens, so a stamp taken mid-load cannot still say the previous level is ready. */
+static char     s_ready_name[EFBB_WARP_NAME_MAX];
+static uint32_t s_ready_id;
+static uint64_t s_ready_frame;
+static int      s_have_ready;
+
 static void notify_osd_changed(void)
 {
 #ifdef HAVE_NV2A_METAL
@@ -304,6 +311,23 @@ static void queue_level_locked(int idx, char *toast_out, size_t toast_cap)
     if (idx < 0 || idx >= s_level_count)
         return;
     lv = &s_levels[idx];
+
+    /* Asking the guest to load the level it is already in wedges the load
+     * state machine: the next switch never finishes. Refuse before a console
+     * command is queued. The first warp of a boot has no readable name and no
+     * completed level yet, and that one is allowed through. */
+    {
+        char live[EFBB_WARP_NAME_MAX];
+
+        live[0] = '\0';
+        (void)efbb_warp_probe_read_level_name(live, sizeof live);
+        if (efbb_warp_same_level(live, lv->id) ||
+            efbb_warp_same_level(s_current_raw, lv->id)) {
+            fprintf(stderr, "  [WARP] same-level warp ignored -> %s\n", lv->id);
+            fflush(stderr);
+            return;
+        }
+    }
 
     /* Use the engine's native `campaignmap` command via `deferredscript` so
      * it executes at CGameContext::ProcessMessages() cleanly from ANY state
@@ -918,6 +942,11 @@ void efbb_warp_note_map_requested(const char *raw_map_name)
     snprintf(s_request_key, sizeof s_request_key, "%s", key);
     s_request_id = id;
     s_request_frame = frame;
+    /* The previous level is no longer the one a snapshot may claim. */
+    s_have_ready = 0;
+    s_ready_id = 0;
+    s_ready_frame = 0;
+    s_ready_name[0] = '\0';
     pthread_mutex_unlock(&s_lock);
 
     if (previous_id)
@@ -1001,6 +1030,10 @@ void efbb_warp_check_scene_ready(void)
         return;
 
     pthread_mutex_lock(&s_lock);
+    snprintf(s_ready_name, sizeof s_ready_name, "%s", requested);
+    s_ready_id = id;
+    s_ready_frame = frame;
+    s_have_ready = 1;
     s_request_id = 0;
     s_current_raw[0] = '\0';
     snprintf(s_current_raw, sizeof s_current_raw, "%s", requested);
@@ -1020,4 +1053,34 @@ void efbb_warp_check_scene_ready(void)
             requested, id, (unsigned long long)frame);
     fflush(stderr);
     notify_osd_changed();
+}
+
+void efbb_warp_scene_observables(char *ready_name, size_t cap,
+                                 uint32_t *request_id, uint64_t *ready_frame,
+                                 int *ready_valid)
+{
+    if (ready_name && cap > 0)
+        ready_name[0] = '\0';
+    if (request_id)
+        *request_id = 0;
+    if (ready_frame)
+        *ready_frame = 0;
+    if (ready_valid)
+        *ready_valid = 0;
+
+    pthread_mutex_lock(&s_lock);
+    if (s_request_id) {
+        if (request_id)
+            *request_id = s_request_id;
+    } else if (s_have_ready) {
+        if (request_id)
+            *request_id = s_ready_id;
+        if (ready_frame)
+            *ready_frame = s_ready_frame;
+        if (ready_valid)
+            *ready_valid = 1;
+        if (ready_name && cap > 0)
+            snprintf(ready_name, cap, "%s", s_ready_name);
+    }
+    pthread_mutex_unlock(&s_lock);
 }

@@ -562,11 +562,11 @@ int main(int argc, char **argv)
 #endif
 #ifdef HAVE_NV2A_GL
     if (!metal_registered) {
-#ifdef __APPLE__
+        /* Linux has no Metal path: GL is the renderer, not an opt-in. Keep
+         * RECOMP_NV2A_GL=0 as the escape hatch for diagnostics. */
         setenv("RECOMP_NV2A_GL", "1", 0);
-#endif
         const char *renderer = getenv("RECOMP_NV2A_GL");
-        if (renderer && strcmp(renderer, "1") == 0) {
+        if (!renderer || strcmp(renderer, "0") != 0) {
             nv2a_backend_register_flat_draw(nv2a_gl_draw_flat);
             {
                 const char *vsh_env = getenv("RECOMP_NV2A_GPU_VSH");

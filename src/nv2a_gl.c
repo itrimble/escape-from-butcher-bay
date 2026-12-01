@@ -816,36 +816,6 @@ static EGLDisplay s_egl_display = EGL_NO_DISPLAY;
 static EGLContext s_egl_context = EGL_NO_CONTEXT;
 static EGLSurface s_egl_surface = EGL_NO_SURFACE;
 #endif
-#ifdef __APPLE__
-static CGLContextObj s_cgl;
-enum { VIS_QUERY_POOL = 256, VIS_REPORT_RING = 128 };
-typedef struct {
-    uint32_t guest_va;
-    uint64_t stamp;
-    uint32_t cpu_count;
-    uint32_t clear_gen;
-    unsigned q_first;
-    unsigned q_count;
-} PendingVisReport;
-static GLuint vis_pool[VIS_QUERY_POOL];
-static int visibility_query_ready;
-static int vis_query_open;
-static unsigned vis_q_head, vis_q_tail;
-static unsigned vis_cur_first, vis_cur_count;
-static PendingVisReport vis_reports[VIS_REPORT_RING];
-static unsigned vis_rep_head, vis_rep_tail, vis_flushed_tail;
-static uint32_t vis_clear_gen = 1, vis_resolved_gen = 0, vis_resolved_sum = 0;
-static unsigned vis_async_submitted, vis_async_resolved;
-static int need_tex_barrier;
-static unsigned barrier_targets_mask;
-static int tex_barrier_ok = -1;
-static int finish_sync_mode = -1;
-static int want_finish_sync(void)
-{
-    if (finish_sync_mode < 0)
-        finish_sync_mode = getenv("RECOMP_NV2A_FINISH_SYNC") != NULL;
-    return finish_sync_mode;
-}
 static int diag_finish_state(void)
 {
     static int v = -1;
@@ -893,6 +863,36 @@ static int diag_no_stencil(void)
     static int v = -1;
     if (v < 0) v = getenv("RECOMP_NV2A_DIAG_NO_STENCIL") != NULL;
     return v;
+}
+#ifdef __APPLE__
+static CGLContextObj s_cgl;
+enum { VIS_QUERY_POOL = 256, VIS_REPORT_RING = 128 };
+typedef struct {
+    uint32_t guest_va;
+    uint64_t stamp;
+    uint32_t cpu_count;
+    uint32_t clear_gen;
+    unsigned q_first;
+    unsigned q_count;
+} PendingVisReport;
+static GLuint vis_pool[VIS_QUERY_POOL];
+static int visibility_query_ready;
+static int vis_query_open;
+static unsigned vis_q_head, vis_q_tail;
+static unsigned vis_cur_first, vis_cur_count;
+static PendingVisReport vis_reports[VIS_REPORT_RING];
+static unsigned vis_rep_head, vis_rep_tail, vis_flushed_tail;
+static uint32_t vis_clear_gen = 1, vis_resolved_gen = 0, vis_resolved_sum = 0;
+static unsigned vis_async_submitted, vis_async_resolved;
+static int need_tex_barrier;
+static unsigned barrier_targets_mask;
+static int tex_barrier_ok = -1;
+static int finish_sync_mode = -1;
+static int want_finish_sync(void)
+{
+    if (finish_sync_mode < 0)
+        finish_sync_mode = getenv("RECOMP_NV2A_FINISH_SYNC") != NULL;
+    return finish_sync_mode;
 }
 static int cur_vao_is_vsh;
 void nv2a_gl_poll_visibility(int wait_all);

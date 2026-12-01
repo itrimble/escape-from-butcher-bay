@@ -1,5 +1,5 @@
 /*
- * Inline PsCreateSystemThreadEx when the 8-stack pool is empty.
+ * Inline PsCreateSystemThreadEx when the thread-stack pool is empty.
  *
  * A title's CRT thread stub enters __SEH_prolog (sub esp, 0x18; push
  * ebx/esi/edi), clobbers esi the way rep movsd does, and calls
@@ -212,7 +212,7 @@ int main(int argc, char **argv)
     uint32_t block;
     uint32_t handle_va;
     uint32_t thunk_va;
-    uint32_t tops[8];
+    uint32_t tops[XBOX_MAX_THREAD_STACKS];
     uint32_t main_esp, main_esi;
     uint32_t entry_esp, entry_esi, entry_ebx, entry_edi, entry_eax;
     uint32_t entry_fs0 = 0;
@@ -276,12 +276,12 @@ int main(int argc, char **argv)
     check(g_esp == main_esp && g_esi == main_esi,
           "first inline call returns the caller's esp and esi", detail);
 
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < XBOX_MAX_THREAD_STACKS; i++) {
         tops[i] = xbox_AllocThreadStack();
         if (!tops[i])
             pool_ok = 0;
     }
-    check(pool_ok, "eight thread stacks fill the pool", NULL);
+    check(pool_ok, "all thread stacks fill the pool", NULL);
     if (!pool_ok)
         return 1;
 

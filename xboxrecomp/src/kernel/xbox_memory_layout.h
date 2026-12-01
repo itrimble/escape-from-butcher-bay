@@ -556,6 +556,11 @@ HANDLE xbox_GetMappingHandle(void);
 #endif
 
 
+/* Number of guest thread stacks that can be live at once. Each is 512 KB.
+ * The title's normal boot fills more than the old eight, so the ninth create
+ * used the inline fallback; 32 leaves headroom for workers that overlap. */
+#define XBOX_MAX_THREAD_STACKS 32
+
 /* Carve a simulated stack for a spawned thread. Returns the Xbox VA of the
  * stack top, or 0 when the pool is exhausted. */
 uint32_t xbox_AllocThreadStack(void);

@@ -1975,11 +1975,16 @@ static HANDLE s_watchdog_stop;
  * Every window is checked against its own pointer, because they are mapped
  * independently and any of them can be absent for this run. The 4 is the
  * width of the read below: an address one or two bytes short of the end is
- * inside the window and still faults. */
+ * inside the window and still faults.
+ *
+ * The RAM window starts at XBOX_MAP_START, not XBOX_BASE_ADDRESS. The mapping
+ * includes the 64 KB under the image (page zero and the TIB at 0x4000). Using
+ * the image base here told RECOMP_WATCH and RECOMP_PEEK that guest address
+ * 0xC was unmapped, which is the address a null-base store actually hits. */
 static int peek_readable(uint32_t va)
 {
     struct { const void *mapped; uint32_t base; uint64_t size; } win[] = {
-        { g_memory_base,   XBOX_BASE_ADDRESS, (uint64_t)g_memory_size },
+        { g_memory_base,   XBOX_MAP_START, (uint64_t)g_memory_size },
         { g_contig_memory, XBOX_CONTIG_BASE,  XBOX_CONTIG_SIZE },
         { g_nv2a_memory,   XBOX_NV2A_BASE,    XBOX_NV2A_SIZE },
         { g_mcpx_memory,   XBOX_MCPX_BASE,    XBOX_MCPX_SIZE },
@@ -2018,6 +2023,15 @@ static uint32_t g_watch_last;
 static void    *g_watch_veh;
 static RECOMP_TLS int s_watch_stepping;
 
+/* Host address of a guest dword for the CPU view. Recompiled code reaches
+ * every guest VA through g_memory_offset, including the contiguous-window
+ * mirrors; the dedicated contiguous mapping is a separate host view used by
+ * scanout/DMA, so a store through that alias is not trapped here. */
+static const uint8_t *watch_host(uint32_t va)
+{
+    return (const uint8_t *)g_memory_offset + va;
+}
+
 /* A plausible guest code address: inside the image's executable sections,
  * as recorded from the section headers at load. */
 static int watch_is_code(uint32_t va)
@@ -2028,7 +2042,7 @@ static int watch_is_code(uint32_t va)
 static void watch_report(void)
 {
     const uint8_t *mem = (const uint8_t *)g_memory_offset;
-    uint32_t now = *(const uint32_t *)(mem + g_watch_va);
+    uint32_t now = *(const uint32_t *)(watch_host(g_watch_va));
     uint32_t esp = g_esp, i, shown = 0;
 
     if (now == g_watch_last)
@@ -2191,10 +2205,10 @@ static void watch_posix_handler(int sig, siginfo_t *si, void *ucv)
     struct sigaction *prev;
 
     if (g_watch_page && fault >= page && fault < page + g_watch_hsize) {
-        uintptr_t lo = (uintptr_t)g_memory_offset + g_watch_va;
+        uintptr_t lo = (uintptr_t)watch_host(g_watch_va);
         if (fault >= lo && fault < lo + g_watch_len) {
             fprintf(stderr, "[WATCH] write to %08X (+0x%X) esp=%08X\n",
-                    (uint32_t)(fault - (uintptr_t)g_memory_offset),
+                    (uint32_t)(g_watch_va + (fault - lo)),
                     (unsigned)(fault - lo), g_esp);
             watch_posix_stack(ucv);
             fflush(stderr);
@@ -2219,8 +2233,7 @@ static void watch_posix_handler(int sig, siginfo_t *si, void *ucv)
 
 static void watch_posix_diff(void)
 {
-    const uint32_t *cur = (const uint32_t *)((const uint8_t *)g_memory_offset
-                                             + g_watch_va);
+    const uint32_t *cur = (const uint32_t *)watch_host(g_watch_va);
     uint32_t i, n = (g_watch_len + 3) / 4;
     for (i = 0; i < n; i++) {
         if (cur[i] != g_watch_snap[i]) {
@@ -2255,10 +2268,10 @@ static int watch_posix_arm(void)
     uint32_t room;
 
     g_watch_hsize = (uintptr_t)sysconf(_SC_PAGESIZE);
-    g_watch_hpage = ((uintptr_t)g_memory_offset + g_watch_va)
+    g_watch_hpage = ((uintptr_t)watch_host(g_watch_va))
                     & ~(g_watch_hsize - 1);
     room = (uint32_t)(g_watch_hpage + g_watch_hsize
-                      - ((uintptr_t)g_memory_offset + g_watch_va));
+                      - ((uintptr_t)watch_host(g_watch_va)));
     if (room > sizeof g_watch_snap)
         room = sizeof g_watch_snap;
     if (len && *len)
@@ -2267,7 +2280,7 @@ static int watch_posix_arm(void)
         g_watch_len = 4;
     if (g_watch_len > room)
         g_watch_len = room;
-    memcpy(g_watch_snap, (const uint8_t *)g_memory_offset + g_watch_va,
+    memcpy(g_watch_snap, watch_host(g_watch_va),
            (g_watch_len + 3) & ~3u);
 
     memset(&sa, 0, sizeof sa);
@@ -2379,11 +2392,10 @@ static int watch_arm(uint32_t va)
                         "not armed\n", g_watch_va);
         return 0;
     }
-    g_watch_last = *(const uint32_t *)((const uint8_t *)g_memory_offset
-                                       + g_watch_va);
+    g_watch_last = *(const uint32_t *)watch_host(g_watch_va);
     /* The page holding the guest dword, in host terms. */
-    g_watch_page = (void *)(((uintptr_t)((const uint8_t *)g_memory_offset
-                                         + g_watch_va)) & ~(uintptr_t)4095);
+    g_watch_page = (void *)(((uintptr_t)watch_host(g_watch_va))
+                            & ~(uintptr_t)4095);
 #if !defined(_WIN32)
     (void)old;
     if (!watch_posix_arm()) {
@@ -4265,6 +4277,29 @@ static void contig_unlock(void)
 
 /* Usage over time, at most a line per 2 MB of movement or per 1024 calls --
  * enough to see the arena breathe without a line per texture. Lock held. */
+extern RECOMP_TLS uint32_t g_xbox_kernel_caller;
+extern RECOMP_TLS uint32_t g_esp;
+
+/* The guest return chain at a large allocation. `caller` above names the
+ * generic aligned-allocation wrapper, not the subsystem that asked for the
+ * block; the stack does. */
+static void contig_guest_stack(uint32_t depth)
+{
+    uint32_t sp = g_esp, i, shown = 0;
+
+    for (i = 0; sp && i < 512u && shown < depth; i++) {
+        uint32_t a = sp + i * 4u, v;
+        if (!peek_readable(a))
+            break;
+        v = *(const uint32_t *)((const uint8_t *)g_memory_offset + a);
+        if (watch_is_code(v)) {
+            fprintf(stderr, "  [CONTIG]   stack+%-4u 0x%08X\n", i * 4u, v);
+            shown++;
+        }
+    }
+    fflush(stderr);
+}
+
 static void contig_report(const char *what, uint32_t va, uint32_t pages)
 {
     static uint32_t last_pages, ops;
@@ -4277,13 +4312,20 @@ static void contig_report(const char *what, uint32_t va, uint32_t pages)
     if (++ops > 16 && delta < 512 && (ops & 1023) != 0)
         return;
     last_pages = g_contig_pages_in_use;
-    fprintf(stderr, "  [CONTIG] t=%.1fs %s 0x%08X %u KB: in use %u KB, "
-            "peak %u KB, high-water %u KB (allocs=%u frees=%u)\n",
-            (GetTickCount() - g_contig_t0) / 1000.0, what, va,
-            pages * (CONTIG_PAGE / 1024),
-            g_contig_pages_in_use * (CONTIG_PAGE / 1024),
-            g_contig_peak_pages * (CONTIG_PAGE / 1024),
-            g_contig_high / 1024, g_contig_allocs, g_contig_frees);
+    {
+        int trace = pages >= 256u && getenv("RECOMP_EFBB_TRACE") != NULL;
+        fprintf(stderr, "  [CONTIG] t=%.1fs %s 0x%08X %u KB: in use %u KB, "
+                "peak %u KB, high-water %u KB (allocs=%u frees=%u)%s%08X\n",
+                (GetTickCount() - g_contig_t0) / 1000.0, what, va,
+                pages * (CONTIG_PAGE / 1024),
+                g_contig_pages_in_use * (CONTIG_PAGE / 1024),
+                g_contig_peak_pages * (CONTIG_PAGE / 1024),
+                g_contig_high / 1024, g_contig_allocs, g_contig_frees,
+                trace ? " caller=0x" : "",
+                trace ? g_xbox_kernel_caller : 0u);
+        if (trace)
+            contig_guest_stack(10);
+    }
     fflush(stderr);
 }
 

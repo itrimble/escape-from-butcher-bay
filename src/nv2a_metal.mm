@@ -669,6 +669,32 @@ static PshShaderEntry s_psh_cache[PSH_CACHE_SLOTS];
 static uint32_t s_psh_next_id = 1;
 static uint64_t s_psh_clock = 0;
 
+extern "C" void efbb_present_probe(uint32_t *vsh, uint32_t *psh, uint32_t *frame_lights,
+                        uint32_t *light_peak, uint64_t *light_accepted,
+                        uint64_t *light_candidates, uint64_t *rt_frames)
+{
+    Nv2aLightProbe lights;
+
+    if (vsh)
+        *vsh = s_vsh_next_id > 0u ? s_vsh_next_id - 1u : 0u;
+    if (psh)
+        *psh = s_psh_next_id > 0u ? s_psh_next_id - 1u : 0u;
+    memset(&lights, 0, sizeof lights);
+#ifdef HAVE_NV2A_METAL_RT
+    nv2a_metal_rt_light_probe(&lights);
+#endif
+    if (frame_lights)
+        *frame_lights = lights.frame_lights;
+    if (light_peak)
+        *light_peak = lights.light_peak;
+    if (light_accepted)
+        *light_accepted = lights.accepted;
+    if (light_candidates)
+        *light_candidates = lights.candidates;
+    if (rt_frames)
+        *rt_frames = lights.rt_frames;
+}
+
 static PsoEntry s_pso_cache[PSO_CACHE_SLOTS];
 static uint64_t s_pso_clock = 0;
 

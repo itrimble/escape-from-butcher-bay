@@ -68,6 +68,7 @@ extern RECOMP_TLS uint32_t g_esp;
 extern RECOMP_TLS double g_fp_stack[8];
 extern RECOMP_TLS int g_fp_top;
 extern ptrdiff_t g_xbox_mem_offset;
+extern uint32_t g_xbox_code_lo, g_xbox_code_hi;
 
 /* ── Phase 5.2: Fast PFB write-combine flush (sub_004B6210) ────────────────
  * On Xbox hardware, D3DDevice_KickOff sets PFB_WRITE (0xFD100410) bit 16 and
@@ -727,6 +728,22 @@ void recomp_present_spin_yield(void)
                     ram[0x53BFE4u / 4], ram[0x557A54u / 4],
                     ram[0x55D588u / 4]);
             fflush(stderr);
+            if (efbb_trace_enabled()) {
+                uint32_t sp = g_esp, k, shown = 0;
+                efbb_frame_mark_dump_once();
+                efbb_last_frame_stack();
+                fprintf(stderr, "[PRESENT] spin empty main esp=0x%08X rets:",
+                        sp);
+                for (k = 0; sp && k < 192u && shown < 6u; k++) {
+                    uint32_t v = ram[(sp + k * 4u) / 4u];
+                    if (v >= g_xbox_code_lo && v < g_xbox_code_hi) {
+                        fprintf(stderr, " %08X", v);
+                        shown++;
+                    }
+                }
+                fputc('\n', stderr);
+                fflush(stderr);
+            }
         }
         usleep(250);
         drain_deferred();

@@ -579,6 +579,50 @@ static void xbox_cs_clear_owner(CRITICAL_SECTION* cs)
     }
 }
 
+/* Describe who holds a guest lock and how deep. Called from the bridge when a
+ * main-stack enter repeats after an inline worker finished: the waiter names
+ * the lock, this names the owner, the recursion and the guest call site that
+ * took it, which is the half a deadlock report otherwise lacks. */
+void xbox_RtlDescribeCriticalSection(PRTL_CRITICAL_SECTION CriticalSection)
+{
+    uint8_t* g = (uint8_t*)CriticalSection;
+    uint32_t gva;
+    CRITICAL_SECTION* cs = NULL;
+    XBOX_CS_SLOT* slot = NULL;
+
+    if (!CriticalSection) {
+        fprintf(stderr, "  [CS] describe: null lock\n");
+        fflush(stderr);
+        return;
+    }
+    gva = (uint32_t)((uintptr_t)CriticalSection
+                     - (uintptr_t)g_xbox_mem_offset);
+    if (g_cs_single_mode < 0)
+        (void)xbox_cs_shadow(CriticalSection);
+    fprintf(stderr, "  [CS] describe 0x%08X mode=%d this_tid=%lu"
+                    " guest{marker=0x%08X lock=%ld rec=%ld owner=0x%08X}\n",
+            gva, g_cs_single_mode, (unsigned long)GetCurrentThreadId(),
+            *(volatile const uint32_t*)(g + 0x00),
+            (long)*(volatile const int32_t*)(g + 0x10),
+            (long)*(volatile const int32_t*)(g + 0x14),
+            *(volatile const uint32_t*)(g + 0x18));
+    if (g_cs_single_mode == 2 && cs_guest_is_cs(g))
+        goto out;                       /* fast path never used the shadow */
+    cs = xbox_cs_shadow(CriticalSection);
+    if (cs)
+        slot = xbox_cs_slot_of(cs);
+    if (cs)
+        fprintf(stderr, "  [CS]   shadow{owner=0x%lX lock=%ld rec=%ld}\n",
+                (unsigned long)(uintptr_t)cs->OwningThread,
+                (long)cs->LockCount, (long)cs->RecursionCount);
+    if (slot)
+        fprintf(stderr, "  [CS]   taken{owner_tid=%lu site=0x%08X depth=%ld}\n",
+                (unsigned long)slot->owner_tid, slot->owner_site,
+                (long)slot->depth);
+out:
+    fflush(stderr);
+}
+
 VOID __stdcall xbox_RtlEnterCriticalSection(PRTL_CRITICAL_SECTION CriticalSection)
 {
     if (g_cs_single_mode == 2) {           /* guest-struct mode */

@@ -29,7 +29,6 @@ extern "C" {
 
 /* 1 when RECOMP_WARP_PROBE asked for the probe to run. */
 int  efbb_warp_probe_enabled(void);
-
 /* Record the guest CGameContext pointer, captured from a guest thiscall hook.
  * The pointer is stable for the life of the process. */
 void efbb_warp_probe_set_context(uint32_t context_va);
@@ -37,6 +36,18 @@ uint32_t efbb_warp_probe_context(void);
 
 /* Sample the candidate level-state words once per frame. Cheap and silent
  * when the probe is disabled. */
+int efbb_trace_enabled(void);
+
+void efbb_warp_scene_ready(void);
+
+void efbb_frame_mark(const char *tag, uint32_t esp, uint32_t slot);
+void efbb_frame_mark_dump_once(void);
+
+void efbb_last_frame_stack(void);
+
+void efbb_probe_pb_slot(const char *tag, uint32_t caller, uint32_t slot,
+                        uint32_t old_val, uint32_t new_val);
+
 void efbb_warp_probe_tick(uint64_t tick);
 
 /* The frame index the guest is currently on. The switcher logs it with the
@@ -84,6 +95,17 @@ int  efbb_warp_probe_read_cstr_data(uint32_t data_va, char *out, size_t cap);
  * fields an object owns without guessing at its layout. */
 void efbb_warp_probe_scan_cstrs(const char *label, uint32_t base_va,
                                  uint32_t bytes);
+
+/* Abbott call-site probe. Silent unless RECOMP_WARP_PROBE is set.
+ *
+ * `efbb_abbott_probe_icall` logs ebx, edx and the dword at edx+0xC for the
+ * indirect call at 0x003073A3, and dumps the contiguous object at 0x8232E534.
+ * `efbb_abbott_probe_esi` logs esi and the caller's [ebp+8] around the store
+ * at 0x002F3B4D. `extra` is the this-pointer or the spawn return value. */
+void efbb_abbott_probe_icall(uint32_t pc, uint32_t ebx_val, uint32_t edx_val,
+                             uint32_t edi_val, uint32_t ebp_val);
+void efbb_abbott_probe_esi(uint32_t pc, uint32_t esi_val, uint32_t ebp_plus_8,
+                           uint32_t extra, const char *when);
 
 #ifdef __cplusplus
 }

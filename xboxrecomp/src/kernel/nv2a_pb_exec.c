@@ -6095,6 +6095,25 @@ static unsigned s_method_cb_armed, s_method_cb_delivered;
 static unsigned s_method_cb_discarded, s_method_cb_failed;
 static uint32_t s_method_cb_last_arg;
 
+static int pb_trace_enabled(void)
+{
+    static int v = -1;
+    if (v < 0) {
+        const char *e = getenv("RECOMP_EFBB_TRACE");
+        v = (e && *e && *e != '0');
+    }
+    return v;
+}
+
+static uint64_t pb_elapsed_ms(void)
+{
+    static uint64_t t0;
+    uint64_t now = xbox_HostNowNs();
+    if (!t0)
+        t0 = now;
+    return (now - t0) / 1000000u;
+}
+
 void nv2a_pb_set_present_callback(uint32_t address, uint32_t slots)
 {
     s_method_cb_target = address;
@@ -6141,6 +6160,12 @@ static void nv2a_call_guest_cdecl1(uint32_t va, uint32_t arg)
     fn();
     s_method_cb_delivered++;
     s_method_cb_last_arg = arg;
+    if (pb_trace_enabled()
+            && (s_method_cb_delivered <= 8u
+                || (s_method_cb_delivered % 60u) == 0u))
+        fprintf(stderr, "[PB-DELIVER] t=%llums delivered=%u arg=%08X\n",
+                (unsigned long long)pb_elapsed_ms(),
+                s_method_cb_delivered, arg);
     g_eax = saved_eax; g_ecx = saved_ecx; g_edx = saved_edx; g_ebx = saved_ebx;
     g_esi = saved_esi; g_edi = saved_edi; g_esp = saved_esp;
     g_ebp = saved_ebp; g_seh_ebp = saved_seh; g_eflags = saved_efl;
@@ -6173,6 +6198,12 @@ static void nv2a_method_callback_arm(uint32_t param)
     if (s_method_cb_target && param == s_method_cb_target) {
         g_nv2a_pb_method_cb = param;
         s_method_cb_armed++;
+        if (pb_trace_enabled()
+                && (s_method_cb_armed <= 8u || (s_method_cb_armed % 60u) == 0u))
+            fprintf(stderr, "[PB-ARM] t=%llums armed=%u delivered=%u arg=%08X"
+                            " target=%08X\n",
+                    (unsigned long long)pb_elapsed_ms(), s_method_cb_armed,
+                    s_method_cb_delivered, param, s_method_cb_target);
     }
 }
 

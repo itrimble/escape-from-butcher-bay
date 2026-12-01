@@ -634,6 +634,10 @@ void xbox_SetDeferredIoApc(int on);
 VOID    __stdcall xbox_RtlEnterCriticalSection(PRTL_CRITICAL_SECTION CriticalSection);
 VOID    __stdcall xbox_RtlLeaveCriticalSection(PRTL_CRITICAL_SECTION CriticalSection);
 VOID    __stdcall xbox_RtlInitializeCriticalSection(PRTL_CRITICAL_SECTION CriticalSection);
+/* Print ownership, recursion and the guest call site that took a lock. Used by
+ * the startup-wedge diagnostic; no state change beyond lazily creating the
+ * shadow a first use would create anyway. */
+void    xbox_RtlDescribeCriticalSection(PRTL_CRITICAL_SECTION CriticalSection);
 
 ULONG   __stdcall xbox_RtlNtStatusToDosError(NTSTATUS Status);
 

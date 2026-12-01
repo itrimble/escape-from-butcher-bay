@@ -20,6 +20,8 @@
 
 #ifdef HAVE_NV2A_METAL
 #include "metal_present.h"
+#include "nv2a_metal.h"
+#include "nv2a_render_config.h"
 #endif
 
 typedef struct {
@@ -1051,6 +1053,42 @@ void efbb_warp_check_scene_ready(void)
 
     fprintf(stderr, "  [WARP] scene ready -> %s (req %u) frame %llu\n",
             requested, id, (unsigned long long)frame);
+    {
+        const char *trace_level = getenv("RECOMP_EFBB_TRACE_LEVEL");
+        if (trace_level && *trace_level) {
+            if (requested && strcmp(requested, trace_level) == 0)
+                efbb_warp_scene_ready();
+        } else if (requested && strcmp(requested, "I1_Abbott") == 0) {
+            efbb_warp_scene_ready();
+        }
+    }
+#ifdef HAVE_NV2A_METAL
+    {
+        const char *state = getenv("RECOMP_SCENE_STATE");
+        if (state && state[0] && state[0] != '0') {
+            const Nv2aRenderConfig *cfg = nv2a_render_config_get();
+            uint32_t vsh = 0, psh = 0, frame_lights = 0, light_peak = 0;
+            uint64_t accepted = 0, candidates = 0, rt_frames = 0;
+
+            efbb_present_probe(&vsh, &psh, &frame_lights, &light_peak,
+                               &accepted, &candidates, &rt_frames);
+            fprintf(stderr,
+                    "  [WARP] present state gamma=%.3f hdr_offscreen=%d cas=%d "
+                    "rt_shadows=%d rt_strength=%.3f vsh=%u psh=%u "
+                    "frame_lights=%u light_peak=%u light_candidates=%llu "
+                    "light_accepted=%llu rt_frames=%llu\n",
+                    cfg ? cfg->display_gamma : 0.0f,
+                    cfg ? cfg->hdr_offscreen : 0,
+                    cfg ? cfg->enable_cas : 0,
+                    cfg ? cfg->enable_hybrid_rt_shadows : 0,
+                    cfg ? cfg->rt_shadow_strength : 0.0f,
+                    vsh, psh, frame_lights, light_peak,
+                    (unsigned long long)candidates,
+                    (unsigned long long)accepted,
+                    (unsigned long long)rt_frames);
+        }
+    }
+#endif
     fflush(stderr);
     notify_osd_changed();
 }

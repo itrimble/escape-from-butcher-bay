@@ -60,6 +60,17 @@ endif()
 
 add_subdirectory(${XBOXRECOMP_DIR} ${CMAKE_BINARY_DIR}/xboxrecomp)
 
+if(BUILD_TESTING)
+    add_executable(test_kernel_inline_thread
+        ${XBOXRECOMP_DIR}/tests/kernel_inline_thread/test_main.c)
+    target_include_directories(test_kernel_inline_thread PRIVATE
+        ${XBOXRECOMP_DIR}/src/kernel)
+    target_link_libraries(test_kernel_inline_thread PRIVATE xboxrecomp)
+    add_test(NAME kernel_inline_thread
+        COMMAND test_kernel_inline_thread
+            ${XBOXRECOMP_DIR}/tools/conformance/test.xbe)
+endif()
+
 if(RECOMP_RUNTIME_ASAN)
     set_property(DIRECTORY PROPERTY COMPILE_OPTIONS "${RECOMP_ORIGINAL_COMPILE_OPTIONS}")
     set_property(SOURCE src/main.c src/recomp_manual.c src/recomp_ui.c

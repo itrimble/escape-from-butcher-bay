@@ -28,6 +28,12 @@ uint32_t nv2a_metal_read_visibility(int discard);
 int      nv2a_metal_submit_visibility_report(uint32_t guest_va, uint64_t stamp, uint32_t cpu_count);
 void     nv2a_metal_poll_visibility(int wait_all);
 
+/* Shader-cache sizes and the ray-traced light counters, for a scene-ready
+ * sample. Null outputs are skipped. Safe before the renderer is initialised. */
+void efbb_present_probe(uint32_t *vsh, uint32_t *psh, uint32_t *frame_lights,
+                        uint32_t *light_peak, uint64_t *light_accepted,
+                        uint64_t *light_candidates, uint64_t *rt_frames);
+
 #ifdef __cplusplus
 }
 #endif

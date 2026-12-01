@@ -303,7 +303,10 @@ def run_level(level: str, out: Path, run: Path, args) -> dict:
     if log.exists():
         log.unlink()
 
-    env = {k: v for k, v in os.environ.items() if not k.startswith("RECOMP_")}
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith("RECOMP_")
+           or k.startswith(("RECOMP_WATCHDOG", "RECOMP_WATCH",
+                            "RECOMP_WARP_PROBE", "RECOMP_EFBB_TRACE"))}
     env.update({
         "XDG_DATA_HOME": str(data),
         "RECOMP_PAD_LIVE": str(pad),
@@ -314,6 +317,10 @@ def run_level(level: str, out: Path, run: Path, args) -> dict:
         "RECOMP_PRESENT_FPS_LOG": "1",
         "SDL_AUDIODRIVER": "dummy",
     })
+    if getattr(args, "metal_diag", False):
+        env["RECOMP_SCENE_STATE"] = "1"
+        env["RECOMP_NV2A_DIAG"] = "1"
+        env["RECOMP_RT_LIGHT_DIAG"] = "1"
 
     record = {"level": level, "request_id": None, "status": "unknown",
               "scene_ready_line": None, "before": None, "after": None,
@@ -344,13 +351,23 @@ def run_level(level: str, out: Path, run: Path, args) -> dict:
         discard_other_snaps(snaps, before_path)
 
         offset = log.stat().st_size
-        cap.press(keys, f"warp:{level}")
+        if getattr(args, "no_warp", False):
+            record["notes"] = "no warp; waiting for natural progression"
+        else:
+            cap.press(keys, f"warp:{level}")
 
         deadline = time.monotonic() + args.timeout
         request_id = None
         ready_line = None
         while time.monotonic() < deadline and proc.poll() is None:
-            request_id, ready_line = scene_ready_for(tail(log, offset), level)
+            chunk_text = tail(log, offset)
+            if re.search(r"same-level warp ignored -> " + re.escape(level) + r"\b",
+                         chunk_text, re.IGNORECASE):
+                record["status"] = "same-level skipped"
+                record["notes"] = "guest ignored a warp to the level it is already in"
+                discard_other_snaps(snaps, None)
+                return record
+            request_id, ready_line = scene_ready_for(chunk_text, level)
             if ready_line is not None:
                 break
             time.sleep(0.2)
@@ -363,9 +380,35 @@ def run_level(level: str, out: Path, run: Path, args) -> dict:
         record["scene_ready_line"] = ready_line
 
         time.sleep(args.settle)
+        dark = getattr(args, "allow_dark", False)
         after_path, after_img, after_stats = capture_frame(
-            snaps, trigger, proc, timeout=15.0)
+            snaps, trigger, proc, timeout=15.0,
+            min_mean=-1.0 if dark else 5.0,
+            min_std=-1.0 if dark else 2.0)
         after_text = text_after_scene_ready(tail(log, offset), ready_line)
+        fps_hits = re.findall(
+            r"\[FBWIN\] presented ([0-9.]+) fps|\[METAL PRESENT\] fps=([0-9.]+)",
+            after_text)
+        flat_fps = [a or b for a, b in fps_hits]
+        record["presented_fps"] = float(flat_fps[-1]) if flat_fps else None
+        # A continuously moving scene never gives the two-lit-frame streak
+        # capture_frame wants. If the presenter is healthy, accept the newest
+        # lit snapshot; the scene stamp still has to prove the level loaded.
+        if (after_img is None and getattr(args, "allow_moving", False)
+                and (record["presented_fps"] or 0.0) >= 30.0):
+            for path in reversed(snapshots(snaps)):
+                img = load_complete(path)
+                if img is None:
+                    continue
+                mean, std = frame_stats(img)
+                if mean > 5.0:
+                    after_path, after_img = path, img
+                    after_stats = {"mean": round(mean, 2),
+                                   "std": round(std, 2)}
+                    record["notes"] = (
+                        "accepted newest lit frame while presenting at "
+                        "healthy fps")
+                    break
         stamp = read_scene_stamp(after_path)
         record["provenance"] = stamp
         discard_other_snaps(snaps, after_path)
@@ -428,6 +471,194 @@ def run_level(level: str, out: Path, run: Path, args) -> dict:
     return record
 
 
+FATAL_BOOT = {
+    "presentation collapsed",
+    "scene timeout",
+    "no scene ready",
+    "boot failed",
+}
+
+
+def remaining_packages() -> list[str]:
+    """Server packages that are not in the 13-level visual check."""
+    xdf = ROOT / "game_files/Content/XDF"
+    names = sorted(p.name[: -len("_Server.XDF")] for p in xdf.glob("*_Server.XDF"))
+    done = {name.lower() for name in DEFAULT_LEVELS}
+    return [name for name in names if name.lower() not in done]
+
+
+def run_boot_chunk(levels: list[str], out: Path, run: Path, args, boot_index: int):
+    """One process, several warps. Returns (records, levels not started).
+
+    A collapsed presenter or a scene-ready timeout ends the process. Levels
+    not yet warped are returned so the next boot can take them. A boot that
+    never reaches the courtyard fails the chunk and retries nothing.
+    """
+    snaps = run / "snaps"
+    if snaps.exists():
+        shutil.rmtree(snaps)
+    snaps.mkdir()
+    data = run / "data"
+    if data.exists():
+        shutil.rmtree(data)
+    cap.clone_saves(data)
+    pad = run / "pad"
+    pad.write_text("")
+    keys = run / "hotkeys"
+    keys.write_text("")
+    trigger = run / "snap.trigger"
+    log = run / "run.log"
+    if log.exists():
+        log.unlink()
+
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith("RECOMP_")
+           or k.startswith(("RECOMP_WATCHDOG", "RECOMP_WATCH",
+                            "RECOMP_WARP_PROBE", "RECOMP_EFBB_TRACE"))}
+    env.update({
+        "XDG_DATA_HOME": str(data),
+        "RECOMP_PAD_LIVE": str(pad),
+        "RECOMP_HOTKEY_LIVE": str(keys),
+        "RECOMP_METAL_SNAP_DIR": str(snaps),
+        "RECOMP_METAL_SNAP_TRIGGER": str(trigger),
+        "RECOMP_METAL_SNAP_STRIDE": "12",
+        "RECOMP_PRESENT_FPS_LOG": "1",
+        "SDL_AUDIODRIVER": "dummy",
+    })
+    if getattr(args, "metal_diag", False):
+        env["RECOMP_SCENE_STATE"] = "1"
+        env["RECOMP_NV2A_DIAG"] = "1"
+        env["RECOMP_RT_LIGHT_DIAG"] = "1"
+
+    records = []
+    proc = None
+    retry = []
+    t0 = time.monotonic()
+    try:
+        with log.open("wb") as handle:
+            proc = subprocess.Popen([str(BIN)], cwd=str(ROOT), env=env,
+                                    stdout=handle, stderr=subprocess.STDOUT)
+        if not cap.drive_to_courtyard(log, proc, pad, t0):
+            for level in levels:
+                records.append({
+                    "level": level, "request_id": None, "status": "boot failed",
+                    "scene_ready_line": None, "before": None, "after": None,
+                    "reference": None, "boot_transitions": [],
+                    "notes": f"boot {boot_index} did not reach the courtyard",
+                    "provenance": None, "provenance_ok": False,
+                })
+            return records, []
+        time.sleep(2.0)
+
+        for index, level in enumerate(levels):
+            if proc.poll() is not None:
+                retry = levels[index:]
+                break
+            record = {
+                "level": level, "request_id": None, "status": "unknown",
+                "scene_ready_line": None, "before": None, "after": None,
+                "reference": None, "boot_transitions": [], "notes": "",
+                "provenance": None, "provenance_ok": False,
+                "boot_index": boot_index,
+            }
+            before_path, before_img, before_stats = capture_frame(
+                snaps, trigger, proc, timeout=15.0)
+            if before_img is not None:
+                save_frame(before_img, out / "frames" / f"{level}-before.jpg")
+                record["before"] = {"path": f"frames/{level}-before.jpg", **before_stats}
+            discard_other_snaps(snaps, before_path)
+
+            offset = log.stat().st_size
+            cap.press(keys, f"warp:{level}")
+            deadline = time.monotonic() + args.timeout
+            request_id = None
+            ready_line = None
+            skipped = False
+            while time.monotonic() < deadline and proc.poll() is None:
+                chunk_text = tail(log, offset)
+                if re.search(r"same-level warp ignored -> " + re.escape(level) + r"\b",
+                             chunk_text, re.IGNORECASE):
+                    record["status"] = "same-level skipped"
+                    record["notes"] = "guest ignored a warp to the level it is already in"
+                    skipped = True
+                    break
+                request_id, ready_line = scene_ready_for(chunk_text, level)
+                if ready_line is not None:
+                    break
+                time.sleep(0.2)
+            record["request_id"] = request_id
+            if skipped:
+                records.append(record)
+                continue
+            if ready_line is None:
+                record["status"], record["notes"] = scene_failure(tail(log, offset))
+                records.append(record)
+                retry = levels[index + 1:]
+                break
+
+            record["scene_ready_line"] = ready_line
+            time.sleep(args.settle)
+            dark = getattr(args, "allow_dark", False)
+            after_path, after_img, after_stats = capture_frame(
+                snaps, trigger, proc, timeout=15.0,
+                min_mean=-1.0 if dark else 5.0,
+                min_std=-1.0 if dark else 2.0)
+            after_text = text_after_scene_ready(tail(log, offset), ready_line)
+            fps_hits = re.findall(
+                r"\[FBWIN\] presented ([0-9.]+) fps|\[METAL PRESENT\] fps=([0-9.]+)",
+                after_text)
+            flat_fps = [a or b for a, b in fps_hits]
+            record["presented_fps"] = float(flat_fps[-1]) if flat_fps else None
+            stamp = read_scene_stamp(after_path)
+            record["provenance"] = stamp
+            discard_other_snaps(snaps, after_path)
+
+            diff = None
+            mean = None
+            if after_img is not None:
+                save_frame(after_img, out / "frames" / f"{level}-after.jpg")
+                record["after"] = {"path": f"frames/{level}-after.jpg", **after_stats}
+                mean = after_stats.get("mean")
+                if before_img is not None:
+                    diff = round(frame_diff(before_img, after_img), 2)
+                    record["diff_before_after"] = diff
+                reference = REFERENCE_DIR / f"{level}.jpg"
+                reference_img = None
+                if reference.is_file():
+                    record["reference"] = f"pipeline/level-smoke-frames/{level}.jpg"
+                    reference_img = Image.open(reference).convert("RGB")
+                    record["diff_after_reference"] = round(
+                        frame_diff(after_img, reference_img), 2)
+                build_compare(before_img, after_img, reference_img, level,
+                              out / "compare" / f"{level}.jpg")
+                record["after_image"] = after_img
+
+            status, provenance_ok = decide_capture(
+                collapsed=presentation_collapsed(after_text),
+                have_frame=after_img is not None,
+                stamp=stamp,
+                level=level,
+                mean=mean,
+                diff=diff)
+            record["status"] = status
+            record["provenance_ok"] = provenance_ok
+            records.append(record)
+            if status in FATAL_BOOT:
+                retry = levels[index + 1:]
+                break
+    finally:
+        if proc is not None and proc.poll() is None:
+            proc.send_signal(signal.SIGTERM)
+            try:
+                proc.wait(timeout=6)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+        if log.is_file():
+            shutil.copy2(log, out / "logs" / f"boot-{boot_index:02d}.txt")
+    return records, retry
+
+
 def write_summary(out: Path, summary: dict, records: list[dict],
                   sheets: list[Path]) -> Path:
     """Write the human-readable report next to the frames it describes."""
@@ -470,11 +701,28 @@ def main() -> int:
     ap.add_argument("--levels", nargs="*", default=DEFAULT_LEVELS)
     ap.add_argument("--out", default=None,
                     help="output directory (default /tmp/efbb-verify-<stamp>)")
+    ap.add_argument("--allow-moving", action="store_true",
+                    help="accept the newest lit frame when the presenter is "
+                         "healthy but the scene never settles")
     ap.add_argument("--settle", type=float, default=3.0,
                     help="seconds to wait after scene ready before capturing")
     ap.add_argument("--timeout", type=float, default=60.0,
                     help="seconds to wait for a scene-ready line")
+    ap.add_argument("--per-boot", type=int, default=1,
+                    help="levels to warp in one process (default 1)")
+    ap.add_argument("--allow-dark", action="store_true",
+                    help="keep a settled frame even when its mean is below 5")
+    ap.add_argument("--metal-diag", action="store_true",
+                    help="log host light, shader and post-process state at scene ready")
+    ap.add_argument("--no-warp", action="store_true",
+                    help="boot normally and wait for the level without a warp request")
+    ap.add_argument("--remaining", action="store_true",
+                    help="run every *_Server.XDF package outside the 13-level check")
     args = ap.parse_args()
+    if args.per_boot < 1:
+        ap.error("--per-boot must be at least 1")
+    if args.remaining:
+        args.levels = remaining_packages()
 
     stamp = time.strftime("%Y%m%d-%H%M%S")
     out = Path(args.out) if args.out else Path(f"/tmp/efbb-verify-{stamp}")
@@ -490,15 +738,43 @@ def main() -> int:
 
     records = []
     after_images: list[tuple[str, Image.Image]] = []
-    for index, level in enumerate(args.levels, 1):
-        print(f"[verify] ({index}/{len(args.levels)}) {level}", flush=True)
-        record = run_level(level, out, run, args)
+
+    def take(record):
         image = record.pop("after_image", None)
         if image is not None:
-            after_images.append((level, image))
+            after_images.append((record["level"], image))
         records.append(record)
         print(f"[verify]   {record['status']} req={record['request_id']} "
+              f"mean={record.get('after', {}).get('mean') if record.get('after') else None} "
+              f"fps={record.get('presented_fps')} "
               f"diff={record.get('diff_before_after')}", flush=True)
+
+    if args.per_boot <= 1:
+        for index, level in enumerate(args.levels, 1):
+            print(f"[verify] ({index}/{len(args.levels)}) {level}", flush=True)
+            take(run_level(level, out, run, args))
+    else:
+        pending = list(args.levels)
+        boot_index = 0
+        while pending:
+            boot_index += 1
+            if boot_index > len(args.levels) + 2:
+                for level in pending:
+                    take({
+                        "level": level, "request_id": None, "status": "boot failed",
+                        "scene_ready_line": None, "before": None, "after": None,
+                        "reference": None, "boot_transitions": [],
+                        "notes": "stopped after too many boots",
+                        "provenance": None, "provenance_ok": False,
+                    })
+                break
+            chunk = pending[:args.per_boot]
+            rest = pending[args.per_boot:]
+            print(f"[verify] boot {boot_index}: {', '.join(chunk)}", flush=True)
+            chunk_records, retry = run_boot_chunk(chunk, out, run, args, boot_index)
+            for record in chunk_records:
+                take(record)
+            pending = list(retry) + rest
 
     sheets = build_sheet(after_images, out / "sheet.jpg")
 
@@ -507,6 +783,7 @@ def main() -> int:
         "binary": str(BIN),
         "levels": args.levels,
         "settle_seconds": args.settle,
+        "per_boot": args.per_boot,
         "records": records,
     }
     (out / "manifest.json").write_text(json.dumps(summary, indent=2) + "\n")

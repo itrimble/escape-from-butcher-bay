@@ -649,6 +649,7 @@ static Nv2aRtFrameStats s_last_frame_stats = {};
 static uint64_t s_light_candidates, s_light_recognized, s_light_attempts;
 static uint64_t s_light_bad_input, s_light_bad_viewport, s_light_bad_constant;
 static uint64_t s_light_bad_matrix, s_light_bad_position, s_light_accepted, s_light_full;
+static uint32_t s_frame_light_peak = 0;
 
 static int light_diag_enabled(void)
 {
@@ -665,6 +666,17 @@ void nv2a_metal_rt_note_light_draw(int recognized)
         if (recognized)
             s_light_recognized++;
     }
+}
+
+extern "C" void nv2a_metal_rt_light_probe(Nv2aLightProbe *out)
+{
+    if (!out)
+        return;
+    out->frame_lights = s_frame_light_count;
+    out->light_peak = s_frame_light_peak;
+    out->accepted = s_light_accepted;
+    out->candidates = s_light_candidates;
+    out->rt_frames = s_rt_frames;
 }
 
 /* Hash and validate in one pass; every component with an all-ones exponent is
@@ -890,6 +902,8 @@ void nv2a_metal_rt_record_light(const float *c, int light_const_reg,
         s_frame_lights[s_frame_light_count].pos_view = lv;
         s_frame_lights[s_frame_light_count].hits = 1;
         s_frame_light_count++;
+        if (s_frame_light_count > s_frame_light_peak)
+            s_frame_light_peak = s_frame_light_count;
         if (diag) s_light_accepted++;
     } else if (diag) {
         s_light_full++;

@@ -10,6 +10,102 @@
 #include <time.h>
 
 extern ptrdiff_t g_xbox_mem_offset;
+extern uint32_t g_xbox_code_lo, g_xbox_code_hi;
+#if defined(_MSC_VER)
+extern __declspec(thread) uint32_t g_esp;
+#else
+extern __thread uint32_t g_esp;
+#endif
+
+/* Guest stack of the last 0x00241CD0 entry. The frame producer hangs after
+ * writing slot 0xC; the main thread can still read that stack at the freeze. */
+typedef struct {
+    const char *tag;
+    uint32_t    esp;
+    uint32_t    slot;
+    uint64_t    ms;
+} efbb_mark_entry_t;
+
+static int s_trace = -1;
+
+int efbb_trace_enabled(void)
+{
+    if (s_trace < 0) {
+        const char *v = getenv("RECOMP_EFBB_TRACE");
+        s_trace = (v && *v && *v != '0');
+    }
+    return s_trace;
+}
+
+static uint64_t diag_now_ms(void);
+
+static efbb_mark_entry_t s_marks[16];
+static volatile uint32_t s_mark_idx;
+static volatile int      s_mark_dumped;
+static volatile int      s_scene_ready;
+
+void efbb_warp_scene_ready(void)
+{
+    s_scene_ready = 1;
+}
+
+void efbb_frame_mark(const char *tag, uint32_t esp, uint32_t slot)
+{
+    uint32_t idx;
+
+    if (!efbb_trace_enabled())
+        return;
+    idx = __atomic_fetch_add(&s_mark_idx, 1u, __ATOMIC_RELAXED) & 15u;
+
+    s_marks[idx].tag = tag;
+    s_marks[idx].esp = esp;
+    s_marks[idx].slot = slot;
+    s_marks[idx].ms = diag_now_ms();
+}
+
+void efbb_frame_mark_dump_once(void)
+{
+    uint32_t end, i;
+
+    if (!efbb_trace_enabled() || !s_scene_ready)
+        return;
+    if (__atomic_exchange_n(&s_mark_dumped, 1, __ATOMIC_ACQ_REL) != 0)
+        return;
+    end = __atomic_load_n(&s_mark_idx, __ATOMIC_ACQUIRE);
+    fprintf(stderr, "[CD0-MARKS] last %u checkpoints before spin-empty:\n",
+            end < 16u ? end : 16u);
+    for (i = (end > 16u ? end - 16u : 0u); i < end; i++) {
+        const efbb_mark_entry_t *e = &s_marks[i & 15u];
+        fprintf(stderr, "  #%u t=%llums tag=%s slot=0x%X esp=0x%08X\n",
+                i, (unsigned long long)e->ms, e->tag ? e->tag : "?",
+                e->slot, e->esp);
+    }
+    fflush(stderr);
+}
+
+static uint32_t s_last_frame_esp;
+static int abbott_read_u32(uint32_t va, uint32_t *out);
+
+void efbb_last_frame_stack(void)
+{
+    uint32_t sp = s_last_frame_esp, base, a, shown = 0;
+
+    if (!efbb_trace_enabled())
+        return;
+    fprintf(stderr, "[FRAME-STACK] entry=0x%08X rets:", sp);
+    base = sp > 0x800u ? sp - 0x600u : sp;
+    for (a = base; sp && a <= sp && shown < 12u; a += 4u) {
+        uint32_t v;
+        if (!abbott_read_u32(a, &v))
+            continue;
+        if (v >= g_xbox_code_lo && v < g_xbox_code_hi) {
+            fprintf(stderr, " %08X", v);
+            shown++;
+        }
+    }
+    fputc('\n', stderr);
+    fflush(stderr);
+}
 
 typedef enum {
     PROBE_WORD,        /* a plain dword                                  */
@@ -749,6 +845,404 @@ void efbb_scene_stamp_publish(void)
     s_stamp = stamp;
     s_stamp_have = 1;
     pthread_mutex_unlock(&s_stamp_lock);
+}
+
+#define ABBOTT_OBJECT_VA 0x8232E534u
+#define ABBOTT_DUMP_DWORDS 32u
+
+static int abbott_read_u32(uint32_t va, uint32_t *out)
+{
+    if (!out || va > 0xFFFFFFFCu)
+        return 0;
+    /* The RAM window includes page zero, so address 0xC is readable. The
+     * contiguous window is mapped at its guest address. Anything else has to
+     * be a committed heap page. */
+    if (va < 0x04000000u || (va >= 0x80000000u && va <= 0x83FFFFFCu)) {
+        memcpy(out, (const void *)((uintptr_t)g_xbox_mem_offset + va), 4);
+        return 1;
+    }
+    return efbb_warp_guest_read((const void *)g_xbox_mem_offset, va, out, 4);
+}
+
+static void abbott_dump_contig(uint32_t va)
+{
+    uint32_t words[ABBOTT_DUMP_DWORDS];
+    unsigned i, k, zeros;
+
+    if (va < 0x80000000u || (uint64_t)va + ABBOTT_DUMP_DWORDS * 4u > 0x84000000ull)
+        return;
+    for (i = 0; i < ABBOTT_DUMP_DWORDS; i++) {
+        if (!abbott_read_u32(va + i * 4u, &words[i])) {
+            fprintf(stderr, "[PROBE] contig 0x%08X unreadable at +0x%X\n",
+                    va, i * 4u);
+            fflush(stderr);
+            return;
+        }
+    }
+    zeros = 0;
+    for (i = 0; i < ABBOTT_DUMP_DWORDS; i++) {
+        if (words[i] == 0)
+            zeros++;
+    }
+    fprintf(stderr, "[PROBE] contig 0x%08X 128 bytes, zero_dwords=%u/%u\n",
+            va, zeros, ABBOTT_DUMP_DWORDS);
+    for (i = 0; i < ABBOTT_DUMP_DWORDS; i += 8) {
+        fprintf(stderr, "[PROBE]  +%02X", i * 4u);
+        for (k = 0; k < 8; k++)
+            fprintf(stderr, " %08X", words[i + k]);
+        fputc('\n', stderr);
+    }
+    fflush(stderr);
+}
+
+/* Print a run of dwords at a guest address without assuming it is mapped. */
+static void abbott_log_fields(const char *label, uint32_t base, uint32_t bytes)
+{
+    uint32_t off;
+
+    if (!base) {
+        fprintf(stderr, "[PROBE] %s 0x00000000 (null)\n", label);
+        return;
+    }
+    fprintf(stderr, "[PROBE] %s 0x%08X:", label, base);
+    for (off = 0; off < bytes; off += 4) {
+        uint32_t v;
+        if (abbott_read_u32(base + off, &v))
+            fprintf(stderr, " +%02X=%08X", off, v);
+        else
+            fprintf(stderr, " +%02X=??", off);
+    }
+    fputc('\n', stderr);
+}
+
+void efbb_abbott_probe_icall(uint32_t pc, uint32_t ebx_val, uint32_t edx_val,
+                             uint32_t edi_val, uint32_t ebp_val)
+{
+    static uint32_t seen_ebx[8];
+    static int seen_n;
+    static uint32_t last_ebx, last_edx, last_target;
+    static int have_last;
+    static int dumped_fixed;
+    static uint64_t hits;
+    static uint32_t prev_edi, prev_ebp, prev_vt;
+    uint32_t target = 0;
+    int have_target;
+    int changed;
+    uint64_t n;
+    int i;
+
+    if (!probe_enabled())
+        return;
+
+    have_target = abbott_read_u32(edx_val + 0xCu, &target);
+    hits++;
+    changed = !have_last || ebx_val != last_ebx || edx_val != last_edx
+        || !have_target || target != last_target;
+    n = hits;
+    while (n >= 10 && (n % 10) == 0)
+        n /= 10;
+    if (!changed && n != 1)
+        return;
+
+    last_ebx = ebx_val;
+    last_edx = edx_val;
+    if (have_target)
+        last_target = target;
+    have_last = 1;
+
+    if (have_target) {
+        fprintf(stderr,
+                "[PROBE] pc=0x%08X ebx=0x%08X edx=0x%08X edx_is_zero=%d "
+                "[edx+0xC]=0x%08X hit=%llu\n",
+                pc, ebx_val, edx_val, edx_val == 0u, target,
+                (unsigned long long)hits);
+    } else {
+        fprintf(stderr,
+                "[PROBE] pc=0x%08X ebx=0x%08X edx=0x%08X edx_is_zero=%d "
+                "[edx+0xC] unreadable at 0x%08X hit=%llu\n",
+                pc, ebx_val, edx_val, edx_val == 0u, edx_val + 0xCu,
+                (unsigned long long)hits);
+    }
+    fflush(stderr);
+
+    /* A zero vtable here is the I1_Abbott post-ready drain: name the
+     * renderable node, its owner object and the container that linked it.
+     * The normal hits all resolve; only this one needs the surrounding
+     * fields, so dump them only for the null target. */
+    if (edx_val != 0u) {
+        prev_edi = edi_val;
+        prev_ebp = ebp_val;
+        prev_vt = edx_val;
+    }
+    if (edx_val == 0u) {
+        static int null_logged;
+        if (null_logged < 4) {
+            null_logged++;
+            fprintf(stderr, "[PROBE] null-node ebx=0x%08X edi=0x%08X"
+                            " ebp=0x%08X hit=%llu\n",
+                    ebx_val, edi_val, ebp_val, (unsigned long long)hits);
+            fprintf(stderr, "[PROBE] prev-valid edi=0x%08X ebp=0x%08X"
+                            " vtable=0x%08X\n", prev_edi, prev_ebp, prev_vt);
+            abbott_log_fields("prev-owner", prev_edi, 0x20);
+            abbott_log_fields("prev-container", prev_ebp, 0x20);
+            abbott_log_fields("null-node", ebx_val, 0x14);
+            abbott_log_fields("owner", edi_val, 0x20);
+            abbott_log_fields("container", ebp_val, 0x20);
+            if (edi_val >= 8u)
+                abbott_log_fields("owner-head", edi_val - 8u, 8);
+            abbott_dump_contig(edi_val & ~0xFu);
+            abbott_dump_contig(ebp_val & ~0xFu);
+        }
+    }
+
+    if (!dumped_fixed) {
+        dumped_fixed = 1;
+        abbott_dump_contig(ABBOTT_OBJECT_VA);
+    }
+    if (ebx_val >= 0x80000000u && ebx_val < 0x84000000u && ebx_val != ABBOTT_OBJECT_VA) {
+        for (i = 0; i < seen_n; i++) {
+            if (seen_ebx[i] == ebx_val)
+                return;
+        }
+        if (seen_n < 8) {
+            seen_ebx[seen_n++] = ebx_val;
+            abbott_dump_contig(ebx_val);
+        }
+    }
+}
+
+/* Diagnostic clock independent of RECOMP_WARP_PROBE: probe_elapsed_ms()
+ * stays zero unless the warp probe enabled itself, which made both rate
+ * counters silent. */
+static uint64_t diag_now_ms(void)
+{
+    static struct timespec origin;
+    struct timespec now;
+
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    if (origin.tv_sec == 0) {
+        origin = now;
+        return 0;
+    }
+    return (uint64_t)(now.tv_sec - origin.tv_sec) * 1000u +
+           (uint64_t)((now.tv_nsec - origin.tv_nsec) / 1000000);
+}
+
+/* One line per second from the guest present callback (0x00241C00): how many
+ * frames it was asked to submit, and the level/context words the warp probe
+ * watched around the transition. The callback runs on the render thread, so
+ * a drop to zero here is the producer stopping, not the presenter. */
+void efbb_present_submit_tick(void)
+{
+    if (!efbb_trace_enabled())
+        return;
+    static unsigned count, total;
+    static uint64_t last_ms;
+    static int have_last;
+    uint64_t now = diag_now_ms();
+    uint32_t ctx = 0, level = 0, ready = 0, vblank = 0;
+    uint32_t c68 = 0, c6c = 0, c70 = 0, lD8 = 0, l1D4 = 0;
+
+    count++;
+    total++;
+    if (total <= 16u) {
+        fprintf(stderr, "[SUBMIT] call #%u at t=%llums\n", total,
+                (unsigned long long)now);
+        fflush(stderr);
+    }
+    if (!have_last) {
+        have_last = 1;
+        last_ms = now;
+        return;
+    }
+    if (now - last_ms < 1000u)
+        return;
+    ctx = efbb_warp_probe_context();
+    if (!ctx)
+        (void)abbott_read_u32(0x557AA4u, &ctx);
+    if (ctx) {
+        (void)abbott_read_u32(ctx + 0x68u, &c68);
+        (void)abbott_read_u32(ctx + 0x6Cu, &c6c);
+        (void)abbott_read_u32(ctx + 0x70u, &c70);
+        (void)abbott_read_u32(ctx + 0x128u, &level);
+    }
+    if (level) {
+        (void)abbott_read_u32(level + 0x0D8u, &lD8);
+        (void)abbott_read_u32(level + 0x1D4u, &l1D4);
+    }
+    (void)abbott_read_u32(0x55C450u, &ready);
+    (void)abbott_read_u32(0x557A58u, &vblank);
+    fprintf(stderr,
+            "[SUBMIT] t=%llums n/s=%u ctx=0x%08X c68=%08X c6c=%08X c70=%08X "
+            "level=0x%08X lD8=%08X l1D4=%08X ready=%08X vblank=%08X\n",
+            (unsigned long long)now, count, ctx, c68, c6c, c70,
+            level, lD8, l1D4, ready, vblank);
+    fflush(stderr);
+    count = 0;
+    last_ms = now;
+}
+
+/* Trace a write to the 0x55D548 present-slot table. The table is only
+ * written by the producer at 0x00241D16; the retire callback clears the
+ * buffer the slot points at, not the entry. */
+void efbb_probe_pb_slot(const char *tag, uint32_t caller, uint32_t slot,
+                        uint32_t old_val, uint32_t new_val)
+{
+    uint32_t ctx = efbb_warp_probe_context();
+    uint32_t level = 0, lD8 = 0;
+
+    if (!efbb_trace_enabled())
+        return;
+    if ((slot != 0x9u && slot != 0xCu) || old_val == new_val)
+        return;
+    if (ctx)
+        (void)abbott_read_u32(ctx + 0x128u, &level);
+    if (level)
+        (void)abbott_read_u32(level + 0x0D8u, &lD8);
+    fprintf(stderr,
+            "[PB-SLOT] %s t=%llums caller=0x%08X slot=0x%X %08X->%08X "
+            "level=0x%08X lD8=0x%08X\n",
+            tag, (unsigned long long)diag_now_ms(), caller, slot,
+            old_val, new_val, level, lD8);
+    fflush(stderr);
+}
+
+/* Per-second frame submission from 0x00241CD0. That function is the real
+ * producer: it increments the 0x55D588 ring index and stores the pending
+ * buffer (0x55C46C) into the 0x55D548 slot table. sub_00241C00 is only the
+ * retire/present callback that consumes a slot. */
+void efbb_frame_submit_tick(void)
+{
+    if (!efbb_trace_enabled())
+        return;
+    static unsigned count;
+    static uint64_t last_ms;
+    static int have_last;
+    uint64_t now = diag_now_ms();
+    uint32_t pending = 0, slot = 0, level = 0, lD8 = 0;
+    uint32_t table[16];
+    char slots[128];
+    int i, n = 0;
+
+    s_last_frame_esp = g_esp;
+    count++;
+    if (!have_last) {
+        have_last = 1;
+        last_ms = now;
+        return;
+    }
+    if (now - last_ms < 1000u)
+        return;
+    (void)abbott_read_u32(0x55C46Cu, &pending);
+    (void)abbott_read_u32(0x55D588u, &slot);
+    level = efbb_warp_probe_context();
+    if (level) {
+        (void)abbott_read_u32(level + 0x128u, &level);
+        if (level)
+            (void)abbott_read_u32(level + 0x0D8u, &lD8);
+    }
+    slots[0] = 0;
+    for (i = 0; i < 16; i++) {
+        table[i] = 0;
+        (void)abbott_read_u32(0x55D548u + (uint32_t)i * 4u, &table[i]);
+        if (table[i] && n < (int)sizeof slots - 12) {
+            n += snprintf(slots + n, sizeof slots - (size_t)n,
+                          " %X:%08X", i, table[i]);
+        }
+    }
+    {
+        static uint32_t last_lD8;
+        static int have_lD8;
+        if (have_lD8 && lD8 != last_lD8)
+            fprintf(stderr, "[LD8] t=%llums %08X -> %08X\n",
+                    (unsigned long long)now, last_lD8, lD8);
+        if (!have_lD8 || lD8 != last_lD8) {
+            have_lD8 = 1;
+            last_lD8 = lD8;
+        }
+    }
+    fprintf(stderr,
+            "[FRAME] t=%llums n/s=%u pending=%08X slot=%08X lD8=%08X%s\n",
+            (unsigned long long)now, count, pending, slot, lD8, slots);
+    fflush(stderr);
+    count = 0;
+    last_ms = now;
+}
+
+/* The other half of the handshake: vblank retirement (0x00241B70) moves a
+ * node from the vblank list to the ready list. If this keeps running while
+ * submissions stop, the producer is the one that stopped. */
+void efbb_vblank_retire_tick(void)
+{
+    if (!efbb_trace_enabled())
+        return;
+    static unsigned count;
+    static uint64_t last_ms;
+    static int have_last;
+    uint64_t now = diag_now_ms();
+    uint32_t ready = 0, vblank = 0;
+
+    count++;
+    if (!have_last) {
+        have_last = 1;
+        last_ms = now;
+        return;
+    }
+    if (now - last_ms < 1000u)
+        return;
+    (void)abbott_read_u32(0x55C450u, &ready);
+    (void)abbott_read_u32(0x557A58u, &vblank);
+    fprintf(stderr, "[VBLANK] t=%llums n/s=%u ready=%08X vblank=%08X\n",
+            (unsigned long long)now, count, ready, vblank);
+    fflush(stderr);
+    count = 0;
+    last_ms = now;
+}
+
+void efbb_abbott_probe_esi(uint32_t pc, uint32_t esi_val, uint32_t ebp_plus_8,
+                           uint32_t extra, const char *when)
+{
+    struct Sample {
+        uint32_t pc;
+        uint32_t esi;
+        uint32_t ebp8;
+        uint32_t extra;
+        char when[16];
+        int used;
+    };
+    static struct Sample last[12];
+    static int lines;
+    int i;
+
+    if (!probe_enabled())
+        return;
+    if (!when)
+        when = "";
+    for (i = 0; i < 12; i++) {
+        if (!last[i].used)
+            break;
+        if (last[i].pc == pc && strcmp(last[i].when, when) == 0)
+            break;
+    }
+    if (i == 12)
+        return;
+    if (last[i].used && last[i].esi == esi_val && last[i].ebp8 == ebp_plus_8
+        && last[i].extra == extra)
+        return;
+    if (lines >= 200 && esi_val != 0u && extra != 0xBEEF0001u)
+        return;
+
+    last[i].used = 1;
+    last[i].pc = pc;
+    last[i].esi = esi_val;
+    last[i].ebp8 = ebp_plus_8;
+    last[i].extra = extra;
+    snprintf(last[i].when, sizeof last[i].when, "%s", when);
+    lines++;
+    fprintf(stderr,
+            "[PROBE] pc=0x%08X %s esi=0x%08X [ebp+8]=0x%08X extra=0x%08X\n",
+            pc, when, esi_val, ebp_plus_8, extra);
+    fflush(stderr);
 }
 
 int efbb_scene_stamp_copy(EfbbSceneStampFields *out)

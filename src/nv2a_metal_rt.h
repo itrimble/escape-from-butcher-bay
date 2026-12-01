@@ -22,6 +22,26 @@ typedef struct {
     uint32_t alpha_overflow;
 } Nv2aRtFrameStats;
 
+/* Cumulative light counters for a scene-ready sample. `frame_lights` is the
+ * in-progress frame and is cleared when that frame is encoded. `light_peak`
+ * is the highest frame count seen. `accepted` and `candidates` advance only
+ * while RECOMP_RT_LIGHT_DIAG is set. */
+typedef struct {
+    uint32_t frame_lights;
+    uint32_t light_peak;
+    uint64_t accepted;
+    uint64_t candidates;
+    uint64_t rt_frames;
+} Nv2aLightProbe;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+void nv2a_metal_rt_light_probe(Nv2aLightProbe *out);
+#ifdef __cplusplus
+}
+#endif
+
 #ifdef __OBJC__
 #import <Metal/Metal.h>
 

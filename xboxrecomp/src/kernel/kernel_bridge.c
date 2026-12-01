@@ -53,7 +53,7 @@
 extern RECOMP_TLS uint32_t g_eax, g_ecx, g_edx, g_esp;
 extern RECOMP_TLS uint32_t g_ebx, g_esi, g_edi;
 extern uint32_t g_xbox_code_lo, g_xbox_code_hi;
-extern RECOMP_TLS uint32_t g_seh_ebp;
+extern RECOMP_TLS uint32_t g_ebp, g_seh_ebp;
 extern ptrdiff_t g_xbox_mem_offset;
 
 /* Dispatch table lookup (for function pointer args) */
@@ -412,6 +412,10 @@ static long kernel_log_budget(void)
 
 /* Guest return address of the call currently in a bridge. */
 RECOMP_TLS uint32_t g_xbox_kernel_caller;
+/* Set once an inline worker has published a finished-thread handle.
+ * The next main-stack enters are the startup path that used to sit in
+ * RtlEnterCriticalSection after that worker returned. */
+static int s_inline_finished_handle;
 
 /* ── Per-ordinal bridge functions ─────────────────────────
  *
@@ -700,12 +704,60 @@ static void bridge_run_thread_inline(recomp_func_t fn, uint32_t ctx1,
      * CPU, which the creating call let go of (kernel_thunk_dispatch). On
      * the spawned path bridge_thread_main joins instead. */
     int took = xbox_GuestCpuEnterCallback();
+    /* Pool exhaustion and RECOMP_WORKERS=inline run this routine on the
+     * caller's registers and guest stack. g_is_spawned_thread stays unset,
+     * so PsTerminateSystemThread returns, and a CRT stub that entered
+     * __SEH_prolog (sub esp, 0x18; push ebx/esi/edi; fs:[0] = new frame)
+     * and never called __SEH_epilog falls off the int3 with esp still low,
+     * esi clobbered by rep movsd, and fs:[0] still naming that frame.
+     * Putting esp back without fs:[0] lets the caller reuse the record the
+     * chain still points at. Save the caller's callee-saved registers and
+     * fs:[0] before the worker publishes its own frame, and the esp the
+     * routine is entered with, and put those back before the three-argument
+     * pop below.
+     *
+     * A spawned worker already has its own TLS. It must not take this
+     * restore: terminate leaves via ExitThread, and a normal return only
+     * owes the three pushes. eax stays the worker's: the bridge writes
+     * STATUS_SUCCESS after this returns, and the caller reads the PHANDLE. */
+    int restore_caller = !g_is_spawned_thread;
+    uint32_t saved_esi = 0, saved_edi = 0, saved_ebx = 0;
+    uint32_t saved_ebp = 0, saved_seh = 0, saved_esp = 0;
+    uint32_t saved_fs0 = 0;
+    int restore_fs = 0;
+
+    if (restore_caller) {
+        saved_esi = g_esi;
+        saved_edi = g_edi;
+        saved_ebx = g_ebx;
+        saved_ebp = g_ebp;
+        saved_seh = g_seh_ebp;
+        /* __SEH_epilog does `fs:[0] = [ebp-16]`, the head it pushed on
+         * entry. Snapshot that head here: the inline stub never runs the
+         * epilog, and the spawned path has its own TIB. */
+        if (g_fs_base) {
+            saved_fs0 = BRIDGE_MEM32(g_fs_base);
+            restore_fs = 1;
+        }
+    }
 
     g_esp -= 4; BRIDGE_MEM32(g_esp) = ctx2;
     g_esp -= 4; BRIDGE_MEM32(g_esp) = ctx1;
     g_esp -= 4; BRIDGE_MEM32(g_esp) = 0;
+    if (restore_caller)
+        saved_esp = g_esp;
     g_seh_ebp = g_esp;
     fn();
+    if (restore_caller) {
+        g_esp = saved_esp;
+        g_esi = saved_esi;
+        g_edi = saved_edi;
+        g_ebx = saved_ebx;
+        g_ebp = saved_ebp;
+        g_seh_ebp = saved_seh;
+        if (restore_fs && g_fs_base)
+            BRIDGE_MEM32(g_fs_base) = saved_fs0;
+    }
     g_esp += 12;
     xbox_GuestCpuLeaveCallback(took);
 }
@@ -834,6 +886,54 @@ static HANDLE bridge_spawn_guest_thread(recomp_func_t fn, uint32_t ctx1,
 static int g_thread_mode = XBOX_THREAD_MODE_INLINE;
 void xbox_SetThreadMode(int mode) { g_thread_mode = mode; }
 
+/* The inline worker has already run and terminated on this thread.
+ * 0xBEEF0001 is not a waitable, and a host thread handle alone is not enough:
+ * the title's completion query resolves the handle to a guest thread object
+ * and reads SignalState at +4 and ExitStatus at +0x120 (the same object a
+ * spawned worker gets, see thobj_*). Publish a token for an already-exited
+ * thread: a terminated host thread for the handle table, plus a guest thread
+ * object marked signaled with exit status 0. */
+static DWORD WINAPI bridge_finished_thread_body(LPVOID unused)
+{
+    (void)unused;
+    return 0;
+}
+
+static void bridge_publish_finished_thread_handle(uint32_t handle_va)
+{
+    uint32_t obj, token;
+    HANDLE th;
+    if (!handle_va)
+        return;
+    obj = thobj_alloc();
+    th = CreateThread(NULL, 0, bridge_finished_thread_body, NULL, 0, NULL);
+    if (!th || th == INVALID_HANDLE_VALUE) {
+        fprintf(stderr, "  [KERNEL] inline worker: CreateThread failed,"
+                        " PHANDLE left as 0x%08X\n",
+                BRIDGE_MEM32(handle_va));
+        fflush(stderr);
+        if (obj)
+            thobj_unref(obj);
+        return;
+    }
+    /* The caller stores the handle only after this returns, and from then on
+     * polls it for completion. Waiting here makes the handle signaled and its
+     * exit code readable before the store, which is the state a spawned
+     * worker leaves when it finishes first. */
+    WaitForSingleObject(th, INFINITE);
+    bridge_write_handle(handle_va, th);
+    token = BRIDGE_MEM32(handle_va);
+    if (obj) {
+        thobj_attach_token(token, obj);
+        thobj_exit(obj, 0);
+    }
+    s_inline_finished_handle = 1;
+    fprintf(stderr, "  [KERNEL] inline worker finished: PHANDLE 0x%08X"
+                    " token 0x%08X obj=0x%08X\n",
+            handle_va, token, obj);
+    fflush(stderr);
+}
+
 static void bridge_PsCreateSystemThreadEx(void)
 {
     uint32_t xbox_handle_ptr = STACK_ARG(0);
@@ -933,6 +1033,7 @@ static void bridge_PsCreateSystemThreadEx(void)
                             "worker 0x%08X on this thread\n", start_routine);
                     fflush(stderr);
                     bridge_run_thread_inline(fn, start_context1, start_context2);
+                    bridge_publish_finished_thread_handle(xbox_handle_ptr);
                     return;
                 }
 
@@ -944,6 +1045,10 @@ static void bridge_PsCreateSystemThreadEx(void)
                             start_routine);
                     fflush(stderr);
                     bridge_run_thread_inline(fn, start_context1, start_context2);
+                    /* Startup fills the pool before this worker is created.
+                     * It has terminated here too, so the PHANDLE owes the
+                     * same waitable a spawned worker's exit would leave. */
+                    bridge_publish_finished_thread_handle(xbox_handle_ptr);
                 } else {
                     bridge_spawn_guest_thread(fn, start_context1, start_context2,
                                               stack_top, xbox_handle_ptr,
@@ -1939,7 +2044,61 @@ static void bridge_RtlInitializeCriticalSection(void)
 static void bridge_RtlEnterCriticalSection(void)
 {
     uint32_t cs_va = STACK_ARG(0);
-    xbox_RtlEnterCriticalSection(XBOX_TO_NATIVE(cs_va));
+    /* The CS/startup-wedge traces are bring-up diagnostics; keep them off
+     * unless RECOMP_EFBB_TRACE asks for them. */
+    static int cs_trace = -1;
+    if (cs_trace < 0) {
+        const char *e = getenv("RECOMP_EFBB_TRACE");
+        cs_trace = (e && *e && *e != '0');
+    }
+    /* A repeating enter on the main stack after the inline worker is the
+     * startup wedge. The contention log has already spent its sixteen
+     * lines by then, so say which call site it is, four repeats in. */
+    if (cs_trace && s_inline_finished_handle
+            && g_esp >= 0x00F70000u && g_esp < 0x00F80000u) {
+        static uint32_t last_caller;
+        static int same, logged;
+        if (g_xbox_kernel_caller == last_caller) {
+            same++;
+        } else {
+            last_caller = g_xbox_kernel_caller;
+            same = 1;
+        }
+        if (same == 4 && logged < 4) {
+            logged++;
+            fprintf(stderr, "  [CS] after-inline enter repeating esp=0x%08X"
+                            " cs=0x%08X caller=0x%08X\n",
+                    g_esp, cs_va, g_xbox_kernel_caller);
+            fflush(stderr);
+            xbox_RtlDescribeCriticalSection(XBOX_TO_NATIVE(cs_va));
+        }
+    }
+    /* The startup wedge reports the main thread last entering at esp
+     * 0x00F7FA2x. Name that call and say whether it came back: a missing
+     * "returned" line is the block, and the describe line names the lock. */
+    {
+        static int wedge_logged;
+        int wedge_watch = cs_trace && s_inline_finished_handle
+            && g_esp >= 0x00F7FA00u && g_esp <= 0x00F7FA40u;
+        int wedge_this = 0;
+        if (wedge_watch && wedge_logged < 8) {
+            wedge_logged++;
+            wedge_this = 1;
+            fprintf(stderr, "  [CS] wedge-enter esp=0x%08X cs=0x%08X"
+                            " caller=0x%08X edi=0x%08X [edi]=0x%08X"
+                            " [edi+0xC]=0x%08X\n",
+                    g_esp, cs_va, g_xbox_kernel_caller, g_edi,
+                    g_edi ? BRIDGE_MEM32(g_edi) : 0,
+                    g_edi ? BRIDGE_MEM32(g_edi + 0xCu) : 0);
+            fflush(stderr);
+            xbox_RtlDescribeCriticalSection(XBOX_TO_NATIVE(cs_va));
+        }
+        xbox_RtlEnterCriticalSection(XBOX_TO_NATIVE(cs_va));
+        if (wedge_this) {
+            fprintf(stderr, "  [CS] wedge-enter returned cs=0x%08X\n", cs_va);
+            fflush(stderr);
+        }
+    }
     g_eax = 0;
 }
 

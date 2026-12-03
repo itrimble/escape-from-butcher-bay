@@ -348,6 +348,38 @@ static inline int mmio_emulate_x86_64(mmio_ctx_t *uc, uint32_t off, void *dev,
         return 1;
     }
 
+    case 0xF6:                                  /* TEST r/m8, imm8 */
+    case 0xF7: {                                /* TEST r/m, imm */
+        uint64_t mask, res, eflags;
+
+        if (((op[1] >> 3) & 7) != 0)
+            goto undecoded;
+        if (op[0] == 0xF6)
+            size = 1;
+        mlen = mmio_x86_modrm(op + 1, rex_r, rex_b,
+                              &mod, &reg, &rm, &rip_rel);
+        if (mod == 3)
+            goto undecoded;
+        imm = mmio_x86_imm(op + 1 + mlen, size, &ilen);
+        v = rd(dev, off, size);
+        mask = mmio_x86_size_mask(size);
+        res = (v & imm) & mask;
+
+        /* TEST clears CF and OF, and sets SF/ZF/PF from the AND result. */
+        eflags = (uint64_t)uc->uc_mcontext.gregs[REG_EFL];
+        eflags &= ~((uint64_t)0x0001 | 0x0004 | 0x0040 | 0x0080 | 0x0800);
+        if (res == 0)
+            eflags |= 0x0040;
+        if (res & (1ULL << (size * 8 - 1)))
+            eflags |= 0x0080;
+        if (__builtin_parity((unsigned)(res & 0xFFu)))
+            eflags |= 0x0004;
+        uc->uc_mcontext.gregs[REG_EFL] = (greg_t)eflags;
+
+        MMIO_CTX_SET_PC(uc, MMIO_CTX_PC(uc) + prefix + 1 + mlen + ilen);
+        return 1;
+    }
+
     case 0x0F:
         if (op[1] == 0xB6 || op[1] == 0xB7    /* MOVZX r, r/m8|16 */
                 || op[1] == 0xBE || op[1] == 0xBF) {  /* MOVSX r, r/m8|16 */

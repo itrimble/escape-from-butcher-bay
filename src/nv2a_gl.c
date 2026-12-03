@@ -2989,6 +2989,27 @@ static void end_fixed_depth(void)
 static void export_fixed_depth(unsigned x, unsigned y, unsigned rw, unsigned rh,
                               void *destination)
 {
+#ifndef __APPLE__
+    if (fixed_depth_packed) {
+        /* The packed texture is a depth/stencil attachment. Read its depth
+         * directly instead of rendering it through a color attachment: the
+         * export FBO has no color attachment, and radeonsi crashes on the
+         * resulting GL_RED read. Detach it from the draw FBO first so the
+         * read and draw sides do not reference the same image. */
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+                               GL_TEXTURE_2D, 0, 0);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, depth_read_framebuffer);
+        glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+                               GL_TEXTURE_2D, fixed_depth_texture, 0);
+        glReadPixels(x, y, rw, rh, GL_DEPTH_COMPONENT, GL_FLOAT, destination);
+        glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+                               GL_TEXTURE_2D, 0, 0);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+                               GL_TEXTURE_2D, fixed_depth_texture, 0);
+        return;
+    }
+#endif
     if (read_fixed_depth_directly && !fixed_depth_packed) {
         glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D,
                                fixed_depth_texture, 0);

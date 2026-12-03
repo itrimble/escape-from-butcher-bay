@@ -180,3 +180,9 @@ These differ from the original sketch, so use these names when the build is avai
 - Results and images are preserved in `pipeline/omarchy-profile-20261203/`: five dumps,
   `symbols_diff.{json,csv}`, `first_batch_symbols.{json,csv}`, `pause-menu.png`,
   `tutorial-gameplay.png`, and the run/build logs.
+- `RECOMP_NV2A_FIXED_DEPTH=1` initially crashed inside radeonsi at
+  `export_fixed_depth()`'s `glReadPixels(GL_RED, GL_FLOAT)` because the export FBO had no
+  color attachment. The Linux-only direct packed-depth readback is in commit `4f189a3`.
+  On `01.Escape` the ordered `wdepth=1` path disappeared and FPS rose from ~2 to ~50; 24
+  stencil-only `wdepth=0` ordered draws remained. The captured frame still looked like a
+  loading/menu composition, so clean in-level rendering is not yet confirmed.

@@ -49,6 +49,7 @@ if(BUILD_TESTING)
 endif()
 
 option(RECOMP_RUNTIME_ASAN "Instrument the native runtime with AddressSanitizer" OFF)
+option(RECOMP_CALL_PROFILE "Compile the opt-in direct-call bitmap profiler" OFF)
 if(RECOMP_RUNTIME_ASAN)
     # The toolkit contains native allocation, USB, I/O and GPU boundaries.
     # Keep lifted guest code uninstrumented so a diagnostic build fits on-device.
@@ -180,6 +181,11 @@ target_include_directories(EscapeFromButcherBay PRIVATE
 target_compile_options(EscapeFromButcherBay PRIVATE
     -O1 -fno-strict-aliasing -Wno-unused-parameter -Wno-unused-function
 )
+
+if(RECOMP_CALL_PROFILE)
+    target_sources(EscapeFromButcherBay PRIVATE src/recomp_profile.c)
+    target_compile_definitions(EscapeFromButcherBay PRIVATE RECOMP_CALL_PROFILE=1)
+endif()
 
 # Linux: surfaceless GLES 3 via EGL. macOS: CGL OpenGL 4.1. The guest
 # pushbuffer path is the same file either way.

@@ -123,7 +123,8 @@ def main():
             if seed:
                 name = seed["name"]
                 subsystem = seed["subsystem"]
-                rationale = seed["comment"]
+                # Older rows call the rationale column "comment".
+                rationale = seed.get("rationale") or seed.get("comment") or ""
                 status = "seeded"
             else:
                 name = f"sub_{entry:08X}"

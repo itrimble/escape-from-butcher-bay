@@ -1,0 +1,7 @@
+va,name,subsystem,confidence,actions,rationale,source
+0x0001EB40,copy_vec4,math,high,['move'],Copies four dwords (16 bytes) from pointer arg1 to pointer arg2; no other side effects.,src/recomp/gen/recomp_0000.c:36090
+0x00169C50,object_flag20_query,gameplay,high,['interact'],Returns the object (or object+8) only when it and its child are non-null and byte +0x24 has bit 0x20; otherwise returns 0.,src/recomp/gen/recomp_0018.c:54799
+0x00187440,copy_object_block_188c,ui,medium,['attack'],"After sub_00015B60, copies 0x3F dwords from a stack buffer into object+0x188C; observed in the attack window.",src/recomp/gen/recomp_0019.c:25633
+0x001A82E0,ui_vtable_call_94,ui,medium,['pause'],Loads object+0x1C and calls virtual slot +0x94 with 0x506B4C; observed only while the pause menu is open.,src/recomp/gen/recomp_0022.c:6067
+0x003FA0D0,render_present_list,renderer,medium,['pause'],"Initializes a 0x517C08 object and walks the list at 0x545BD4, calling vtable slots; observed in the pause/render path.",src/recomp/gen/recomp_0049.c:28964
+0x0049B476,dsound_callback_loop,audio,seeded,"['attack', 'interact', 'move', 'pause']",Loops on the function pointer loaded from 0x004EE5B8; 0x0049B4AA is the return site of the wild audio call.,

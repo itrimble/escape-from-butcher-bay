@@ -1,14 +1,40 @@
-va,name,subsystem,comment
-0x0041EAE0,guest_thread_worker,thread,"Routine address passed to PsCreateSystemThreadEx; the thread body enters sub_0041E7A7's wait loop."
-0x002F3AA0,guest_worker_thread_body,thread,"Appears in guest worker call stacks below sub_0041EAE0; calls the NtWaitForSingleObject worker path."
-0x00241B70,present_retire_callback,present,"Manual override returns present_retire; retires a completed present slot."
-0x00241C00,present_enqueue_callback,present,"Manual override returns present_enqueue; enqueues a presented frame after the serialized pushbuffer callback."
-0x00241CD0,present_pushbuffer_callback,present,"Renderer function that writes the pushbuffer immediate consumed by the present callback."
-0x00242500,present_wait_spin,present,"Present queue wait/spin path; waits for the retired-frame list to drain."
-0x00355600,surface_element_reader,save,"CompiledSurfaces element reader folded into sub_00355000; manual dispatch entry."
-0x0049B476,dsound_callback_loop,audio,"Loops on the function pointer loaded from 0x004EE5B8; 0x0049B4AA is the return site of the wild audio call."
-0x004A0837,dsound_sigsegv_site,audio,"DirectSound code where gdb caught a guest SIGSEGV; not proven fatal in normal runs."
-0x004BD460,renderer_hot_sample,renderer,"Top sample at 6.8 percent in the Deck perf profile; category game_render, call path unresolved."
-0x002416C0,present_d3d_kick,renderer,"Present-path function that later calls sub_004B5A90 and sub_004B5D70 (D3D)."
-0x0001EB40,copy_vec4,math,"Copies four dwords (16 bytes) from pointer arg1 to pointer arg2; no other side effects."
-0x00169C50,object_flag20_query,gameplay,"Returns the object (or object+8) only when it and its child are non-null and byte +0x24 has bit 0x20; otherwise returns 0."
+va,name,subsystem,rationale,confidence,actions,source
+0x0041EAE0,guest_thread_worker,thread,Routine address passed to PsCreateSystemThreadEx; the thread body enters sub_0041E7A7's wait loop.,,,
+0x002F3AA0,guest_worker_thread_body,thread,Appears in guest worker call stacks below sub_0041EAE0; calls the NtWaitForSingleObject worker path.,,,
+0x00241B70,present_retire_callback,present,Manual override returns present_retire; retires a completed present slot.,,,
+0x00241C00,present_enqueue_callback,present,Manual override returns present_enqueue; enqueues a presented frame after the serialized pushbuffer callback.,,,
+0x00241CD0,present_pushbuffer_callback,present,Renderer function that writes the pushbuffer immediate consumed by the present callback.,,,
+0x00242500,present_wait_spin,present,Present queue wait/spin path; waits for the retired-frame list to drain.,,,
+0x00355600,surface_element_reader,save,CompiledSurfaces element reader folded into sub_00355000; manual dispatch entry.,,,
+0x0049B476,dsound_callback_loop,audio,Loops on the function pointer loaded from 0x004EE5B8; 0x0049B4AA is the return site of the wild audio call.,,,
+0x004A0837,dsound_sigsegv_site,audio,DirectSound code where gdb caught a guest SIGSEGV; not proven fatal in normal runs.,,,
+0x004BD460,renderer_hot_sample,renderer,"Top sample at 6.8 percent in the Deck perf profile; category game_render, call path unresolved.",,,
+0x002416C0,present_d3d_kick,renderer,Present-path function that later calls sub_004B5A90 and sub_004B5D70 (D3D).,,,
+0x0001EB40,copy_vec4,math,Copies four dwords (16 bytes) from pointer arg1 to pointer arg2; no other side effects.,,,
+0x00169C50,object_flag20_query,gameplay,Returns the object (or object+8) only when it and its child are non-null and byte +0x24 has bit 0x20; otherwise returns 0.,,,
+0x0038DF10,copy_vec3,math,"Copies three dwords (12 bytes) from arg1 to arg2, nothing else; only the move window hits it.",high,['move'],src/recomp/gen/recomp_0043.c:37236
+0x0034FAB0,copy_block_30,math,rep movsd with a fixed count of 0xC dwords; copies 0x30 bytes from arg1 to arg2 and is hit only in the move window.,high,['move'],src/recomp/gen/recomp_0040.c:41191
+0x001D8C40,matrix4_identity_store,math,"Writes 1.0 at 0, 4, 8 and 0xC of the 16-float matrix in its last argument and 0.0 everywhere else; isolated to the interact window.",high,['interact'],src/recomp/gen/recomp_0025.c:15742
+0x0020D850,vec3_add_offset_54,gameplay,"Fetches an object through virtual slot +0x90 and adds the three floats in arg2 to its +0x54, +0x58 and +0x5C fields.",high,['interact'],src/recomp/gen/recomp_0028.c:35491
+0x0018C390,set_float_1748_and_refresh,gameplay,Stores the float argument at object+0x1748 and then calls virtual slot +0x534; the refresh call is what makes the setter visible outside this function.,high,['move'],src/recomp/gen/recomp_0019.c:35250
+0x0018C3F0,set_float_1754_and_refresh,gameplay,"Same shape as 0x0018C390 but for object+0x1754, again followed by a virtual slot +0x534 refresh.",high,['move'],src/recomp/gen/recomp_0019.c:35334
+0x0008C7F0,quat_to_matrix4,math,"Reads x, y and z at [ecx] plus the scalar on the stack, forms the pairwise products and writes 1-2(y^2+z^2) style terms into 16 floats at [eax] through +0x3C.",high,['pause'],src/recomp/gen/recomp_0008.c:8880
+0x00035D90,blend_vec3_pair,math,Mixes two vec3s (offsets 0 and 0x20) componentwise with its two float arguments and stores both results back in place.,medium,['attack'],src/recomp/gen/recomp_0003.c:11424
+0x001AC4B0,keyframe_lerp,gameplay,"Walks the float key table at [eax] against the x argument, then interpolates (x - key[i-1]) / (key[i] - key[i-1]) into the value pair; the pause UI animation update calls it many times per frame.",high,['pause'],src/recomp/gen/recomp_0022.c:16852
+0x0002BF60,object_release,gameplay,"Calls virtual slot +8 on the object, then slot +0x10, then clears the pointer slot: a release-and-null.",high,['attack'],src/recomp/gen/recomp_0001.c:34247
+0x0008C6A0,event_1012_flag_update,gameplay,"Compares the id at [arg] with 0x1012; on a match it sets bit 0x80 at +0x1CC, stores the complement of the value at +0x164 and returns 1, otherwise tail-calls 0x001D7F40.",medium,['interact'],src/recomp/gen/recomp_0008.c:8628
+0x001ACEA0,projection_matrix_build,renderer,"Converts integer width and height to floats, divides 0x518F58 by each and stores 16 consecutive floats at +0x10A4..+0x10E0 after two matrix calls.",medium,['pause'],src/recomp/gen/recomp_0022.c:18151
+0x001AB0B0,ui_screen_transition_poll,ui,"Resolves the 'inside' and 'startup' script variables and writes the resulting screen state to +0x810C, then re-runs the UI update at 0x001AFEB0.",high,['pause'],src/recomp/gen/recomp_0022.c:13245
+0x0019C910,gui_element_property_parse,ui,"Resolves TEXTCOLOR_BG/HL/SHDW, TEXTSTYLE, TEXT_CUTOUT/CENTER/WORDWRAP and IMAGESTYLE/IMG_STRETCH*/IMAGESIZE properties onto a GUI element.",high,['pause'],src/recomp/gen/recomp_0021.c:12580
+0x001AB4E0,gui_button_descriptor_layout,ui,"Pulls BUTTON_DESCRIPTOR, ICONSURFACE_* and TEXTPOSITION_1..4/ICONPOSITION_1..4 out of GUI CubeWnd and lays out the icon and label positions of a button.",high,['pause'],src/recomp/gen/recomp_0022.c:14133
+0x00186CC0,controller_look_config_update,input,"Reads CONTROLLER_SENSITIVITYX/Y, CONTROLLER_DEADZONE and CONTROLLER_ACCELERATIONLX/Y and writes the scaled look values to +0x1CE4..+0x1D08.",high,['attack'],src/recomp/gen/recomp_0019.c:24263
+0x001B4870,demo_mode_config,ui,"Resolves UGLYDEMOHACK, INSTANTSHOW, SHOW_PRESSSTART, DISPLAYINFOFILE, TIME and SCRIPT_TIMEOUT to drive the attract/demo playback path.",high,['pause'],src/recomp/gen/recomp_0022.c:35367
+0x001B5500,save_profile_capacity_check,ui,"Resolves GOTSAVES, PROFILESMAXEDOUT, FREESPACE, OUTGAME/INGAME and REGION_NORTHAMERICA around the save-slot and profile capacity check.",medium,['pause'],src/recomp/gen/recomp_0022.c:37434
+0x003CC410,script_parse_number,script,"Tests the next token byte against '0'..'9' and calls the error path with 'Syntax error in script.' when it is not a digit; the test appears twice, once per number context.",high,['move'],src/recomp/gen/recomp_0046.c:14299
+0x003CC080,script_parse_escape,script,"Walks an escape sequence, emitting 0x5C, 0x22, 0x0A or 0x0D, and allocates an error object carrying 'Expected a special character after a backslash.'.",high,['pause'],src/recomp/gen/recomp_0046.c:13630
+0x001B2640,gui_mouse_anim_bounds,ui,Reads eleven virtual-slot values into the halfword fields at +0x8070..+0x8084 and ties them to the gui_m_* cursor sprite frames.,medium,['pause'],src/recomp/gen/recomp_0022.c:29931
+0x002EF620,number_format_ascii,debug,"Emits an optional sign or space, zero padding and digits into a bounded buffer while tracking the write offset; only the attack window hits it.",medium,['attack'],src/recomp/gen/recomp_0034.c:211552
+0x003E6E80,pad_stick_normalize,input,"Converts two integer axis values to floats, scales them by the axis constant into [-1,1] and clamps the pair to the unit circle.",high,['move'],src/recomp/gen/recomp_0048.c:24336
+0x00187440,debug_screenshot_script,debug,Issues the deferred script command deferredscriptgrabscreen with cg_cubeside and cl_invmesh debug toggles; only the attack window hits it.,high,['attack'],src/recomp/gen/recomp_0019.c:25633
+0x0030FBA0,memory_stat_print,debug,Formats the RAM:/ram: info line and hands it to the overlay print path; only the attack window hits it.,medium,['attack'],src/recomp/gen/recomp_0037.c:24076
+0x00156C80,dialog_mode_enter,gameplay,Looks up Explore_DialogMode.Action_EnterDialogMode and the 'dialogue' variable after fetching the target entity through virtual slot +0x2D4.,medium,['attack'],src/recomp/gen/recomp_0018.c:14799

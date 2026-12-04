@@ -6,6 +6,7 @@
 - `src/recomp/gen/` contains generated guest C and dispatch tables. Keep generated files intact. Put game-specific overrides in `src/recomp_manual.c` and shared runtime or translation fixes in the relevant `xboxrecomp/` module.
 - `xboxrecomp/` is the toolkit checkout. Its C regression tests live in `xboxrecomp/tests/`, and Python tests sit alongside modules under `xboxrecomp/tools/`.
 - `tools/extract_xiso.py` is the local extraction helper. Keep disc files and certificate material in `game_files/` local. See `Handover.md` for current boot status and prior evidence in `pipeline/`.
+- `scripts/gen_repo_map.py` and `scripts/audit_drift.py` generate `REPO_MAP.md` and `AUDIT_DRIFT.md`. Both outputs are generated; never hand-edit them.
 
 ## Build and Run
 
@@ -23,4 +24,47 @@ Build and smoke-test game changes from the project root. Record how far the gues
 
 ## Change Review
 
-Follow the handover’s local-only workflow. When sharing a patch for review, identify the affected subsystem, describe the guest-visible change, and include the build and smoke-test results. Link a relevant issue when available. Keep disc images, extracted game files, generated guest C, and certificate material out of shared patches.
+Follow the handover's local-only workflow. When sharing a patch for review, identify the affected subsystem, describe the guest-visible change, and include the build and smoke-test results. Link a relevant issue when available. Keep disc images, extracted game files, generated guest C, and certificate material out of shared patches.
+
+## Module Ownership
+
+One owner per subsystem. When a change needs another subsystem, call it through that
+owner's header instead of reaching into its directory. `AUDIT_DRIFT.md` section 3 lists
+the violations that exist today; fix those rather than adding new ones.
+
+| Subsystem | Owner | Notes |
+|---|---|---|
+| Rendering: GPU backend | `src/nv2a_metal.mm` (macOS), `src/nv2a_gl.c` (GL fallback) | 7 helpers are byte-identical in both files; share them instead of copying |
+| Rendering: pushbuffer executor, VSH interp, combiner, flip-hold | `xboxrecomp/src/kernel/nv2a_*.c` today | ownership is disputed - these belong in `xboxrecomp/src/nv2a/` (AUDIT_DRIFT 3.3) |
+| Renderer configuration | `src/nv2a_render_config.c` | |
+| Presentation and host window | `src/metal_present.mm` (macOS), `xboxrecomp/src/video/` (toolkit window, FMV) | |
+| Gameplay and physics | guest code in the XBE; host hooks in `src/recomp_manual.c` | there is no host-side physics module |
+| Guest probes and scene stamp | `src/warp_probe.c`, `src/nv2a_metal_frame_marker.h` | the stamp format is mirrored in `tools/mac/scene_provenance.py` |
+| UI / HUD and level switcher | `src/warp_hotkeys.c` (state and input), `src/nv2a_glyphs.mm` (drawing) | renderer and UI call each other today (AUDIT_DRIFT 3.1) |
+| Input | `xboxrecomp/src/input/` (`input_map.c` rules, `keyboard.c` table, `mkb_input*.c` adapters) | |
+| USB / OHCI pad | `xboxrecomp/src/usb/` | |
+| Audio | `xboxrecomp/src/apu/` (live MCPX path), `xboxrecomp/src/audio/` (DirectSound mixer) | the mixer has no production caller today |
+| Kernel HLE | `xboxrecomp/src/kernel/` | |
+| Platform primitives | `xboxrecomp/src/platform/` | nothing may depend upward on this |
+| D3D8 compatibility | `xboxrecomp/src/d3d/` | not this game's render path |
+| State / save | no owner yet | host snapshots are scattered across `src/nv2a_metal_*_copy.h` and `src/nv2a_metal_seed.h`; a mod engine needs one save path |
+| Python tooling | `tools/` (game), `xboxrecomp/tools/` (toolkit) | |
+| Generated guest C | `src/recomp/gen/` | never hand-edit; regenerated from `default.xbe` |
+
+## Repo Map and Drift Audit
+
+`REPO_MAP.md` lists every hand-written source file with its exported symbols and a
+one-line purpose. It is generated - do not edit it.
+
+**Before creating a new utility or helper, check `REPO_MAP.md`. After adding, removing or
+renaming files or exports, rerun the map generator:**
+`python3 scripts/gen_repo_map.py` (`--check` exits 1 when the map is stale).
+
+`python3 scripts/audit_drift.py` regenerates `AUDIT_DRIFT.md` (dead code, duplicate
+logic, boundary leaks). It is report-only: it never edits a source file, and a row is
+evidence to check, not a licence to delete. Use
+`python3 scripts/audit_drift.py --probe <symbol>` to see where a symbol is defined and
+referenced before believing a dead-code row.
+
+Both scripts need only Python 3: C, C++ and Objective-C are parsed with regex and brace
+matching, Python with `ast`.

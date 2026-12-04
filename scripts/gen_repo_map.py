@@ -9,6 +9,7 @@ Usage:
     python3 scripts/gen_repo_map.py --check          # exit 1 when REPO_MAP.md is stale
     python3 scripts/gen_repo_map.py --json out.json  # dump the symbol index
     python3 scripts/gen_repo_map.py --stats          # print sizes, write nothing
+    python3 scripts/gen_repo_map.py --search TERM    # print matching files, write nothing
 
 Parsing is regex + brace matching for C/C++/Objective-C and `ast` for Python:
 no third-party dependency, no build step, no ctags. Output is sorted and
@@ -882,6 +883,45 @@ def render_with_budget(index: dict, max_exports: int, budget_bytes: int,
 # entry point
 # --------------------------------------------------------------------------
 
+def search_index(index: dict, term: str, max_symbols: int = 8) -> int:
+    """Print the files whose path, exported symbols or purpose contain the term.
+
+    Reads the same index REPO_MAP.md is rendered from, so a search can never
+    disagree with the map, and writes nothing.
+    """
+    needle = term.strip().lower()
+    if not needle:
+        print("--search needs a term", file=sys.stderr)
+        return 2
+    files = index_to_files(index)
+    hits = 0
+    for f in files:
+        path_hit = needle in f.path.lower()
+        syms = [s for s in f.symbols if needle in s.name.lower()]
+        purpose = f.purpose or ""
+        purpose_hit = needle in purpose.lower()
+        if not (path_hit or syms or purpose_hit):
+            continue
+        hits += 1
+        why = []
+        if path_hit:
+            why.append("path")
+        if syms:
+            why.append("symbol")
+        if purpose_hit:
+            why.append("purpose")
+        parts = [f.path, "[" + "/".join(why) + "]"]
+        if syms:
+            shown = ", ".join(f"{s.name}:{s.line}" for s in syms[:max_symbols])
+            extra = len(syms) - max_symbols
+            parts.append(shown + (f" (+{extra})" if extra > 0 else ""))
+        if purpose:
+            parts.append("- " + purpose)
+        print("  ".join(parts))
+    print(f"{hits} of {len(files)} files match {term!r}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     global PURPOSE_LIMIT
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -895,10 +935,16 @@ def main(argv: list[str] | None = None) -> int:
                     help="longest purpose line kept")
     ap.add_argument("--tests", choices=("collapsed", "detail"), default="collapsed",
                     help="one row per test directory (default) or per test file")
+    ap.add_argument("--search", metavar="TERM",
+                    help="print files whose path, symbols or purpose contain TERM; writes nothing")
     args = ap.parse_args(argv)
 
     PURPOSE_LIMIT = args.purpose_chars
     index = build_index()
+
+    if args.search is not None:
+        return search_index(index, args.search)
+
     text, meta = render_with_budget(index, args.max_exports, args.budget_bytes,
                                     collapse_tests=args.tests == "collapsed")
     size = len(text.encode())

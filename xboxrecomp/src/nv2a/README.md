@@ -120,7 +120,7 @@ NV_PGRAPH_INTR_EN           // Interrupt enable
 NV097_SET_BEGIN_END          // 0x17FC - Start/end primitive
 NV097_INLINE_ARRAY           // 0x1818 - Inline vertex data
 NV097_SET_SURFACE_FORMAT     // 0x0208 - Render target format
-NV097_CLEAR_SURFACE          // 0x01D0 - Clear color/depth
+NV097_CLEAR_SURFACE          // 0x00001D94 - Clear color/depth
 NV097_SET_TRANSFORM_CONSTANT // 0x0B80 - Upload transform matrices
 NV097_SET_VIEWPORT_OFFSET    // 0x0A20 - Viewport transform
 NV097_SET_VIEWPORT_SCALE     // 0x0AF0 - Viewport scale

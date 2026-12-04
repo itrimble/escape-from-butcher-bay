@@ -56,6 +56,9 @@ the violations that exist today; fix those rather than adding new ones.
 `REPO_MAP.md` lists every hand-written source file with its exported symbols and a
 one-line purpose. It is generated - do not edit it.
 
+Search it, do not load it: `python3 scripts/gen_repo_map.py --search <term>` (or grep the
+file) - `REPO_MAP.md` is about 70 KB, so read only the lines you need.
+
 **Before creating a new utility or helper, check `REPO_MAP.md`. After adding, removing or
 renaming files or exports, rerun the map generator:**
 `python3 scripts/gen_repo_map.py` (`--check` exits 1 when the map is stale).

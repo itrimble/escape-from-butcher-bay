@@ -74,7 +74,7 @@ static IDirect3DTexture8 *create_dxt5_texture(IDirect3DDevice8 *dev,
 
 #define NV097_SET_BEGIN_END             0x17FC
 #define NV097_INLINE_ARRAY              0x1818
-#define NV097_CLEAR_SURFACE             0x01D0
+#define NV097_CLEAR_SURFACE             0x00001D94
 #define NV097_SET_COLOR_CLEAR_VALUE     0x01D4
 #define NV097_SET_CLEAR_RECT_HORIZONTAL 0x01D8
 #define NV097_SET_CLEAR_RECT_VERTICAL   0x01DC

@@ -1,0 +1,10 @@
+class,field_offset,field_class,confidence,evidence
+,+0x10,CTextureContext,medium,src/recomp/gen/recomp_0040.c:27324: slot 0 of [eax+0x10] compared against global CTextureContext (owner not established) (value crossed 2 block boundaries)
+,+0x44,CRPG_Object_ShotGun,medium,src/recomp/gen/recomp_0014.c:24698: slot 0 of [edi+0x44] compared against global CRPG_Object_ShotGun (owner not established) (value crossed 1 block boundary)
+,+0x124,CConsole,medium,src/recomp/gen/recomp_0023.c:613: slot 0 of [edi+0x124] compared against global CConsole (owner not established) (value crossed 3 block boundaries)
+,+0x134,CWFrontEnd_Mod,medium,"src/recomp/gen/recomp_0000.c:7391: slot 0 of [ebp+0x134] compared against global CWFrontEnd_Mod (owner not established) (value crossed 1 block boundary) (+6 more sites in src/recomp/gen/recomp_0000.c, src/recomp/gen/recomp_0019.c, src/recomp/gen/recomp_0022.c)"
+,+0x184,CWO_Character_ClientData,high,"src/recomp/gen/recomp_0005.c:27809: slot 0 of [ebx+0x184] compared against global CWO_Character_ClientData (owner not established) (+93 more sites in src/recomp/gen/recomp_0005.c, src/recomp/gen/recomp_0007.c, src/recomp/gen/recomp_0011.c)"
+,+0x234,CXR_SurfaceContext,medium,src/recomp/gen/recomp_0018.c:87434: slot 0 of [esi+0x234] compared against global CXR_SurfaceContext (owner not established) (value crossed 1 block boundary)
+,+0x290,CConsole,medium,src/recomp/gen/recomp_0029.c:38256: slot 0 of [edi+0x290] compared against global CConsole (owner not established) (value crossed 1 block boundary)
+CRPG_Object_ShotGun_Pit,+0x44,CRPG_Object_ShotGun,high,src/recomp/gen/recomp_0014.c:24698: slot 0 of [CRPG_Object_ShotGun_Pit+0x44] compared against global CRPG_Object_ShotGun
+CXR_Model_Sky,+0x20,CXR_Model_Sky,medium,src/recomp/gen/recomp_0042.c:4935: MEM32(esi + 0x20) = ecx (CXR_Model_Sky object) on the CXR_Model_Sky object (value crossed 2 block boundaries)

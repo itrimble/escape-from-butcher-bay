@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "date": "2026-12-04",
+  "project": "escape-from-butcher-bay",
+  "commit": "87fd4df",
+  "slug": "escape-from-butcher-bay",
+  "post": "post.md",
+  "assets": [
+    "butcher-bay-gles-stale-frame-20261204.png",
+    "butcher-bay-desktop-gl-precrash-frame-20261204.png",
+    "butcher-bay-dream-inlevel-frame-65s-20261204.png",
+    "butcher-bay-dream-inlevel-frame-85s-20261204.png",
+    "butcher-bay-flips-vs-new-frames-20261204.mp4",
+    "butcher-bay-flips-vs-new-frames-20261204-poster.png",
+    "butcher-bay-flips-vs-frames-20261204.svg"
+  ],
+  "media": {
+    "clip": "butcher-bay-flips-vs-new-frames-20261204.mp4",
+    "clip_shape": "1080x1080, h264, 7 s, no audio",
+    "poster": "butcher-bay-flips-vs-new-frames-20261204-poster.png",
+    "remotion": "product-diary/remotion MeasuredChart, facts file /tmp/efbb-remotion/facts.json",
+    "x_landscape": "x/media/2026-12-04/butcher-bay-flips-vs-new-frames-x-landscape.mp4"
+  },
+  "screenshots": {
+    "source": "/tmp/efbb-shot-65.png and /tmp/efbb-shot-85.png (2560x1600 full-desktop captures)",
+    "crop": "1223x917+1292+160, game window only; desktop terminal with network details excluded",
+    "note": "A Python crash notification overlay in the window's top strip was cut away by the crop"
+  },
+  "blog_check": "PASS",
+  "blog_check_notes": "unreferenced asset: butcher-bay-flips-vs-frames-20261204.svg (superseded by the Remotion clip's chart)",
+  "generated_at": "2026-12-04T20:06:48Z",
+  "backend": "grok"
+}

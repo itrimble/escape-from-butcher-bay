@@ -1,14 +1,15 @@
 /* Offscreen renderer. The executor owns the context on its thread.
- * Linux: surfaceless GLES 3. macOS: CGL OpenGL 4.1, no EGL. */
+ * Linux: surfaceless desktop GL 4.5 core (RECOMP_NV2A_GL_API=es for GLES 3).
+ * macOS: CGL OpenGL 4.1, no EGL. */
 #ifdef __APPLE__
 #include <OpenGL/OpenGL.h>
 #include <epoxy/gl.h>
-#ifndef GL_DEPTH_CLAMP
-#define GL_DEPTH_CLAMP 0x864F
-#endif
 #else
 #include <epoxy/egl.h>
 #include <epoxy/gl.h>
+#endif
+#ifndef GL_DEPTH_CLAMP
+#define GL_DEPTH_CLAMP 0x864F
 #endif
 
 #include <limits.h>
@@ -62,11 +63,15 @@ static size_t stencil_capacity;
 static GLuint fixed_depth_texture, depth_import_program, depth_export_program;
 static int read_fixed_depth_directly;
 static int upload_fixed_depth_directly;
+/* Linux only: 1 when the EGL context is desktop GL rather than GLES. */
+static int s_desktop_gl;
 static int fixed_depth_packed;
 static int packed_stencil_failed;
 static int pending_stencil_packed;
 static uint32_t *packed_transfer;
 static size_t packed_transfer_capacity;
+static uint32_t *packed_depth_transfer;
+static size_t packed_depth_capacity;
 static unsigned fixed_depth_width, fixed_depth_height;
 static int fixed_depth_fbo_ok;
 
@@ -94,17 +99,33 @@ static void nv2a_memory_barrier(GLbitfield barriers)
 #endif
 }
 
+#ifndef __APPLE__
+static int clip_control_available(void)
+{
+    if (s_desktop_gl)
+        return epoxy_gl_version() >= 45 ||
+               epoxy_has_gl_extension("GL_ARB_clip_control");
+    return epoxy_has_gl_extension("GL_EXT_clip_control");
+}
+#endif
+
 static void set_clip_zero_to_one(void)
 {
 #ifndef __APPLE__
-    glClipControlEXT(GL_LOWER_LEFT_EXT, GL_ZERO_TO_ONE_EXT);
+    if (s_desktop_gl)
+        glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
+    else
+        glClipControlEXT(GL_LOWER_LEFT_EXT, GL_ZERO_TO_ONE_EXT);
 #endif
 }
 
 static void set_clip_neg_one_to_one(void)
 {
 #ifndef __APPLE__
-    glClipControlEXT(GL_LOWER_LEFT_EXT, GL_NEGATIVE_ONE_TO_ONE_EXT);
+    if (s_desktop_gl)
+        glClipControl(GL_LOWER_LEFT, GL_NEGATIVE_ONE_TO_ONE);
+    else
+        glClipControlEXT(GL_LOWER_LEFT_EXT, GL_NEGATIVE_ONE_TO_ONE_EXT);
 #endif
 }
 
@@ -659,7 +680,7 @@ static GLuint compile_shader_parts(GLenum type, const char *source, const char *
      * require one, and have no default. */
     const char *precision = "";
 #ifndef __APPLE__
-    if (type == GL_FRAGMENT_SHADER)
+    if (!s_desktop_gl && type == GL_FRAGMENT_SHADER)
         precision = "precision highp float;\n";
 #endif
     const char *parts[] = {prefix, precision, source, suffix ? suffix : ""};
@@ -786,19 +807,40 @@ static void prepare_fixed_depth(void)
     depth_export_program = link_program(triangle, export,
         "#version 410 core\n#define highp\n#define mediump\n#define lowp\n");
 #else
-    if (!getenv("RECOMP_NV2A_FIXED_DEPTH") || !counter_buffer ||
-        !epoxy_has_gl_extension("GL_EXT_clip_control") ||
-        !create_program(2, "#version 310 es\n#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
-                           "#define EARLY_FRAGMENT\n#define ZERO_TO_ONE\n"))
-        return;
-    /* Resident depth-stencil: hardware tests, no early tests unless the
-     * draw counts fragments. */
-    create_program(3, "#version 310 es\n#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
-                      "#define RESIDENT\n#define ZERO_TO_ONE\n");
-    create_program(4, "#version 310 es\n#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
-                      "#define RESIDENT\n#define EARLY_TESTS\n#define ZERO_TO_ONE\n");
-    depth_import_program = link_program(triangle, import, "#version 300 es\n");
-    depth_export_program = link_program(triangle, export, "#version 300 es\n");
+    if (s_desktop_gl) {
+        /* The GLES programs in desktop GLSL 4.20: image load/store, atomic
+         * counters and early_fragment_tests are all core there. */
+        static const char header[] =
+            "#version 420 core\n#define highp\n#define mediump\n#define lowp\n";
+        if (!getenv("RECOMP_NV2A_FIXED_DEPTH") || !counter_buffer ||
+            !clip_control_available() ||
+            !create_program(2, "#version 420 core\n#define highp\n#define mediump\n"
+                               "#define lowp\n#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
+                               "#define EARLY_FRAGMENT\n#define ZERO_TO_ONE\n"))
+            return;
+        create_program(3, "#version 420 core\n#define highp\n#define mediump\n#define lowp\n"
+                          "#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
+                          "#define RESIDENT\n#define ZERO_TO_ONE\n");
+        create_program(4, "#version 420 core\n#define highp\n#define mediump\n#define lowp\n"
+                          "#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
+                          "#define RESIDENT\n#define EARLY_TESTS\n#define ZERO_TO_ONE\n");
+        depth_import_program = link_program(triangle, import, header);
+        depth_export_program = link_program(triangle, export, header);
+    } else {
+        if (!getenv("RECOMP_NV2A_FIXED_DEPTH") || !counter_buffer ||
+            !epoxy_has_gl_extension("GL_EXT_clip_control") ||
+            !create_program(2, "#version 310 es\n#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
+                               "#define EARLY_FRAGMENT\n#define ZERO_TO_ONE\n"))
+            return;
+        /* Resident depth-stencil: hardware tests, no early tests unless the
+         * draw counts fragments. */
+        create_program(3, "#version 310 es\n#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
+                          "#define RESIDENT\n#define ZERO_TO_ONE\n");
+        create_program(4, "#version 310 es\n#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
+                          "#define RESIDENT\n#define EARLY_TESTS\n#define ZERO_TO_ONE\n");
+        depth_import_program = link_program(triangle, import, "#version 300 es\n");
+        depth_export_program = link_program(triangle, export, "#version 300 es\n");
+    }
 #endif
     if (!depth_import_program || !depth_export_program)
         return;
@@ -807,7 +849,9 @@ static void prepare_fixed_depth(void)
     use_program(depth_export_program);
     glUniform1i(glGetUniformLocation(depth_export_program, "values"), 4);
     glGenTextures(1, &fixed_depth_texture);
-    read_fixed_depth_directly = epoxy_has_gl_extension("GL_NV_read_depth");
+    /* Desktop GL reads the depth buffer in core; GLES needs GL_NV_read_depth. */
+    read_fixed_depth_directly = s_desktop_gl ||
+                                epoxy_has_gl_extension("GL_NV_read_depth");
     upload_fixed_depth_directly = getenv("RECOMP_NV2A_DIRECT_DEPTH_UPLOAD") != NULL;
 }
 
@@ -948,12 +992,26 @@ static int gl_context_init(void)
         return 0;
     return 1;
 #else
-    const EGLint config_attributes[] = {
+    /* Desktop GL 4.5 core, not GLES 3.x: depth and depth-stencil glReadPixels
+     * are core there, where GLES needs GL_NV_read_depth_stencil, which
+     * radeonsi does not expose. RECOMP_NV2A_GL_API=es keeps the GLES context. */
+    const char *api = getenv("RECOMP_NV2A_GL_API");
+    int want_desktop = !(api && strcmp(api, "es") == 0);
+    const EGLint es_config_attributes[] = {
         EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
         EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_NONE
     };
+    const EGLint gl_config_attributes[] = {
+        EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_NONE
+    };
     const EGLint pbuffer_attributes[] = {EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE};
-    const EGLint context_attributes[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+    const EGLint es_context_attributes[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+    const EGLint gl_context_attributes[] = {
+        EGL_CONTEXT_MAJOR_VERSION, 4, EGL_CONTEXT_MINOR_VERSION, 5,
+        EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
+        EGL_NONE
+    };
     EGLConfig config;
     EGLint count;
 
@@ -966,11 +1024,31 @@ static int gl_context_init(void)
         if (s_egl_display == EGL_NO_DISPLAY || !eglInitialize(s_egl_display, NULL, NULL))
             return 0;
     }
+    s_desktop_gl = 0;
+    if (want_desktop && eglBindAPI(EGL_OPENGL_API) &&
+        eglChooseConfig(s_egl_display, gl_config_attributes, &config, 1, &count) && count) {
+        s_egl_surface = eglCreatePbufferSurface(s_egl_display, config, pbuffer_attributes);
+        s_egl_context = eglCreateContext(s_egl_display, config, EGL_NO_CONTEXT,
+                                         gl_context_attributes);
+        if (s_egl_surface != EGL_NO_SURFACE && s_egl_context != EGL_NO_CONTEXT &&
+            eglMakeCurrent(s_egl_display, s_egl_surface, s_egl_surface, s_egl_context)) {
+            s_desktop_gl = 1;
+            return 1;
+        }
+        /* Fall back to GLES rather than leaving the renderer off. */
+        if (s_egl_context != EGL_NO_CONTEXT)
+            eglDestroyContext(s_egl_display, s_egl_context);
+        if (s_egl_surface != EGL_NO_SURFACE)
+            eglDestroySurface(s_egl_display, s_egl_surface);
+        s_egl_context = EGL_NO_CONTEXT;
+        s_egl_surface = EGL_NO_SURFACE;
+    }
     if (!eglBindAPI(EGL_OPENGL_ES_API) ||
-        !eglChooseConfig(s_egl_display, config_attributes, &config, 1, &count) || !count)
+        !eglChooseConfig(s_egl_display, es_config_attributes, &config, 1, &count) || !count)
         return 0;
     s_egl_surface = eglCreatePbufferSurface(s_egl_display, config, pbuffer_attributes);
-    s_egl_context = eglCreateContext(s_egl_display, config, EGL_NO_CONTEXT, context_attributes);
+    s_egl_context = eglCreateContext(s_egl_display, config, EGL_NO_CONTEXT,
+                                     es_context_attributes);
     if (s_egl_surface == EGL_NO_SURFACE || s_egl_context == EGL_NO_CONTEXT ||
         !eglMakeCurrent(s_egl_display, s_egl_surface, s_egl_surface, s_egl_context))
         return 0;
@@ -986,14 +1064,27 @@ static int initialize(void)
     if (!create_program(0, "#version 410 core\n#define highp\n#define mediump\n#define lowp\n"))
         goto fail;
 #else
-    if (!create_program(0, "#version 300 es\n"))
-        goto fail;
-    if (epoxy_gl_version() >= 31 &&
-        create_program(1, "#version 310 es\n#define IMAGE_WRITES\n")) {
-        const uint32_t zero = 0;
-        glGenBuffers(1, &counter_buffer);
-        glBindBuffer(GL_ATOMIC_COUNTER_BUFFER, counter_buffer);
-        glBufferData(GL_ATOMIC_COUNTER_BUFFER, sizeof zero, &zero, GL_STREAM_READ);
+    if (s_desktop_gl) {
+        if (!create_program(0, "#version 420 core\n#define highp\n#define mediump\n"
+                                "#define lowp\n"))
+            goto fail;
+        if (create_program(1, "#version 420 core\n#define highp\n#define mediump\n"
+                               "#define lowp\n#define IMAGE_WRITES\n")) {
+            const uint32_t zero = 0;
+            glGenBuffers(1, &counter_buffer);
+            glBindBuffer(GL_ATOMIC_COUNTER_BUFFER, counter_buffer);
+            glBufferData(GL_ATOMIC_COUNTER_BUFFER, sizeof zero, &zero, GL_STREAM_READ);
+        }
+    } else {
+        if (!create_program(0, "#version 300 es\n"))
+            goto fail;
+        if (epoxy_gl_version() >= 31 &&
+            create_program(1, "#version 310 es\n#define IMAGE_WRITES\n")) {
+            const uint32_t zero = 0;
+            glGenBuffers(1, &counter_buffer);
+            glBindBuffer(GL_ATOMIC_COUNTER_BUFFER, counter_buffer);
+            glBufferData(GL_ATOMIC_COUNTER_BUFFER, sizeof zero, &zero, GL_STREAM_READ);
+        }
     }
 #endif
     prepare_fixed_depth();
@@ -1091,14 +1182,20 @@ static int initialize(void)
             depth_clamp = 1;
     }
 #else
-    if (epoxy_has_gl_extension("GL_EXT_depth_clamp") && !getenv("RECOMP_NV2A_NO_DEPTH_CLAMP")) {
-        glEnable(GL_DEPTH_CLAMP_EXT);
+    if (!getenv("RECOMP_NV2A_NO_DEPTH_CLAMP") &&
+        (s_desktop_gl || epoxy_has_gl_extension("GL_EXT_depth_clamp"))) {
+        /* Core in desktop GL 3.2; GLES needs the extension. */
+        glEnable(s_desktop_gl ? GL_DEPTH_CLAMP : GL_DEPTH_CLAMP_EXT);
         depth_clamp = 1;
     }
 #endif
     if (glGetError() != GL_NO_ERROR)
         goto fail;
     fprintf(stderr, "[NV2A GL] offscreen renderer: %s\n", glGetString(GL_RENDERER));
+#ifndef __APPLE__
+    fprintf(stderr, "[NV2A GL] context: %s %s\n",
+            s_desktop_gl ? "desktop GL" : "OpenGL ES", glGetString(GL_VERSION));
+#endif
     return 1;
 
 fail:
@@ -1642,6 +1739,9 @@ static int stamp_packed_stencil(Rect draw, const uint8_t *stencil, unsigned stri
                                GL_TEXTURE_2D, 0, 0);
         glActiveTexture(GL_TEXTURE4);
         glBindTexture(GL_TEXTURE_2D, fixed_depth_texture);
+        /* packed_transfer holds tight rows; any stride left from a guest
+         * upload makes this read past the end of it inside Mesa. */
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
         glTexSubImage2D(GL_TEXTURE_2D, 0, r.left, r.bottom, w, h,
                         GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, packed_transfer);
         glActiveTexture(GL_TEXTURE0);
@@ -2991,22 +3091,41 @@ static void export_fixed_depth(unsigned x, unsigned y, unsigned rw, unsigned rh,
 {
 #ifndef __APPLE__
     if (fixed_depth_packed) {
-        /* The packed texture is a depth/stencil attachment. Read its depth
-         * directly instead of rendering it through a color attachment: the
-         * export FBO has no color attachment, and radeonsi crashes on the
-         * resulting GL_RED read. Detach it from the draw FBO first so the
-         * read and draw sides do not reference the same image. */
+        /* The packed texture is a depth/stencil attachment. Read it directly
+         * instead of rendering it through a color attachment, and detach it
+         * from the draw FBO first so the read and draw sides do not reference
+         * the same image.
+         *
+         * The read is in the texture's own GL_DEPTH_STENCIL/UNSIGNED_INT_24_8
+         * layout and the depth is unpacked below. GLES rejects this read with
+         * GL_INVALID_OPERATION without GL_NV_read_depth_stencil, so on a GLES
+         * context only the removable path below is reachable. */
+        size_t pixels = (size_t)rw * rh, i;
+        if (packed_depth_capacity < pixels) {
+            uint32_t *buffer = realloc(packed_depth_transfer,
+                                       pixels * sizeof *buffer);
+            if (!buffer)
+                return;
+            packed_depth_transfer = buffer;
+            packed_depth_capacity = pixels;
+        }
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
                                GL_TEXTURE_2D, 0, 0);
         glBindFramebuffer(GL_READ_FRAMEBUFFER, depth_read_framebuffer);
         glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
                                GL_TEXTURE_2D, fixed_depth_texture, 0);
-        glReadPixels(x, y, rw, rh, GL_DEPTH_COMPONENT, GL_FLOAT, destination);
+        glReadPixels(x, y, rw, rh, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8,
+                     packed_depth_transfer);
         glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
                                GL_TEXTURE_2D, 0, 0);
         glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
                                GL_TEXTURE_2D, fixed_depth_texture, 0);
+        /* A failed read leaves its GL error for sync_depth() to see, so this
+         * unpack only matters when the caller's check passes. */
+        for (i = 0; i < pixels; i++)
+            ((float *)destination)[i] =
+                (float)(packed_depth_transfer[i] >> 8) * (1.0f / 16777216.0f);
         return;
     }
 #endif
@@ -3037,6 +3156,21 @@ static void sync_depth(unsigned reason)
         return;
     unsigned x = pending_depth.left, y = pending_depth.bottom;
     unsigned w = pending_depth.right - x, h = pending_depth.top - y;
+    /* The pending rectangle is a union of draws, so it can be bigger than the
+     * rectangle that last sized this buffer, and a stencil-only batch sets one
+     * without allocating here at all. Size for this export before writing. */
+    size_t bytes = (size_t)w * h * sizeof *depth_readback;
+    if (bytes > depth_readback_size) {
+        float *buffer = realloc(depth_readback, bytes);
+        if (!buffer) {
+            fprintf(stderr, "[NV2A GL] depth readback buffer allocation failed\n");
+            pending_depth.surface = NULL;
+            defer_color = 0;
+            return;
+        }
+        depth_readback = buffer;
+        depth_readback_size = bytes;
+    }
     uint64_t start = timing_now();
     export_fixed_depth(x, y, w, h, depth_readback);
     if (glGetError() == GL_NO_ERROR) {
@@ -3813,7 +3947,8 @@ static struct DrawProgram *generic_program(int variant, const Nv2aCombinerProgra
             slot->valid = 0;
         }
         char *function = generate_combiner(cp);
-        char prefix[160];
+        /* The desktop GL variant prefix is 155 bytes before GENERIC. */
+        char prefix[256];
         snprintf(prefix, sizeof prefix, "%s#define GENERIC\n", variant_prefix[variant]);
         GLuint id = function ? link_program_suffix(vertex_source, fragment_source, prefix,
                                                    function) : 0;
@@ -4262,8 +4397,9 @@ static int resident_on(void)
                            depth_clamp && programs[3].id;
 #else
         resident_enabled = !(e && e[0] == '0') && defer_color &&
-                           epoxy_has_gl_extension("GL_EXT_clip_control") &&
-                           epoxy_has_gl_extension("GL_NV_read_depth_stencil") &&
+                           clip_control_available() &&
+                           (s_desktop_gl ||
+                            epoxy_has_gl_extension("GL_NV_read_depth_stencil")) &&
                            depth_clamp && programs[3].id && programs[4].id;
 #endif
         fprintf(stderr, "[NV2A GL] resident depth-stencil %s\n",
@@ -4947,6 +5083,9 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
                 if (defer_depth)
                     uploaded_depth_pixels += (uint64_t)w * h;
             }
+            /* Row length is global state: a tight upload after this one would
+             * read past its buffer by (stride - width) per row. */
+            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
         }
         glActiveTexture(GL_TEXTURE0);
     }
@@ -4990,6 +5129,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
                                 GL_RED, GL_FLOAT,
                                 depth + (size_t)r.bottom * depth_stride + r.left);
             }
+            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
             glActiveTexture(GL_TEXTURE0);
         }
         fixed_depth = import_fixed_depth(width, height, seeds, seed_count,
@@ -5013,6 +5153,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
             glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, draw_width, draw_height,
                             GL_RED, GL_FLOAT,
                             depth + (size_t)y * depth_stride + x);
+            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
             glActiveTexture(GL_TEXTURE0);
         }
         if (!import_fixed_depth(width, height, &one, n, depth_compare, 0, NULL, 0))
@@ -5089,6 +5230,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
         glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, draw_width, draw_height, GL_RED_INTEGER,
                         GL_UNSIGNED_BYTE, state->stencil_pixels +
                         (size_t)y * state->stencil_stride + x);
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
         glActiveTexture(GL_TEXTURE0);
         if (glGetError() != GL_NO_ERROR) {
@@ -5166,11 +5308,13 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
                             (size_t)r.left * 4);
             uploaded_color_pixels += (uint64_t)w * h;
         }
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
     } else if (write_color && !defer_write) {
         glBindTexture(GL_TEXTURE_2D, target->tex);
         glPixelStorei(GL_UNPACK_ROW_LENGTH, surface->pitch / 4);
         glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, draw_width, draw_height, GL_RGBA,
                         GL_UNSIGNED_BYTE, guest);
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
     }
     set_color_mask(state->color_mask);
     set_blend(write_color && state->blend_enable, state->blend_src, state->blend_dst);

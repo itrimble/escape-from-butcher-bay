@@ -33,6 +33,7 @@
 #endif
 
 #ifdef HAVE_NV2A_GL
+#include <SDL_keycode.h>
 #include "nv2a_backend.h"
 int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertices,
                      uint32_t count, const Nv2aAccelTexture *textures, unsigned texture_count,
@@ -422,6 +423,41 @@ static int efbb_hotkey_handler(int sdl_keycode, int shift_held, int cmd_held)
 }
 #endif
 
+#if defined(HAVE_NV2A_GL) && !defined(HAVE_NV2A_METAL)
+/* GL-only builds have no Metal present hooks, but the level switcher keys are
+ * portable, and a hotkey hook is what makes RECOMP_HOTKEY_LIVE (and its
+ * "warp:<level>" commands) get polled at all. */
+static int efbb_hotkey_handler(int sdl_keycode, int shift_held, int cmd_held)
+{
+    (void)cmd_held;
+    switch (sdl_keycode) {
+    case SDLK_F2:
+        if (!efbb_warp_enabled())
+            return 0;
+        efbb_warp_toggle_menu();
+        return 1;
+    case SDLK_F3:
+        if (!efbb_warp_enabled())
+            return 0;
+        if (shift_held)
+            efbb_warp_step_chapter(-1);
+        else
+            efbb_warp_step(-1);
+        return 1;
+    case SDLK_F4:
+        if (!efbb_warp_enabled())
+            return 0;
+        if (shift_held)
+            efbb_warp_step_chapter(1);
+        else
+            efbb_warp_step(1);
+        return 1;
+    default:
+        return 0;
+    }
+}
+#endif
+
 int main(int argc, char **argv)
 {
     static const uint16_t title[] = {
@@ -556,10 +592,10 @@ int main(int argc, char **argv)
         metal_registered = 1;
         fprintf(stderr, "[NV2A METAL] native Metal backend enabled (RECOMP_NV2A_BACKEND=gl for OpenGL fallback)\n");
     }
+#endif
     xbox_HostWindowRegisterHotkeyHook(efbb_hotkey_handler);
     xbox_HostWindowRegisterOverlayEventHook(efbb_warp_handle_sdl_event);
     xbox_HostWindowRegisterLiveCmdHook(efbb_live_cmd_handler);
-#endif
 #ifdef HAVE_NV2A_GL
     if (!metal_registered) {
         /* Linux has no Metal path: GL is the renderer, not an opt-in. Keep

@@ -1285,11 +1285,11 @@ va,status,basis,reason,symbol
 0x00212940,named,,,cworld_servercore_message_send_to_target_hash
 0x00212980,named,,,cworld_servercore_message_send_to_target_name
 0x00212a10,named,,,cworld_servercore_message_send_to_selection
-0x00212ab0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00212ab0,named,,,cworld_servercore_message_queue_flush
 0x00212c20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00212c80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00212cd0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00212df0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00212df0,named,,,cworld_servercore_render
 0x00212ef0,named,,,cworld_servercore_debug_get_render
 0x00212f00,named,,,cworld_servercore_debug_get_wire_container
 0x00212f10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1304,8 +1304,8 @@ va,status,basis,reason,symbol
 0x00213e20,named,,,cworld_servercore_net_check_pending_connections
 0x00214160,named,,,cworld_servercore_net_on_message
 0x00214aa0,named,,,cworld_servercore_net_refresh
-0x00215610,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00215780,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00215610,named,,,cworld_servercore_netmsg_send_to_object
+0x00215780,named,,,cworld_servercore_netmsg_send_to_client
 0x00215910,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00215950,named,,,cworld_servercore_game_get_object_index
 0x00215970,named,,,cworld_servercore_game_get_object
@@ -1319,7 +1319,7 @@ va,status,basis,reason,symbol
 0x0021a280,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0021a2a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0021a2b0,named,,,cworld_servercore_simulate_set_current_local_frame_fraction
-0x0021a2d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0021a2d0,named,,,cworld_servercore_simulate_on_tick_up
 0x0021a300,named,,,cworld_servercore_simulate
 0x0021c910,named,,,cworld_servercore_world_pause
 0x0021e2d0,named,,,wclient_core_get_cmd_delta_time

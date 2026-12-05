@@ -151,7 +151,7 @@ CWRes_XWIndex,0x00546B24,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabel
 CWRes_XWNavGraph,0x00546BB0,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabelled
 CWRes_XWNavGrid,0x00546B9C,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabelled
 CWRes_XWResource,0x00546B88,0x0053A210,1,1,1,21,19,unsolvable,2 of 21 slots unlabelled
-CWServer_Mod,0x005462C8,0x00546BEC,1,1,0,277,0,unsolvable,"17 override(s) against CWorld_ServerCore, none labelled"
+CWServer_Mod,0x005462C8,0x00546BEC,1,1,0,277,141,unsolvable,136 of 277 slots unlabelled
 CWireContainer,0x00546BD8,0x0053A210,1,1,1,20,2,unsolvable,18 of 20 slots unlabelled
 CWorldDataCore,0x005469BC,0x0053BD5C,1,1,0,99,0,unsolvable,multiple inheritance; declaration order not projectable
 CWorld_BlockNav_Impl,0x00546944,0x0053BC20,1,0,0,47,0,unsolvable,no class definition in the 2006 reference source

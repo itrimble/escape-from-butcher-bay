@@ -35,6 +35,7 @@ SOURCE_SLOTS = TOOLS / "known_source_slots.csv"
 CMWND_SLOTS = TOOLS / "known_cmwnd_slots.csv"
 WORLD_SLOTS = TOOLS / "known_world_slots.csv"
 CWCLIENT_SLOTS = TOOLS / "known_cwclient_slots.csv"
+CWSERVER_SLOTS = TOOLS / "known_cwserver_slots.csv"
 CLASSES = TOOLS / "known_classes.csv"
 
 DISPOSITIONS = PIPE / "dispositions-20261205.csv"
@@ -48,7 +49,7 @@ REPORTS = (
     PIPE / "naming-pass-4-20261205.md",
 )
 
-SLOT_TABLES = (SOURCE_SLOTS, CMWND_SLOTS, WORLD_SLOTS, CWCLIENT_SLOTS)
+SLOT_TABLES = (SOURCE_SLOTS, CMWND_SLOTS, WORLD_SLOTS, CWCLIENT_SLOTS, CWSERVER_SLOTS)
 
 REVIEWED = re.compile(r"\*\*([^*]+?)\s*\((\d+)\)\.\*\*")
 VA = re.compile(r"0x[0-9A-Fa-f]{8}")

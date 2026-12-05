@@ -116,7 +116,7 @@ va,status,basis,reason,symbol
 0x0002e9c0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0002eee0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0002f000,named,,,ctexturecontainer_screen_mrtc_get_runtime_class
-0x0002f0a0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x0002f0a0,named,,,cxr_surface_context_mrtc_get_runtime_class
 0x0002f700,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0002f970,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00030010,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -1167,7 +1167,7 @@ va,status,basis,reason,symbol
 0x001e86d0,named,,,cwres_aganim_list_is_async_loading
 0x001e86e0,named,,,cwres_class_is_precache
 0x001e86f0,named,,,cwres_aganim_list_is_loaded
-0x001e8700,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001e8700,named,,,cwres_ag_anim_list_get_name
 0x001ebe80,named,,,cworld_datacore_on_refresh
 0x001ed8a0,named,,,cworld_datacore_resource_async_cache_get_enabled
 0x001ee7d0,named,,,cworld_datacore_get_resource_class_prefix
@@ -1193,7 +1193,7 @@ va,status,basis,reason,symbol
 0x001f5a80,named,,,cwres_anim_get_anim
 0x001f5ff0,named,,,cwres_aganim_list_is_precache
 0x001f6530,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001f84b0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001f84b0,named,,,cwres_ag_anim_list_get_anim_list
 0x001f8ef0,named,,,cwres_surface_get_surface
 0x001f95f0,named,,,cwres_model_xmd_mrtc_get_runtime_class
 0x001f9600,named,,,cwres_model_custom_mrtc_get_runtime_class
@@ -1535,12 +1535,12 @@ va,status,basis,reason,symbol
 0x00242880,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002428e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00243540,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00243a30,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00243a30,named,,,cdisplay_context_xbox_get_frame_buffer
 0x00243a40,named,,,cdisplay_context_xbox_clear_frame_buffer
-0x00243a50,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00243a50,named,,,cdisplay_context_xbox_get_render_context
 0x00243ee0,named,,,cdisplay_context_xbox_get_pixel_aspect
 0x00243f00,named,,,cdisplay_context_xbox_get_screen_aspect
-0x00243f40,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00243f40,named,,,cdisplay_context_xbox_get_screen_size
 0x002440c0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x00244660,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00244770,named,,,cxr_model_triangle_mesh_get_model_class
@@ -1959,11 +1959,11 @@ va,status,basis,reason,symbol
 0x0034faa0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0034fab0,named,,,copy_block_30
 0x0034fad0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00351700,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00351770,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003517a0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003517c0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00351800,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00351700,named,,,cxr_surface_context_get_surface_by_id
+0x00351770,named,,,cxr_surface_context_get_surface_version_by_engine
+0x003517a0,named,,,cxr_surface_context_get_surface_version
+0x003517c0,named,,,cxr_surface_context_get_surface_key
+0x00351800,named,,,cxr_surface_context_get_surface_key_by_engine
 0x00351e80,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00352110,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00354170,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2393,11 +2393,11 @@ va,status,basis,reason,symbol
 0x003e6ac0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003e6b70,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003e6e80,named,,,pad_stick_normalize
-0x003e6fc0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003e7020,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003e7040,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003e7150,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003e72e0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003e6fc0,named,,,cxtl_device_joystick_on_button_data
+0x003e7020,named,,,cxtl_device_joystick_on_axis_data
+0x003e7040,named,,,cxtl_device_joystick_apply_axis_data
+0x003e7150,named,,,cxtl_device_joystick_on_refresh
+0x003e72e0,named,,,cxtl_device_joystick_on_feedback
 0x003e7820,named,,,cinput_context_xtl_update
 0x003e7b10,named,,,cinput_context_xtl_is_gamepad_valid
 0x003e7b30,rejected,reviewed,"no distinctive literal, constant or named callee",

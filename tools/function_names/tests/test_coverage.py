@@ -110,6 +110,24 @@ class ClassStatusTest(unittest.TestCase):
         tables = {r["class"] for r in coverage.read_csv(coverage.VTABLES)}
         self.assertEqual(tables - {r["class"] for r in self.rows}, set())
 
+    def test_solved_rows_are_fully_labelled(self):
+        """A class is solved only when every slot is labelled or inherited whole."""
+        for row in self.rows:
+            if row["status"] != "solved":
+                continue
+            inherited = row["reason"].startswith("inherits")
+            self.assertTrue(
+                inherited or int(row["labelled_slots"]) == int(row["slots"]),
+                f"{row['class']}: solved with {row['labelled_slots']} of {row['slots']}",
+            )
+
+    def test_partly_labelled_classes_are_not_solved(self):
+        partial = [r for r in self.rows
+                   if int(r["slots"]) and int(r["labelled_slots"]) not in (0, int(r["slots"]))]
+        for row in partial:
+            self.assertEqual(row["status"], "unsolvable", row["class"])
+            self.assertIn("unlabelled", row["reason"], row["class"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -177,7 +177,7 @@ def build_class_status():
     base_by_name = {name: f"0x{base:08X}" if base else "" for _va, name, _f, base in registry}
 
     def inherited(name):
-        """An ancestor whose table this class repeats without a single override."""
+        """An ancestor whose table this class repeats, if the ancestor is fully labelled."""
         seen = set()
         parent = base_by_name.get(name, "")
         while parent and parent in name_by_desc and parent not in seen:
@@ -200,19 +200,26 @@ def build_class_status():
         slots = len(tables.get(name, ()))
         labelled_slots = len(labelled.get(name, ()))
         ancestor, differing = inherited(name) if not labelled_slots else (None, 0)
-        if labelled_slots:
+        # Solved means every slot accounted for: labelled here, or inherited from a
+        # fully labelled ancestor with no override. A partly labelled class is not
+        # solved; its gap is recorded rather than hidden behind one label.
+        if slots and labelled_slots == slots:
             status, reason = "solved", ""
-        elif ancestor and differing == 0:
+        elif ancestor and differing == 0 and labelled.get(ancestor) and \
+                len(labelled.get(ancestor, ())) == len(tables.get(ancestor, {})):
             status, reason = "solved", f"inherits {ancestor} with no override"
         elif not has_table:
             status, reason = "unsolvable", "no discoverable vtable for the registry record"
+        elif labelled_slots:
+            status, reason = ("unsolvable",
+                              f"{slots - labelled_slots} of {slots} slots unlabelled")
+        elif ancestor and differing:
+            status, reason = ("unsolvable",
+                              f"{differing} override(s) against {ancestor}, none labelled")
         elif not has_header:
             status, reason = "unsolvable", "no class definition in the 2006 reference source"
         elif not chain:
             status, reason = "unsolvable", "multiple inheritance; declaration order not projectable"
-        elif ancestor:
-            status, reason = ("unsolvable",
-                              f"{differing} override(s) against {ancestor}, none labelled")
         else:
             status, reason = "unsolvable", "table present, no slot labelled (drift past a known point)"
         rows.append({"class": name, "descriptor_va": f"0x{va:08X}",

@@ -194,7 +194,7 @@ va,status,basis,reason,symbol
 0x0003eb90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0003ebe0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0003ec60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0003f040,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0003f040,named,,,crpg_object_ammo_interrupt
 0x0003f1f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0003f200,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0003f290,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -245,7 +245,7 @@ va,status,basis,reason,symbol
 0x00045e20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00048280,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00048480,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00048490,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00048490,named,,,cworld_client_core_can_render_game
 0x000484a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00048520,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00048ae0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -259,7 +259,7 @@ va,status,basis,reason,symbol
 0x0004f8c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0004f8d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0004f930,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00050600,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00050600,named,,,cworld_client_core_hide_hud
 0x00050610,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00050760,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00050880,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -570,21 +570,21 @@ va,status,basis,reason,symbol
 0x000f0a80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000f0ad0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000f0b50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x000f2ec0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x000f3720,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x000f2ec0,named,,,crpg_object_char_mrtc_get_runtime_class
+0x000f3720,named,,,crpg_object_char_on_process
 0x000f4800,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000f4950,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000f49a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000f4b20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x000f5cc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x000f5cc0,named,,,crpg_object_process
 0x000f8570,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000f8cf0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000f8d90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x000fe1c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x000ff4b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x000fe1c0,named,,,crpg_object_rifle_on_process
+0x000ff4b0,named,,,crpg_object_summon_on_process
 0x001011d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00101540,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001034b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001034b0,named,,,crpg_object_inventory_on_process
 0x00103730,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00103940,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00103970,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -853,13 +853,13 @@ va,status,basis,reason,symbol
 0x00186170,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00186470,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00186620,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00186650,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00186ab0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00186650,named,,,cwclient_mod_mrtc_get_runtime_class
+0x00186ab0,named,,,cwclient_mod_on_registry_change
 0x00186c00,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00186cc0,named,,,controller_look_config_update
-0x00186ed0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00186ed0,named,,,cwclient_mod_get_split_screen_mode
 0x00186f10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00186f90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00186f90,named,,,cwclient_mod_get_interactive_state
 0x00187250,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00187330,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001873b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -869,7 +869,7 @@ va,status,basis,reason,symbol
 0x00187910,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001879b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00187d90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00187e10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00187e10,named,,,cwclient_mod_hide_hud
 0x00187e20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00188080,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00188800,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -879,7 +879,7 @@ va,status,basis,reason,symbol
 0x00188c30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00188d10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00188d40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0018b4b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0018b4b0,named,,,cwclient_mod_get_view_flags
 0x0018b590,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0018b6b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0018bf60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -893,7 +893,7 @@ va,status,basis,reason,symbol
 0x0018c7f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0018c930,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0018c9c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0018ce50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0018ce50,named,,,cwclient_mod_con_open_game_menu
 0x0018e740,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0018e7c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0018e810,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -904,7 +904,7 @@ va,status,basis,reason,symbol
 0x0018ea80,named,,,wclient_get_rec_mode
 0x0018ea90,named,,,wclient_get_client_state
 0x0018eaa0,named,,,wclient_get_client_mode
-0x0018eab0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0018eab0,named,,,cworld_client_core_set_view_flags
 0x0018ead0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0018eae0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0018eb90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -979,7 +979,7 @@ va,status,basis,reason,symbol
 0x001a2f10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001a3090,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001a3730,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001a7500,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001a7500,named,,,cmwnd_button_pre_create
 0x001a8220,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001a82e0,named,,,gui_headings_text_config
 0x001a8fb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1160,13 +1160,13 @@ va,status,basis,reason,symbol
 0x001ded60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001e0920,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001e7170,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001e7770,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001e78f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001e7940,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001e7770,named,,,cworld_nav_graph_path_reset
+0x001e78f0,named,,,cworld_nav_graph_path_get_length
+0x001e7940,named,,,cworld_nav_graph_path_copy
 0x001e7c90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001e86d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001e86e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001e86f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001e86d0,named,,,cwres_aganim_list_is_async_loading
+0x001e86e0,named,,,cwres_class_is_precache
+0x001e86f0,named,,,cwres_aganim_list_is_loaded
 0x001e8700,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001ebe80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001ed8a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1190,15 +1190,15 @@ va,status,basis,reason,symbol
 0x001f5100,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001f5180,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001f5200,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001f5a80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001f5ff0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001f5a80,named,,,cwres_anim_get_anim
+0x001f5ff0,named,,,cwres_aganim_list_is_precache
 0x001f6530,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001f84b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001f8ef0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001f95f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001f9600,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001f9610,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001fa120,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001f8ef0,named,,,cwres_surface_get_surface
+0x001f95f0,named,,,cwres_model_xmd_mrtc_get_runtime_class
+0x001f9600,named,,,cwres_model_custom_mrtc_get_runtime_class
+0x001f9610,named,,,cwres_model_custom_file_mrtc_get_runtime_class
+0x001fa120,named,,,cwres_sound_get_sound
 0x001fa710,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001fe6c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001feb80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1208,8 +1208,8 @@ va,status,basis,reason,symbol
 0x001fefb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001ff0d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001ff2e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001ff610,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001ff630,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001ff610,named,,,cwres_model_xw2_mrtc_get_runtime_class
+0x001ff630,named,,,cwres_model_xw4_mrtc_get_runtime_class
 0x002021d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00202260,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002022a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1335,7 +1335,7 @@ va,status,basis,reason,symbol
 0x00220de0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00220e10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00220e40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00220e50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00220e50,named,,,cworld_client_core_get_last_snapshot_time
 0x00220e90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00220ea0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00220eb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1343,7 +1343,7 @@ va,status,basis,reason,symbol
 0x00220ed0,named,,,world_game_get_object_index
 0x00220ee0,named,,,wclient_on_registry_change
 0x00220f80,named,,,wclient_registry_get
-0x00220fc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00220fc0,named,,,cworld_client_core_registry_get_user
 0x00220ff0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00221ff0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002220e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1380,7 +1380,7 @@ va,status,basis,reason,symbol
 0x00227760,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00228e00,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002291e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00229fc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00229fc0,named,,,cworld_client_core_precache_status
 0x0022a000,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0022a020,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0022a3e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1874,7 +1874,7 @@ va,status,basis,reason,symbol
 0x003340d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003341c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00334f50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00334f70,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00334f70,named,,,cwres_xwresource_get_data_size
 0x00334f90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00334fa0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00334fb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

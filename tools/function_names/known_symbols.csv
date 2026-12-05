@@ -136,3 +136,40 @@ va,name,subsystem,rationale,confidence,actions,source
 0x00220EE0,wclient_on_registry_change,world,"CWorld_ClientCore::OnRegistryChange (WClient_Core.h:439): reads CL_SHOWMSG, PLAYEROBJ and GAMEOBJ and stores them at +0x850, +0x248 and +0x24C. Installed at +0x270.",high,,src/recomp/gen/recomp_0030.c
 0x00220F80,wclient_registry_get,world,"CWorld_ClientCore::Registry_Get / Registry_GetNonConst (WClient_Core.h:442, 449): one folded body, installed at both +0x278 and +0x28C.",high,,src/recomp/gen/recomp_0030.c
 0x002291F0,wclient_precache_init,world,CWorld_ClientCore::Precache_Init (WClient_Core.h:389): resolves SYSTEM.TEXTURECONTEXT and SYSTEM.WAVECONTEXT and scans XR_MODE. Installed at +0x204.,high,,src/recomp/gen/recomp_0030.c
+0x0003f040,crpg_object_ammo_interrupt,engine,"CRPG_Object_Ammo slot Interrupt (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x00048490,cworld_client_core_can_render_game,ui,"CWorld_ClientCore slot CanRenderGame (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x00050600,cworld_client_core_hide_hud,ui,"CWorld_ClientCore slot HideHud (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x000f2ec0,crpg_object_char_mrtc_get_runtime_class,engine,"CRPG_Object_Char slot MRTC_GetRuntimeClass (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x000f3720,crpg_object_char_on_process,engine,"CRPG_Object_Char slot OnProcess (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x000f5cc0,crpg_object_process,engine,"CRPG_Object slot Process (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x000fe1c0,crpg_object_rifle_on_process,engine,"CRPG_Object_Rifle slot OnProcess (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x000ff4b0,crpg_object_summon_on_process,engine,"CRPG_Object_Summon slot OnProcess (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x001034b0,crpg_object_inventory_on_process,engine,"CRPG_Object_Inventory slot OnProcess (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x00186650,cwclient_mod_mrtc_get_runtime_class,ui,"CWClient_Mod slot MRTC_GetRuntimeClass (override, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x00186ab0,cwclient_mod_on_registry_change,ui,"CWClient_Mod slot OnRegistryChange (override, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x00186ed0,cwclient_mod_get_split_screen_mode,ui,"CWClient_Mod slot GetSplitScreenMode (override, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x00186f90,cwclient_mod_get_interactive_state,ui,"CWClient_Mod slot GetInteractiveState (override, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x00187e10,cwclient_mod_hide_hud,ui,"CWClient_Mod slot HideHud (override, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x0018b4b0,cwclient_mod_get_view_flags,ui,"CWClient_Mod slot GetViewFlags (override, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x0018ce50,cwclient_mod_con_open_game_menu,ui,"CWClient_Mod slot Con_OpenGameMenu (override, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x0018eab0,cworld_client_core_set_view_flags,ui,"CWorld_ClientCore slot SetViewFlags (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x001a7500,cmwnd_button_pre_create,ui,"CMWnd_Button slot PreCreate (override, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x001e7770,cworld_nav_graph_path_reset,ui,"CWorld_NavGraph_Path slot Reset (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x001e78f0,cworld_nav_graph_path_get_length,ui,"CWorld_NavGraph_Path slot GetLength (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x001e7940,cworld_nav_graph_path_copy,ui,"CWorld_NavGraph_Path slot Copy (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x001e86d0,cwres_aganim_list_is_async_loading,ui,"CWRes_AGAnimList slot IsAsyncLoading (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x001e86e0,cwres_class_is_precache,ui,"CWRes_Class slot IsPrecache (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x001e86f0,cwres_aganim_list_is_loaded,ui,"CWRes_AGAnimList slot IsLoaded (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x001f5a80,cwres_anim_get_anim,ui,"CWRes_Anim slot GetAnim (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x001f5ff0,cwres_aganim_list_is_precache,ui,"CWRes_AGAnimList slot IsPrecache (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x001f8ef0,cwres_surface_get_surface,ui,"CWRes_Surface slot GetSurface (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x001f95f0,cwres_model_xmd_mrtc_get_runtime_class,ui,"CWRes_Model_XMD slot MRTC_GetRuntimeClass (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x001f9600,cwres_model_custom_mrtc_get_runtime_class,ui,"CWRes_Model_Custom slot MRTC_GetRuntimeClass (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x001f9610,cwres_model_custom_file_mrtc_get_runtime_class,ui,"CWRes_Model_Custom_File slot MRTC_GetRuntimeClass (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x001fa120,cwres_sound_get_sound,ui,"CWRes_Sound slot GetSound (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x001ff610,cwres_model_xw2_mrtc_get_runtime_class,ui,"CWRes_Model_XW2 slot MRTC_GetRuntimeClass (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x001ff630,cwres_model_xw4_mrtc_get_runtime_class,ui,"CWRes_Model_XW4 slot MRTC_GetRuntimeClass (slot, high confidence)",high,,tools/function_names/known_vtables.csv + slot tables
+0x00220e50,cworld_client_core_get_last_snapshot_time,ui,"CWorld_ClientCore slot GetLastSnapshotTime (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x00220fc0,cworld_client_core_registry_get_user,ui,"CWorld_ClientCore slot Registry_GetUser (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x00229fc0,cworld_client_core_precache_status,ui,"CWorld_ClientCore slot Precache_Status (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables
+0x00334f70,cwres_xwresource_get_data_size,ui,"CWRes_XWResource slot GetDataSize (slot, medium confidence)",medium,,tools/function_names/known_vtables.csv + slot tables

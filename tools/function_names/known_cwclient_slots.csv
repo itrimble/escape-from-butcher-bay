@@ -1,0 +1,90 @@
+class,slot_offset,method,source_file,source_line,confidence,evidence
+CWClient_Mod,+0x000,MRTC_GetRuntimeClass,P5/Shared/MCC/Mrtc.h,1828,high,returns the CWClient_Mod registry descriptor 0x005462B4 and nothing else; MRTC_DECLARE at CObj (Mrtc.h:1828) is the declaration that emits this slot
+CWClient_Mod,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,"writes dword 0 to address 0 and returns, the deliberate null write CObj::MRTC_VirtualCheck declares inline"
+CWClient_Mod,+0x008,~CWClient_Mod,P5/Projects/Main/GameWorld/WClientMod.h,141,high,"deleting destructor: the caller's bit 0 gates a free through 0x00307C80; one argument, ret 4"
+CWClient_Mod,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,calls slot 0 for the descriptor and returns its name field
+CWClient_Mod,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,"calls slot 0, then slot 8 with argument 1, null guarded"
+CWClient_Mod,+0x014,Register,P5/Projects/Main/GameWorld/WClientMod.h,325,medium,"registers the Con_* command set into the environment registry through 0x003C8FE0 and 0x002F1530 and is reached from ClientCore::Create; WClientMod.h:325 declares Register for this class but not virtual, because the class that declares it virtual (CConsoleClient) is not in the tree"
+CWClient_Mod,+0x200,Create,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,124,high,"an 18-line tail jump to 0x0021FF80, CWorld_ClientCore::Create, which builds the registries and the object heaps; the only CWorld_Client declaration that takes a CWC_CreateInfo"
+CWClient_Mod,+0x204,Precache_Init,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,126,high,"resolves SYSTEM.TEXTURECONTEXT, loads SNEAKVIEW01 and SPECIAL_PBNVPerturb into +0x1CC8/+0x1CCC and calls wclient_precache_init"
+CWClient_Mod,+0x208,Precache_Perform,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,127,high,"loads Content\XDF\%s.swwc through SYSTEM.WAVECONTEXT, walks the resource list and reports T:\MemUsage\; 1,644 lines, the largest slot in the block"
+CWClient_Mod,+0x20C,Precache_GetItemName,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,128,high,"returns one of ""-"", ""resources"", ""textures"", ""sounds"" selected by the precache step"
+CWClient_Mod,+0x210,Precache_GetProgress,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,129,high,returns the progress counter at +0x28C scaled by the item count
+CWClient_Mod,+0x214,Precache_Status,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,130,high,returns the precache step word at +0x28C
+CWClient_Mod,+0x218,SetViewFlags,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,132,high,stores its two arguments at +0xC2C and +0xC30
+CWClient_Mod,+0x21C,GetViewFlags,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,133,high,"recomputed override: asks the window at +0x1784 and the object under the cursor and ORs the view flags; WClientMod.h:200 redeclares it without `virtual`, which is still an override"
+CWClient_Mod,+0x220,GetClientMode,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,137,high,"returns [this+0x234], the word GetClientInfo also prints and GetLastSnapshotTime tests for WCLIENT_MODE_PAUSE (0x20)"
+CWClient_Mod,+0x224,GetClientState,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,138,high,returns [this+0x238]
+CWClient_Mod,+0x228,GetRecMode,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,139,high,returns [this+0x16FC]
+CWClient_Mod,+0x22C,GetSplitScreenMode,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,140,high,"returns 1 unless the mode word at +0x238 says WCLIENT_MODE_SPLITSCREEN, and formats ""NOSPLIT"" for the dump"
+CWClient_Mod,+0x230,GetClientInfo,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,141,high,"builds ""Client %s, S %d, CWS %d, Pl %s"" from +0x234, +0x238 and +0x23C, choosing PRIMARY or MIRROR"
+CWClient_Mod,+0x234,CanRenderGame,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,142,high,"17-byte constant-returning stub, the inherited body of a pure declaration"
+CWClient_Mod,+0x238,GetLastSnapshotTime,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,143,high,"returns the CMTime at +0x838, or +0x830 when WCLIENT_MODE_PAUSE is set in the low byte at +0x234; two returns, one argument because the CMTime is returned through a hidden pointer"
+CWClient_Mod,+0x23C,GetLastCmdTime,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,144,high,31-byte body returning a stored CMTime and doing nothing else
+CWClient_Mod,+0x240,GetInteractiveState,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,145,high,"compares the registry value against ""campaign"" and mixes in the state word at +0xB28"
+CWClient_Mod,+0x244,HideHud,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,147,high,"returns bit 1 of the CWClient_Mod flag byte at +0x1CD0 (m_bHideHUD), which Con_ToggleShowHUD flips"
+CWClient_Mod,+0x270,OnRegistryChange,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,173,high,"looks up WINDOW in the registry, calls wclient_on_registry_change and controller_look_config_update and rebuilds the window at +0x1784"
+CWClient_Mod,+0x274,Registry_GetNum,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,175,high,returns the child count of the registry at +0x2B4
+CWClient_Mod,+0x278,Registry_Get(int),P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,176,high,67-byte bounds check and index into the registry at +0x2B4; byte-identical to +0x28C
+CWClient_Mod,+0x27C,Registry_GetRoot,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,177,high,returns [this+0x2B4]; byte-identical to +0x290
+CWClient_Mod,+0x280,Registry_GetUser,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,178,medium,"returns [this+0x2B0]; the three registry getters at +0x280..+0x288 each return one fixed member, so only the declared order and the ascending offsets (+0x2B0, +0x2AC, +0x2A8) separate them"
+CWClient_Mod,+0x284,Registry_GetGame,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,179,medium,returns [this+0x2AC]; same caveat as +0x280
+CWClient_Mod,+0x288,Registry_GetEnvironment,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,180,medium,returns [this+0x2A8]; same caveat as +0x280
+CWClient_Mod,+0x28C,Registry_GetNonConst(int),P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,182,high,"byte-identical body to +0x278, the non-const twin the header declares next to it"
+CWClient_Mod,+0x290,Registry_GetRootNonConst,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,183,high,byte-identical body to +0x27C
+CWClient_Mod,+0x294,IsClientObject,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,188,high,"bounds test against the object heap count at +0xB1C and a sign/extent check, no heap dereference"
+CWClient_Mod,+0x298,Object_GetCD,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,190,high,indexes the object heap at +0xB0C through the count at +0xB1C and returns the core-data pointer
+CWClient_Mod,+0x29C,Object_Get,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,191,medium,"the same heap index and the same two fields as +0x298; the bodies differ only in what they return, so the declared order is half the evidence"
+CWClient_Mod,+0x2A0,Object_GetFirstCopy,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,192,medium,"heap index plus the copy list at +0xB18, returning the first copy; order is the only discriminator against +0x29C"
+CWClient_Mod,+0x2A4,ClientObject_Get,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,193,high,"35-byte index into the client-object list, no heap walk and no field beyond the base"
+CWClient_Mod,+0x2A8,Object_GetArray,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,196,medium,returns the object TArray through a hidden pointer (ret 8); no other declared getter in this block returns the whole array
+CWClient_Mod,+0x3A0,Refresh,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,298,high,"reads ""WINDOW"" from the registry into m_spWnd (+0x1784), sets m_InGameGUIWanted (+0x1988), toggles WCLIENT_MODE_GUI in the mode word at +0x234, calls UpdateInGameGui (+0x504) and Net_UpdateLook (+0x4FC); every one of those is a line of CWClient_Mod::Refresh"
+CWClient_Mod,+0x3B4,Dump,P5/Shared/MOS/Classes/GameWorld/Client/WClient.h,310,high,"1,172-line body that prints the CLIENT, REGISTRY, OBJECTS and CLIENTOBJECTS sections named by the WDUMP flags and calls the ClientCore dump it overrides; the only CWorld_Client declaration that takes a dump mask"
+CWClient_Mod,+0x3BC,Execute,P5/Shared/MOS/Classes/GameWorld/Client/WClient_Core.h,377,high,"resolves SYSTEM.CONSOLE and drives the console through slots 0, +0x10 and +0x20 inside an SEH frame, which is CWorld_ClientCore::Execute: ExecuteString wrapped so an exception returns false"
+CWClient_Mod,+0x4FC,Net_UpdateLook,P5/Projects/Main/GameWorld/WClientMod.h,162,high,"turns the accumulated look delta into slot +0x564 Con_Look, gated on the command time read through +0x248"
+CWClient_Mod,+0x500,GUI_GetWindowsResource,P5/Projects/Main/GameWorld/WClientMod.h,166,high,"formats ""GUI\CubeInv%d"" from m_ClientPlayerNr and resolves it through m_spGUIData"
+CWClient_Mod,+0x504,UpdateInGameGui,P5/Projects/Main/GameWorld/WClientMod.h,167,high,clears m_spWnd (+0x1784) and both window names when m_InGameGUIWanted (+0x1988) is clear
+CWClient_Mod,+0x508,SetInventoryWindow,P5/Projects/Main/GameWorld/WClientMod.h,168,high,"returns early when XWC_NOGUI is set in the environment, stores the ID, then creates the window from GUI_GetWindowsResource"
+CWClient_Mod,+0x50C,SB_RenderInventory,P5/Projects/Main/GameWorld/WClientMod.h,171,high,"resolves SYSTEM and GAMECONTEXT, picks the window under the mouse through m_spWnd (+0x1784) and draws the inventory"
+CWClient_Mod,+0x524,EnvBox_BeginCapture,P5/Projects/Main/GameWorld/WClientMod.h,214,high,clears m_EnvBox_iFace at +0x1D0C and returns
+CWClient_Mod,+0x528,EnvBox_GetCamera,P5/Projects/Main/GameWorld/WClientMod.h,215,high,"reads m_EnvBox_iFace (+0x1D0C) and fills the caller's CMat4Dfp32, the only one of the four that writes a caller matrix"
+CWClient_Mod,+0x52C,EnvBox_SetViewPort,P5/Projects/Main/GameWorld/WClientMod.h,216,high,writes the face and size words (+0x1D0C/+0x1D10) and calls the 2D renderer
+CWClient_Mod,+0x530,EnvBox_CaptureFrame,P5/Projects/Main/GameWorld/WClientMod.h,217,high,"formats ""Screenshots\EnvBox%.2d_%.1d.TGA"", resolves SYSTEM and saves the surface; the only EnvBox slot with a file name"
+CWClient_Mod,+0x534,AddMoveCmd,P5/Projects/Main/GameWorld/WClientMod.h,224,high,"builds Move from the three control pairs, clamps each to +-1, scales by 256 and hands the CCmd to AddCmd (+0x480); the pairs are exactly the six floats +0x1748..+0x175C that the Con_Move* setters write"
+CWClient_Mod,+0x538,Con_OverrideFilter,P5/Projects/Main/GameWorld/WClientMod.h,240,medium,stores the single argument in the int at +0x1D20 and returns; m_OverrideFilter is declared immediately after the EnvBox block and this is the only one-argument int setter between AddMoveCmd and Con_MoveForward
+CWClient_Mod,+0x53C,Con_MoveForward,P5/Projects/Main/GameWorld/WClientMod.h,241,high,stores the argument at +0x1748 and calls AddMoveCmd (+0x534)
+CWClient_Mod,+0x540,Con_MoveBackward,P5/Projects/Main/GameWorld/WClientMod.h,242,high,stores at +0x174C and calls +0x534
+CWClient_Mod,+0x544,Con_MoveLeft,P5/Projects/Main/GameWorld/WClientMod.h,243,high,stores at +0x1750 and calls +0x534
+CWClient_Mod,+0x548,Con_MoveRight,P5/Projects/Main/GameWorld/WClientMod.h,244,high,stores at +0x1754 and calls +0x534
+CWClient_Mod,+0x54C,Con_MoveUp,P5/Projects/Main/GameWorld/WClientMod.h,245,high,stores at +0x1758 and calls +0x534
+CWClient_Mod,+0x550,Con_MoveDown,P5/Projects/Main/GameWorld/WClientMod.h,246,high,stores at +0x175C and calls +0x534
+CWClient_Mod,+0x554,Con_LookLeft,P5/Projects/Main/GameWorld/WClientMod.h,247,high,m_Control_LookAdd[2] (+0x1768) += argument * the first look scale (+0x1CEC)
+CWClient_Mod,+0x558,Con_LookRight,P5/Projects/Main/GameWorld/WClientMod.h,248,high,"the same member with -=, which is the only difference from +0x554 and exactly the declared pair"
+CWClient_Mod,+0x55C,Con_LookUp,P5/Projects/Main/GameWorld/WClientMod.h,249,high,m_Control_LookAdd[1] (+0x1764) += argument * the second look scale (+0x1CF0)
+CWClient_Mod,+0x560,Con_LookDown,P5/Projects/Main/GameWorld/WClientMod.h,250,high,the same member with -=
+CWClient_Mod,+0x564,Con_Look,P5/Projects/Main/GameWorld/WClientMod.h,250,high,"two arguments; builds the 3-vector from the two scales, clears the aim-assist bit when it is set and sends the aim command through +0x480"
+CWClient_Mod,+0x568,Con_LookVelocity,P5/Projects/Main/GameWorld/WClientMod.h,251,high,two arguments; integrates m_Control_CurrentLookVelocity (+0x1CD4) into m_Control_TargetLookVelocity (+0x1CDC)
+CWClient_Mod,+0x56C,Con_LookVelocityX,P5/Projects/Main/GameWorld/WClientMod.h,252,high,"one argument, tail-calls +0x4FC Net_UpdateLook after the X update"
+CWClient_Mod,+0x570,Con_LookVelocityY,P5/Projects/Main/GameWorld/WClientMod.h,253,high,"one argument, the same tail call for the other channel"
+CWClient_Mod,+0x574,Con_ToggleCrouch,P5/Projects/Main/GameWorld/WClientMod.h,254,high,"toggles bit 8 of m_Control_Press (+0x1778) and sends the state bits; CONTROLBITS_CROUCH is 8, the mask Con_ReleaseAll keeps"
+CWClient_Mod,+0x578,Con_Press,P5/Projects/Main/GameWorld/WClientMod.h,258,high,ORs the argument into m_Control_Press (+0x1778) and sends the state bits
+CWClient_Mod,+0x57C,Con_PressAnalog,P5/Projects/Main/GameWorld/WClientMod.h,259,high,"rejects a channel outside 0..3 (MAX_ANALOGCHANNELS), builds the CONTROL_ANALOG CCmd (command 5, size 2) and stores the byte in m_Control_Analog"
+CWClient_Mod,+0x580,Con_PressADC,P5/Projects/Main/GameWorld/WClientMod.h,260,high,"four arguments; compares the two floats and calls slot +0x578 Con_Press or +0x584 Con_Release, which are Con_PressADC's two branches"
+CWClient_Mod,+0x584,Con_Release,P5/Projects/Main/GameWorld/WClientMod.h,261,high,clears the argument's bits in m_Control_Press and sends the state bits
+CWClient_Mod,+0x588,Con_ReleaseAll,P5/Projects/Main/GameWorld/WClientMod.h,262,high,"keeps only bit 8 (mask 0xFFFFFFF7), clears the six control floats, both look velocities and the analog channels"
+CWClient_Mod,+0x58C,Con_StringCmd,P5/Projects/Main/GameWorld/WClientMod.h,263,high,int command plus string; rejects a length above 0xF0 through the Error helper (0x002F3910 + 0x004252B0) and forwards the string
+CWClient_Mod,+0x590,Con_StringCmdForced,P5/Projects/Main/GameWorld/WClientMod.h,264,high,the same body as +0x58C without the length gate
+CWClient_Mod,+0x594,Con_GUI_Next,P5/Projects/Main/GameWorld/WClientMod.h,265,high,"one-byte CCmd with m_Cmd = 7, which is CONTROL_GUI_NEXT when CONTROL_GUI_PREV is CONTROL_LAST = 6, sent through AddCmd_Forced (+0x488)"
+CWClient_Mod,+0x598,Con_GUI_Prev,P5/Projects/Main/GameWorld/WClientMod.h,266,high,the same body with m_Cmd = 6 = CONTROL_GUI_PREV
+CWClient_Mod,+0x59C,Con_JoinGame,P5/Projects/Main/GameWorld/WClientMod.h,267,high,"reads SYSTEM and GAME_PROFILE, writes the profile name into the local player and finishes in Con_StringCmd (+0x58C)"
+CWClient_Mod,+0x5A0,Con_AddItem,P5/Projects/Main/GameWorld/WClientMod.h,268,high,"returns on an empty string, otherwise calls Con_StringCmdForced (+0x590)"
+CWClient_Mod,+0x5A4,Con_Summon,P5/Projects/Main/GameWorld/WClientMod.h,269,high,"returns on an empty string, otherwise calls Con_StringCmd (+0x58C)"
+CWClient_Mod,+0x5A8,Con_MenuTrigger,P5/Projects/Main/GameWorld/WClientMod.h,270,high,"one-byte CCmd with m_Cmd = 10 = CONTROL_MENUTRIGGER, sent through AddCmd_Forced"
+CWClient_Mod,+0x5AC,Con_ShowInfoScreen,P5/Projects/Main/GameWorld/WClientMod.h,291,high,copies the argument into the CFStr at +0x1990 (0xFC bytes through rep movsd); m_InfoScreen is the only 252-byte string member this class assigns outright
+CWClient_Mod,+0x5B8,Con_ForceNoWorld,P5/Projects/Main/GameWorld/WClientMod.h,297,high,"read-modify-writes one byte at +0x1718 with the argument's zero flag, which is m_bForceNoWorld and the start of CWClient_Mod's own members"
+CWClient_Mod,+0x5BC,Con_ToggleInvertMouse,P5/Projects/Main/GameWorld/WClientMod.h,298,high,"flips CONTROLLER_INVERTYAXIS through SYSTEM's options, calls UpdateControllerSettings and executes ""option_save"""
+CWClient_Mod,+0x5C0,Con_ToggleShowHUD,P5/Projects/Main/GameWorld/WClientMod.h,299,high,"flips bit 1 of the flag byte at +0x1CD0, the bit HideHud (+0x244) reads"
+CWClient_Mod,+0x5C4,Con_ShaderDiff,P5/Projects/Main/GameWorld/WClientMod.h,303,medium,"stores the low byte of the argument at +0x1744; the four setters +0x5C4..+0x5D0 are identical apart from the offset, so the mapping rests on declaration order and member order agreeing, which they do"
+CWClient_Mod,+0x5C8,Con_ShaderDiffNV,P5/Projects/Main/GameWorld/WClientMod.h,304,medium,stores at +0x1745; same caveat as +0x5C4
+CWClient_Mod,+0x5CC,Con_ShaderSpec,P5/Projects/Main/GameWorld/WClientMod.h,305,medium,stores at +0x1746; same caveat as +0x5C4
+CWClient_Mod,+0x5D0,Con_ShaderSpecNV,P5/Projects/Main/GameWorld/WClientMod.h,306,medium,stores at +0x1747; same caveat as +0x5C4

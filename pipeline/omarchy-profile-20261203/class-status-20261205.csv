@@ -124,7 +124,7 @@ CTextureContainer_VirtualXTC,0x00545BAC,0x0053A210,1,0,0,22,0,unsolvable,no clas
 CTextureContainer_VirtualXTC2,0x00545BE8,0x0053A210,1,0,0,31,0,unsolvable,no class definition in the 2006 reference source
 CTextureContext,0x00545BD4,0x0053A210,1,0,0,66,0,unsolvable,no class definition in the 2006 reference source
 CWBN_SearchResult,0x0054696C,0x0053A210,1,0,0,20,0,unsolvable,no class definition in the 2006 reference source
-CWClient_Mod,0x005462B4,0x00546C00,1,1,0,373,0,unsolvable,"84 override(s) against CWorld_ClientCore, none labelled"
+CWClient_Mod,0x005462B4,0x00546C00,1,1,0,373,89,unsolvable,284 of 373 slots unlabelled
 CWFrontEnd_Mod,0x005464A8,0x0053BD70,1,1,0,65,0,unsolvable,multiple inheritance; declaration order not projectable
 CWRes_AGAnimList,0x00546A0C,0x0053A210,1,1,1,24,18,unsolvable,6 of 24 slots unlabelled
 CWRes_Anim,0x005469E4,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabelled

@@ -63,6 +63,42 @@ int main(void)
     CHECK(mod_overlay_key(".", key, sizeof key) == -1, "dot refused");
     CHECK(mod_overlay_resolve("..\\..\\etc\\passwd", out, sizeof out) == 0, "escape not resolved");
 
+    /* Guest path mapping: D:\<rel> and Z:\FileCache\<rel> are the same asset. */
+    CHECK(mod_overlay_guest_key("d:\\Content\\Fonts\\TEXT.XFC", key, sizeof key) == 0, "d: key");
+    CHECK(strcmp(key, "content/fonts/text.xfc") == 0, "d: key value");
+    CHECK(mod_overlay_guest_key("z:\\FileCache\\Content\\Fonts\\TEXT.XFC", key, sizeof key) == 0, "z: key");
+    CHECK(strcmp(key, "content/fonts/text.xfc") == 0, "cache key equals the disc key");
+    CHECK(mod_overlay_guest_key("u:\\Saves\\slot0.sav", key, sizeof key) == -1, "u: refused");
+    CHECK(mod_overlay_guest_key("t:\\Data\\x.dat", key, sizeof key) == -1, "t: refused");
+    CHECK(mod_overlay_guest_key("z:\\Other\\x.dat", key, sizeof key) == -1, "z: outside FileCache refused");
+
+    /* A real overlay hit, then the write gate: only read-only opens move. */
+    snprintf(nested, sizeof nested, "%s/content", root);
+    mkdir(nested, 0700);
+    snprintf(nested, sizeof nested, "%s/content/fonts", root);
+    mkdir(nested, 0700);
+    snprintf(nested, sizeof nested, "%s/content/fonts/text.xfc", root);
+    touch(nested);
+
+    {
+        char host[1024];
+        const unsigned access_read = 0x80000000u;
+        const unsigned access_write = 0x40000000u;
+        CHECK(mod_overlay_asset_path("d:\\Content\\Fonts\\TEXT.XFC", 1, 0, access_read,
+                                     host, sizeof host) == 1, "read-only open served");
+        CHECK(strstr(host, "/content/fonts/text.xfc") != NULL, "served from the overlay");
+        CHECK(mod_overlay_asset_path("z:\\FileCache\\Content\\Fonts\\TEXT.XFC", 1, 0, access_read,
+                                     host, sizeof host) == 1, "cached path served too");
+        CHECK(mod_overlay_asset_path("d:\\Content\\Fonts\\TEXT.XFC", 1, 0, access_write,
+                                     host, sizeof host) == 0, "write access not served");
+        CHECK(mod_overlay_asset_path("d:\\Content\\Fonts\\TEXT.XFC", 4, 0, access_read,
+                                     host, sizeof host) == 0, "overwrite disposition not served");
+        CHECK(mod_overlay_asset_path("z:\\FileCache\\Content\\Fonts\\TEXT.XFC", 2, 0, access_read,
+                                     host, sizeof host) == 0, "create disposition not served");
+        CHECK(mod_overlay_asset_path("u:\\Saves\\slot0.sav", 1, 0, access_read,
+                                     host, sizeof host) == 0, "save path never served");
+    }
+
     printf("%s (%d failure%s)\n", failures ? "FAILED" : "OK", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }

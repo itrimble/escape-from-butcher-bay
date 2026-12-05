@@ -24,6 +24,7 @@
 #include "xinput_xbox.h"
 #include "mkb_input.h"
 #include "warp_hotkeys.h"
+#include "mod_overlay.h"
 
 #ifdef HAVE_NV2A_METAL
 #include <SDL_keycode.h>
@@ -478,6 +479,20 @@ int main(int argc, char **argv)
         }
     }
     efbb_warp_init();
+
+    /* Mod overlay: an explicit directory of replacement assets. Unset means
+     * off, and the hook only ever answers read-only opens. */
+    {
+        const char *overlay = getenv("RECOMP_MOD_OVERLAY");
+        if (overlay != NULL && overlay[0] != '\0' && mod_overlay_init(overlay) == 0) {
+#if !defined(_WIN32)
+            extern int (*g_xbox_asset_path_hook)(const char *, unsigned, unsigned,
+                                                 unsigned, char *, unsigned);
+            g_xbox_asset_path_hook = mod_overlay_asset_path;
+#endif
+            fprintf(stderr, "[OVERLAY] enabled at %s\n", overlay);
+        }
+    }
 
 #ifdef HAVE_NV2A_METAL
     if (argc == 3 && strcmp(argv[1], "--dump-glyphs") == 0)

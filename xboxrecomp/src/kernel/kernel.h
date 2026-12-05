@@ -572,6 +572,22 @@ BOOL xbox_translate_path(const char* xbox_path, xbox_host_char* host_path_buf, D
  * do not. */
 extern void (*g_xbox_path_hook)(const char *xbox_path);
 
+/* Optional: substitute the host path for a guest asset open.
+ *
+ * Called after translation with the guest path and the parameters that decide
+ * whether the open can write. Return 1 to replace host_path_out (a project
+ * uses this to serve a file from a mod overlay); 0 to keep the translated
+ * path. POSIX targets only: the Win32 build translates to wide paths and does
+ * not call this. The hook runs on the calling guest thread and must not block.
+ */
+#if !defined(_WIN32)
+extern int (*g_xbox_asset_path_hook)(const char *xbox_path,
+                                     unsigned disposition, unsigned options,
+                                     unsigned access,
+                                     xbox_host_char *host_path_out,
+                                     unsigned buf_size);
+#endif
+
 /*
  * Which tree a guest path lands in, from the same rule that translates it
  * (after the title's own drive links). Prints nothing and creates nothing,

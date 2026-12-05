@@ -160,6 +160,7 @@ list(APPEND RECOMP_GEN_SOURCES "${PFB_OUTPUT}")
 
 add_executable(EscapeFromButcherBay
     src/main.c
+    src/mod_overlay.c
     src/nv2a_render_config.c
     src/recomp_manual.c
     src/warp_hotkeys.c

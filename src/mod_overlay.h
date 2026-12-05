@@ -27,4 +27,16 @@ int mod_overlay_key(const char *relative, char *out, size_t out_size);
 /* 1 when <root>/<key> exists as a regular file, with the host path in out. */
 int mod_overlay_resolve(const char *relative, char *out, size_t out_size);
 
+/* Guest asset paths that may be served from the overlay: D:\<rel> and
+ * Z:\FileCache\<rel> resolve to the same key, so a mod file beats a stale
+ * cache copy. Returns 0 on success, -1 for any other drive or shape. */
+int mod_overlay_guest_key(const char *guest_path, char *out, size_t out_size);
+
+/* Hook for g_xbox_asset_path_hook. Serves a read-only guest open from the
+ * overlay: disposition must be open or open-if, and the access mask must not
+ * ask to write, append or delete. Returns 1 with the host path in out. */
+int mod_overlay_asset_path(const char *guest_path, unsigned disposition,
+                           unsigned options, unsigned access,
+                           char *out, unsigned out_size);
+
 #endif

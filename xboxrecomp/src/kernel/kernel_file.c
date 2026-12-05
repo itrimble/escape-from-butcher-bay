@@ -282,6 +282,21 @@ NTSTATUS __stdcall xbox_NtCreateFile(
         return STATUS_OBJECT_PATH_NOT_FOUND;
     }
 
+#if !defined(_WIN32)
+    /* A project may serve this open from a mod overlay. It receives the guest
+     * path and the parameters that decide whether the open can write, so it
+     * can refuse to redirect anything but a read. */
+    if (g_xbox_asset_path_hook != NULL) {
+        const char *guest_path = get_xbox_path(ObjectAttributes);
+        if (guest_path != NULL &&
+            g_xbox_asset_path_hook(guest_path, (unsigned)CreateDisposition,
+                                   (unsigned)CreateOptions, (unsigned)DesiredAccess,
+                                   win_path, MAX_PATH)) {
+            XBOX_TRACE(XBOX_LOG_FILE, "NtCreateFile: served %s from an overlay", guest_path);
+        }
+    }
+#endif
+
     /* A partition device opened as a directory.
      *
      * The path layer maps \Device\Harddisk0\PartitionN to a PartitionN.img

@@ -21,6 +21,12 @@
 /* A project may set this to watch every guest path the kernel translates (for
  * example to print who opened a file). NULL by default. */
 void (*g_xbox_path_hook)(const char *xbox_path) = NULL;
+#if !defined(_WIN32)
+int (*g_xbox_asset_path_hook)(const char *xbox_path,
+                              unsigned disposition, unsigned options,
+                              unsigned access, char *host_path_out,
+                              unsigned buf_size) = NULL;
+#endif
 
 /*
  * Helper: check if an ANSI string starts with a prefix (case-insensitive).

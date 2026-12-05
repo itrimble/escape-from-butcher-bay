@@ -11129,10 +11129,6 @@ CXR_Skeleton,+0x004,0x00015560,,table 0x005139C4 installed by 0x00030070 (src/re
 CXR_Skeleton,+0x008,0x0034CAC0,,table 0x005139C4 installed by 0x00030070 (src/recomp/gen/recomp_0002.c:8693)
 CXR_Skeleton,+0x00C,0x002EC2A0,class_name,"table 0x005139C4 installed by 0x00030070 (src/recomp/gen/recomp_0002.c:8693); calls slot 0 for the descriptor, then returns its first field (the class name string)"
 CXR_Skeleton,+0x010,0x002EC2D0,delete_this,"table 0x005139C4 installed by 0x00030070 (src/recomp/gen/recomp_0002.c:8693); calls slot 0, then slot 8 with argument 1; null guarded"
-CXR_Skeleton,+0x014,0x0034FAA0,,table 0x005139C4 installed by 0x00030070 (src/recomp/gen/recomp_0002.c:8693)
-CXR_Skeleton,+0x018,0x001CAB60,,table 0x005139C4 installed by 0x00030070 (src/recomp/gen/recomp_0002.c:8693)
-CXR_Skeleton,+0x01C,0x0034FAB0,,table 0x005139C4 installed by 0x00030070 (src/recomp/gen/recomp_0002.c:8693)
-CXR_Skeleton,+0x020,0x003695C0,,table 0x005139C4 installed by 0x00030070 (src/recomp/gen/recomp_0002.c:8693)
 CXR_SurfaceContext,+0x000,0x0002F0A0,class_descriptor,table 0x00513A70 installed by 0x00030700 (src/recomp/gen/recomp_0002.c:10127); slot0 returns descriptor 0x00545E2C (CXR_SurfaceContext)
 CXR_SurfaceContext,+0x004,0x00015560,,table 0x00513A70 installed by 0x00030700 (src/recomp/gen/recomp_0002.c:10127)
 CXR_SurfaceContext,+0x008,0x0034FC40,,table 0x00513A70 installed by 0x00030700 (src/recomp/gen/recomp_0002.c:10127)

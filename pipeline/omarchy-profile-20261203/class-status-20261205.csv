@@ -199,7 +199,7 @@ CXR_NavGraph_Builder,0x00546980,0x00546C3C,1,1,1,14,14,solved,
 CXR_NavGraph_Writer,0x00546C3C,0x00546C28,1,1,1,10,10,solved,
 CXR_ParticleContainer,0x00545D00,0x0053A210,1,1,1,36,6,unsolvable,30 of 36 slots unlabelled
 CXR_Shader,0x00546C14,0x0053A210,1,1,0,22,2,unsolvable,20 of 22 slots unlabelled
-CXR_Skeleton,0x00545E7C,0x0053A210,1,1,1,9,2,unsolvable,7 of 9 slots unlabelled
+CXR_Skeleton,0x00545E7C,0x0053A210,1,1,1,5,2,unsolvable,3 of 5 slots unlabelled
 CXR_SkeletonInstance,0x00545C60,0x0053A210,0,1,1,0,0,unsolvable,no discoverable vtable for the registry record
 CXR_SurfaceContext,0x00545E2C,0x0053A210,1,1,1,28,6,unsolvable,22 of 28 slots unlabelled
 CXR_TriangleMeshDecalContainer,0x00545EE0,0x0053A210,1,1,1,7,0,unsolvable,"table present, no slot labelled (drift past a known point)"

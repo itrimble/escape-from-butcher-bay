@@ -10,7 +10,7 @@ CMWnd_Border,0x00546340,0x005462DC,1,1,1,77,0,unsolvable,"11 override(s) against
 CMWnd_Button,0x00546390,0x005462DC,1,1,1,72,0,unsolvable,"7 override(s) against CMWnd, none labelled"
 CMWnd_Caption,0x005462F0,0x005462DC,1,1,1,72,0,unsolvable,"9 override(s) against CMWnd, none labelled"
 CMWnd_CenterImage,0x005464F8,0x005464BC,1,1,1,73,0,unsolvable,"8 override(s) against CMWnd, none labelled"
-CMWnd_CharacterList,0x0054687C,0x00546854,1,1,1,83,0,unsolvable,"19 override(s) against CMWnd, none labelled"
+CMWnd_CharacterList,0x0054687C,0x00546854,1,1,1,83,83,solved,
 CMWnd_Client,0x00546318,0x005462DC,1,1,1,77,0,unsolvable,"17 override(s) against CMWnd, none labelled"
 CMWnd_CubeButton,0x005466B0,0x0054669C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
 CMWnd_CubeCommonLayout,0x005468CC,0x005468B8,1,1,0,76,0,unsolvable,"12 override(s) against CMWnd, none labelled"
@@ -51,7 +51,7 @@ CMWnd_GfxRect,0x00546480,0x00546368,1,1,1,73,0,unsolvable,"16 override(s) agains
 CMWnd_GfxText,0x0054646C,0x00546304,1,1,1,72,0,unsolvable,"6 override(s) against CMWnd, none labelled"
 CMWnd_GfxWindow,0x00546444,0x00546368,1,1,1,72,0,unsolvable,"14 override(s) against CMWnd, none labelled"
 CMWnd_L2Client,0x0054682C,0x005462DC,1,1,1,72,0,unsolvable,"5 override(s) against CMWnd, none labelled"
-CMWnd_L2ClientContainer,0x00546840,0x00546318,1,1,1,87,0,unsolvable,"28 override(s) against CMWnd, none labelled"
+CMWnd_L2ClientContainer,0x00546840,0x00546318,1,1,1,79,79,solved,
 CMWnd_List,0x005463CC,0x00546318,1,1,1,79,0,unsolvable,"21 override(s) against CMWnd, none labelled"
 CMWnd_List2,0x00546854,0x005462DC,1,1,1,82,0,unsolvable,"18 override(s) against CMWnd, none labelled"
 CMWnd_Mission_Collectables,0x00546908,0x005468CC,1,0,0,76,0,unsolvable,"12 override(s) against CMWnd, none labelled"

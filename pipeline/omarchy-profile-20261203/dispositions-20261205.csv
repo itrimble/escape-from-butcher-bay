@@ -2356,7 +2356,7 @@ va,status,basis,reason,symbol
 0x003da770,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003dad80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003dad90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003dae40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x003dae40,named,,,cmwnd_noop_stub
 0x003dae70,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003daf70,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003db170,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

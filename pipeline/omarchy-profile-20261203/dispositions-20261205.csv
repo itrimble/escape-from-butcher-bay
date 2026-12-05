@@ -1536,10 +1536,10 @@ va,status,basis,reason,symbol
 0x002428e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00243540,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00243a30,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00243a40,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00243a40,named,,,cdisplay_context_xbox_clear_frame_buffer
 0x00243a50,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00243ee0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00243f00,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00243ee0,named,,,cdisplay_context_xbox_get_pixel_aspect
+0x00243f00,named,,,cdisplay_context_xbox_get_screen_aspect
 0x00243f40,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002440c0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x00244660,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2205,7 +2205,7 @@ va,status,basis,reason,symbol
 0x003b9f80,named,,,cmapdata_get_world
 0x003b9fa0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003b9fb0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003ba090,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003ba090,named,,,cdisplay_context_xbox_get_mode
 0x003ba160,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003ba170,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003ba1e0,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2366,14 +2366,14 @@ va,status,basis,reason,symbol
 0x003db5f0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003db620,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003dbaa0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003dd190,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003dd190,named,,,cinput_context_xtl_add_scan_key
 0x003dd320,named,,,csc_mixer_calculate_frame
-0x003dd4c0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003dd5c0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003dd4c0,named,,,cinput_context_xtl_up_key
+0x003dd5c0,named,,,cinput_context_xtl_key_pressed
 0x003dd5e0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003dd8c0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003dd9c0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003ddc00,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003dd8c0,named,,,cinput_context_xtl_set_gamepad_mapping
+0x003dd9c0,named,,,cinput_context_xtl_get_mouse_position
+0x003ddc00,named,,,cinput_context_xtl_flush_envelopes
 0x003dde40,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003ddeb0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003de400,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2398,8 +2398,8 @@ va,status,basis,reason,symbol
 0x003e7040,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003e7150,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003e72e0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003e7820,rejected,reviewed,has 2 distinctive literal(s); candidate for string_match,
-0x003e7b10,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003e7820,named,,,cinput_context_xtl_update
+0x003e7b10,named,,,cinput_context_xtl_is_gamepad_valid
 0x003e7b30,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003e9120,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003e9700,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2439,12 +2439,12 @@ va,status,basis,reason,symbol
 0x003f0a80,named,,,sound_ctx_voice_create
 0x003f0d10,named,,,sound_ctx_destroy_voice_record
 0x003f0e10,named,,,sound_ctx_voice_destroy
-0x003f0f90,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003f1110,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003f0f90,named,,,sound_ctx_voice_time_remaining
+0x003f1110,named,,,sound_ctx_voice_time_length
 0x003f12d0,named,,,sound_ctx_voice_set_volume
 0x003f1370,named,,,ctc_xmvtexture_open
-0x003f1560,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003f15e0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003f1560,named,,,sound_ctx_voice_stop_handle
+0x003f15e0,named,,,sound_ctx_voice_start_handle
 0x003f1660,named,,,sound_ctx_voice3d_set_origin
 0x003f16d0,named,,,sound_ctx_voice3d_set_velocity
 0x003f1740,named,,,sound_ctx_voice3d_set_min_max_dist
@@ -2454,7 +2454,7 @@ va,status,basis,reason,symbol
 0x003f1ad0,named,,,sound_ctx_listener_set_velocity
 0x003f1b10,named,,,csound_context_cfilter_cmin_max_cmin_max
 0x003f1d80,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003f1eb0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003f1eb0,named,,,sound_ctx_refresh
 0x003f2030,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003f3140,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003f3280,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2475,12 +2475,12 @@ va,status,basis,reason,symbol
 0x003fa8d0,named,,,ctexture_context_get_texture_desc
 0x003fa930,named,,,ctexture_context_get_texture_properties
 0x003fa990,named,,,ctexture_context_get_texture_id
-0x003faa20,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003faa40,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003fab20,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003fabf0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003faa20,named,,,ctexture_context_get_local
+0x003faa40,named,,,ctexture_context_get_texture_container
+0x003fab20,named,,,ctexture_context_release_texture_all_mipmaps
+0x003fabf0,named,,,ctexture_context_enum_texture_versions
 0x003fac50,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003fadc0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003fadc0,named,,,ctexture_context_refresh
 0x003fae80,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003fc850,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003fc8c0,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2493,7 +2493,7 @@ va,status,basis,reason,symbol
 0x003fde60,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003fdeb0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003fff40,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00400a00,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00400a00,named,,,cdisplay_context_xbox_is_full_screen
 0x00400a20,named,,,cdisplaycontext_pageflip
 0x004010d0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00401100,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2518,15 +2518,15 @@ va,status,basis,reason,symbol
 0x00405b80,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00405c90,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x004065d0,named,,,sound_ctx_channel_set_volume
-0x00406700,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00406700,named,,,sound_ctx_chn_play
 0x00406880,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x004068d0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00406a60,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00406aa0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00406df0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00406df0,named,,,sound_ctx_lsd_get
 0x00406e60,named,,,sound_ctx_voice_is_playing
 0x00407710,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x004078b0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x004078b0,named,,,sound_ctx_multistream_fade_update
 0x004081d0,named,,,sound_ctx_multistream_set_volumes
 0x00408d00,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x004097f0,rejected,reviewed,"no distinctive literal, constant or named callee",

@@ -941,7 +941,7 @@ va,status,basis,reason,symbol
 0x00195980,named,,,cmwnd_create_children_registry
 0x00195df0,named,,,cmwnd_create_from_registry
 0x00195f40,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00196090,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00196090,named,,,cmwnd_destructor
 0x001961c0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x00196520,named,,,cmwnd_add_font
 0x001965f0,named,,,cmwnd_get_font
@@ -2384,8 +2384,8 @@ va,status,basis,reason,symbol
 0x003df4c0,rejected,reviewed,"too large, mixes subsystems",
 0x003dfb10,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003e6040,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003e60f0,rejected,reviewed,has 2 distinctive literal(s); candidate for string_match,
-0x003e6230,rejected,reviewed,has 2 distinctive literal(s); candidate for string_match,
+0x003e60f0,named,,,localize_find_key_value
+0x003e6230,named,,,localize_key_exists
 0x003e6350,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003e6410,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
 0x003e69a0,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2468,7 +2468,7 @@ va,status,basis,reason,symbol
 0x003f9c90,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003f9e20,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003f9e30,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003fa0d0,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
+0x003fa0d0,named,,,ctexture_container_ctor
 0x003fa4c0,named,,,ctexture_context_alloc_id
 0x003fa620,named,,,ctexture_context_get_texture_flags
 0x003fa650,named,,,ctexture_context_set_texture_param

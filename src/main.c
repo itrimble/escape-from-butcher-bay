@@ -96,6 +96,18 @@ static void on_fault(int sig, siginfo_t *si, void *uc)
     signal(sig, SIG_DFL);
 }
 
+#ifdef RECOMP_PROFILE_HOOKS
+/* The -pg build writes gmon.out from exit(); a benchmark harness stops the
+ * title with SIGTERM, so flush the profile before leaving. */
+static void on_profile_term(int sig)
+{
+    extern void _mcleanup(void);
+    (void)sig;
+    _mcleanup();
+    _exit(0);
+}
+#endif
+
 static int boot_and_run(void)
 {
     void *xbe = NULL;
@@ -533,6 +545,15 @@ int main(int argc, char **argv)
     sa.sa_flags = SA_SIGINFO;
     sigaction(SIGSEGV, &sa, NULL);
     sigaction(SIGBUS, &sa, NULL);
+#ifdef RECOMP_PROFILE_HOOKS
+    {
+        struct sigaction pa;
+        memset(&pa, 0, sizeof pa);
+        pa.sa_handler = on_profile_term;
+        sigaction(SIGTERM, &pa, NULL);
+        sigaction(SIGINT, &pa, NULL);
+    }
+#endif
 
     setenv("RECOMP_FB_WINDOW", "1", 0);
 #if defined(__APPLE__) && defined(HAVE_NV2A_METAL)
@@ -633,6 +654,15 @@ int main(int argc, char **argv)
         setenv("RECOMP_NV2A_GL", "1", 0);
         const char *renderer = getenv("RECOMP_NV2A_GL");
         if (!renderer || strcmp(renderer, "0") != 0) {
+#if !defined(__APPLE__)
+            /* The GL renderer defers colour and visibility by default on
+             * desktop GL. The hooks it needs are registered from these
+             * variables below, so seed them before the registration: with no
+             * sync hook a deferred frame never reaches the guest framebuffer
+             * and the window shows whatever RAM already held. */
+            setenv("RECOMP_NV2A_DEFER_COLOR", "1", 0);
+            setenv("RECOMP_NV2A_DEFER_VISIBILITY", "1", 0);
+#endif
             nv2a_backend_register_flat_draw(nv2a_gl_draw_flat);
             {
                 const char *vsh_env = getenv("RECOMP_NV2A_GPU_VSH");

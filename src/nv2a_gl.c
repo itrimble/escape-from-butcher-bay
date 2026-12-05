@@ -38,6 +38,37 @@ static unsigned visibility_used;
 static unsigned visibility_submitted, visibility_collections;
 static uint64_t color_flush_ns, depth_flush_ns, visibility_map_ns;
 static int timing_enabled;
+/* Per-phase draw cost for RECOMP_PB_TIMING. A frame is dominated by whichever
+ * of these is largest, so the report names them instead of guessing. */
+enum { PHASE_UPLOAD, PHASE_COLOR_UPLOAD, PHASE_IMPORT, PHASE_STAMP, PHASE_RASTER,
+       PHASE_DEPTH_READ, PHASE_COLOR_READ, PHASE_COPY, PHASE_COUNT };
+static const char *const phase_names[PHASE_COUNT] = {
+    "upload", "colup", "import", "stamp", "raster", "depthread", "colorread", "copy"
+};
+static uint64_t draw_phase_ns[PHASE_COUNT];
+static unsigned draw_phase_hits[PHASE_COUNT];
+static uint64_t draw_phase_mark;
+static unsigned draw_phase_draws;
+/* Whole-draw time and frame boundaries, so a report can say whether the
+ * renderer or the executor owns the frame. */
+static uint64_t renderer_ns;
+static unsigned renderer_draws;
+/* Why a batch stayed on the CPU rasterizer, reported with RECOMP_PB_TIMING. */
+enum { REJECT_VALIDATION, REJECT_NAN, REJECT_NO_CONTEXT, REJECT_NO_COUNTER,
+       REJECT_ORDERED_STENCIL, REJECT_TEXTURE, REJECT_IMPORT, REJECT_PROGRAM,
+       REJECT_COUNT };
+static unsigned reject_reasons[REJECT_COUNT];
+static const char *const reject_names[REJECT_COUNT] = {
+    "validation", "nan", "nocontext", "nocounter",
+    "ordered", "texture", "import", "program"
+};
+
+static int decline_batch(unsigned why)
+{
+    if (why < REJECT_COUNT)
+        reject_reasons[why]++;
+    return 0;
+}
 static uint8_t visibility_valid[VISIBILITY_SLOTS];
 static uint32_t visibility_accumulated;
 /* Per-stage streaming textures, three deep. A texture that is still being
@@ -219,6 +250,20 @@ static uint64_t timing_now(void)
     if (!timing_enabled || clock_gettime(CLOCK_MONOTONIC, &t) != 0)
         return 0;
     return (uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec;
+}
+
+/* Mark the boundary between two draw phases. The mark is set at the start of
+ * the draw, so each call books the span that just ended. */
+static void phase_lap(unsigned phase)
+{
+    uint64_t now;
+
+    if (!timing_enabled || !draw_phase_mark)
+        return;
+    now = timing_now();
+    draw_phase_ns[phase] += now - draw_phase_mark;
+    draw_phase_hits[phase]++;
+    draw_phase_mark = now;
 }
 
 static int gl_stats_verbose(void)
@@ -1090,7 +1135,13 @@ static int initialize(void)
     prepare_fixed_depth();
     if (getenv("RECOMP_NV2A_PBO"))
         glGenBuffers(1, &pack_buffer);
-    defer_color = getenv("RECOMP_NV2A_DEFER_COLOR") != NULL;
+    {
+        /* Desktop GL submits every draw from the CPU, so publishing each
+         * surface inside the draw loop is what caps it near 2 fps. Deferred
+         * publication is the default there; `=0` restores the old behavior. */
+        const char *defer = getenv("RECOMP_NV2A_DEFER_COLOR");
+        defer_color = defer ? defer[0] != '0' : s_desktop_gl != 0;
+    }
     timing_enabled = getenv("RECOMP_PB_TIMING") != NULL;
 #ifdef __APPLE__
     /* Occlusion queries stand in for the atomic counter. A non-zero id is
@@ -1098,8 +1149,13 @@ static int initialize(void)
     if (getenv("RECOMP_NV2A_DEFER_VISIBILITY"))
         visibility_buffer = 1;
 #else
-    if (counter_buffer && getenv("RECOMP_NV2A_DEFER_VISIBILITY"))
-        glGenBuffers(1, &visibility_buffer);
+    {
+        /* Deferring the occlusion result is what lets a counting draw stay in
+         * the deferred path; without it nearly every draw publishes at once. */
+        const char *vis = getenv("RECOMP_NV2A_DEFER_VISIBILITY");
+        if (counter_buffer && (vis ? vis[0] != '0' : s_desktop_gl != 0))
+            glGenBuffers(1, &visibility_buffer);
+    }
 #endif
 
     glGenFramebuffers(1, &framebuffer);
@@ -1469,8 +1525,24 @@ static void sync_color(uint32_t address, uint64_t bytes, unsigned reason)
         synced++;
     }
     s_trace_scanout = 0;
-    if (!synced)
+    if (!synced) {
+        /* A scanout that matches no target leaves the window showing guest
+         * memory the renderer no longer writes. Say which target missed. */
+        static unsigned misses;
+        if (reason == NV2A_FLUSH_SCANOUT && scanout_trace_on() && misses++ < 12) {
+            fprintf(stderr, "[SCANOUT] miss va=%08X bytes=%llu targets:", address,
+                    (unsigned long long)bytes);
+            for (unsigned i = 0; i < COLOR_TARGETS; i++) {
+                const ColorTarget *t = &color_targets[i];
+                if (t->tex)
+                    fprintf(stderr, " %08X/%u/%ux%u%s", t->surface.color_va,
+                            t->surface.pitch, t->surface.width, t->surface.height,
+                            t->has_dirty ? " dirty" : "");
+            }
+            fputc('\n', stderr);
+        }
         return;
+    }
     n = pending_color.flushes++;
     count_flush(color_flush_reason, reason, n, "color");
     if (n % 256 == 0)
@@ -1619,6 +1691,18 @@ void nv2a_gl_sync_surfaces(uint32_t address, uint64_t bytes, unsigned attachment
 
     if (reason >= NV2A_FLUSH_REASONS)
         reason = NV2A_FLUSH_UNSPECIFIED;
+    if (timing_enabled && reason == NV2A_FLUSH_SCANOUT) {
+        /* One line per presented frame: how many draws the renderer saw and
+         * how much wall time passed since the previous flip. */
+        static uint64_t last_ns;
+        static unsigned last_draws;
+        uint64_t now = timing_now();
+        if (last_ns)
+            fprintf(stderr, "[NV2A GL] frame draws=%u wall=%.1f ms\n",
+                    renderer_draws - last_draws, (now - last_ns) / 1e6);
+        last_ns = now;
+        last_draws = renderer_draws;
+    }
     /* Resident depth-stencil goes back to the host buffers only when the CPU
      * is about to use them. */
     if (attachments & (NV2A_SYNC_DEPTH | NV2A_SYNC_STENCIL)) {
@@ -4581,19 +4665,21 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
     barrier_targets_mask = 0;
 #endif
     used_self_rt = 0;
+    draw_phase_mark = timing_now();
     for (unsigned stage = 0; stage < texture_count; stage++) {
         if (combiner && (combiner->stage_mode[stage] < 1 || combiner->stage_mode[stage] > 3) &&
             combiner->stage_mode[stage] != 9 && combiner->stage_mode[stage] != 14 &&
             combiner->stage_mode[stage] != 33 && combiner->stage_mode[stage] != 34)
             continue;
         if (!upload_source_texture(&textures[stage], stage, surface, write_color))
-            return 0;
+            return decline_batch(REJECT_TEXTURE);
     }
+    phase_lap(PHASE_UPLOAD);
     int variant = (count_pixels && programs[4].id) ? 4 : 3;
     struct DrawProgram *program = combiner ? generic_program(variant, combiner)
                                            : &programs[variant];
     if (!program || !program->id)
-        return 0;
+        return decline_batch(REJECT_PROGRAM);
 
     Rect draw = {x, y, x + draw_width, y + draw_height};
     ColorTarget *target = use_target(surface);
@@ -4620,6 +4706,7 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
             target->valid = draw;
         target->has_valid = 1;
     }
+    phase_lap(PHASE_COLOR_UPLOAD);
     enter_resident_state();
     DepthTarget *dt = NULL;
     if (depth_on || stencil_on) {
@@ -4629,6 +4716,7 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
     }
     apply_resident_ds_state(depth_on, stencil_on, state);
     apply_resident_cull_state(state);
+    phase_lap(PHASE_IMPORT);
 
     const GLint values[DRAW_UNIFORMS] = {
         [DRAW_TEXTURES] = texture_count, [DRAW_DEPTH_FUNC] = 0,
@@ -4719,6 +4807,7 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
             }
         }
     }
+    phase_lap(PHASE_RASTER);
     if (count_pixels) {
 #ifndef __APPLE__
         visibility_valid[visibility_slot] = 1;
@@ -4737,9 +4826,30 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
     }
     if (dt && (state->depth_write || (stencil_on && (state->stencil_write_mask & 255))))
         dirty_depth(dt, draw);
+    phase_lap(PHASE_COPY);
     if (++resident_draws % 8192 == 0 && gl_stats_verbose())
         fprintf(stderr, "[NV2A GL] resident draws=%u declined=%u depth exports=%u seeds=%u\n",
                 resident_draws, resident_declined, depth_exports, depth_seeds);
+    if (timing_enabled && resident_draws % 8192 == 0) {
+        fprintf(stderr, "[NV2A GL] rejects");
+        for (unsigned r = 0; r < REJECT_COUNT; r++)
+            if (reject_reasons[r])
+                fprintf(stderr, " %s=%u", reject_names[r], reject_reasons[r]);
+        fputc('\n', stderr);
+    }
+    if (timing_enabled && ++draw_phase_draws % 256 == 0) {
+        fprintf(stderr, "[NV2A GL] resident draw us");
+        for (unsigned p = 0; p < PHASE_COUNT; p++)
+            fprintf(stderr, " %s=%.1f", phase_names[p],
+                    draw_phase_ns[p] / 1000.0 / 256.0);
+        fprintf(stderr, " sync depth=%.1f color=%.1f visibility=%.1f\n",
+                depth_flush_ns / 1000.0 / 256.0, color_flush_ns / 1000.0 / 256.0,
+                visibility_map_ns / 1000.0 / 256.0);
+        memset(draw_phase_ns, 0, sizeof draw_phase_ns);
+        memset(draw_phase_hits, 0, sizeof draw_phase_hits);
+        depth_flush_ns = color_flush_ns = visibility_map_ns = 0;
+        draw_phase_draws = 0;
+    }
     return 1;
 }
 
@@ -4805,7 +4915,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
          ((state->blend_eq != 0 && state->blend_eq != GL_FUNC_ADD) ||
           !supported_blend_factor(state->blend_src) ||
           !supported_blend_factor(state->blend_dst))))
-        return 0;
+        return decline_batch(REJECT_VALIDATION);
     for (uint32_t i = 0; i < count; i++) {
         const Nv2aVertex *v = &vertices[i].base;
         /* With depth clamping, z past the far plane (shadow volumes extruded
@@ -4824,7 +4934,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
                     for (unsigned k = 0; k < 4; k++)
                         bad |= !isfinite(a->stq[st][k]);
             if (bad)
-                return 0;
+                return decline_batch(REJECT_NAN);
         } else
         if (!isfinite(v->x) || !isfinite(v->y) ||
             ((depth_func || write_depth) && !isfinite(v->z)) ||
@@ -4839,7 +4949,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
             (texture_count == 4 && (!isfinite(vertices[i].uvq3[0]) ||
                                     !isfinite(vertices[i].uvq3[1]) ||
                                     !isfinite(vertices[i].uvq3[2]))))
-            return 0;
+            return decline_batch(REJECT_NAN);
         left = fminf(left, v->x);
         bottom = fminf(bottom, v->y);
         right = fmaxf(right, v->x);
@@ -4865,7 +4975,8 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
             fprintf(stderr, "[NV2A GL] EGL setup failed, using CPU rasterizer\n");
     }
     if (initialized < 0)
-        return 0;
+        return decline_batch(REJECT_NO_CONTEXT);
+    renderer_draws++;
     if (resident_on()) {
         if (draw_resident(surface, vertices, count, textures, texture_count, state,
                           depth, depth_stride, passed_pixels, x, y, draw_width, draw_height))
@@ -4886,7 +4997,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
         return 0;
 #else
     if (program_index && !counter_buffer)
-        return 0;
+        return decline_batch(REJECT_NO_COUNTER);
 #endif
     if (depth_func || write_depth || stencil_test)
         release_depth_for(depth, state->stencil_pixels);
@@ -4904,7 +5015,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
      * taking the ordered image path, which stalls on a barrier per pass.
      * Unsupported stencil ops and out-of-range depth take that CPU path too. */
     if (write_depth && stencil_test && !state->alpha_test_enable && !stencil_hw)
-        return 0;
+        return decline_batch(REJECT_ORDERED_STENCIL);
     if (stencil_hw && !fixed_depth_packed) {
         static int logged_packed;
         if (pending_depth.surface)
@@ -4958,14 +5069,16 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
     barrier_targets_mask = 0;
 #endif
     used_self_rt = 0;
+    draw_phase_mark = timing_now();
     for (unsigned stage = 0; stage < texture_count; stage++) {
         if (combiner && (combiner->stage_mode[stage] < 1 || combiner->stage_mode[stage] > 3) &&
             combiner->stage_mode[stage] != 9 && combiner->stage_mode[stage] != 14 &&
             combiner->stage_mode[stage] != 33 && combiner->stage_mode[stage] != 34)
             continue;
         if (!upload_source_texture(&textures[stage], stage, surface, write_color))
-            return 0;
+            return decline_batch(REJECT_TEXTURE);
     }
+    phase_lap(PHASE_UPLOAD);
     if (!defer_color && pending_depth.surface)
         sync_depth(NV2A_FLUSH_NOT_DEFERRED);
     defer_write &= defer_color;
@@ -5096,7 +5209,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
         GLenum status = glCheckFramebufferStatus(GL_READ_FRAMEBUFFER);
         glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
         if (status != GL_FRAMEBUFFER_COMPLETE)
-            return 0;
+            return decline_batch(REJECT_IMPORT);
         depth_read_ready = 1;
     }
     if (write_depth) {
@@ -5105,9 +5218,9 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
             fixed_depth = import_fixed_depth(width, height, seeds, seed_count, depth_compare, 1,
                                              direct_depth_upload ? depth : NULL, depth_stride);
             if (stencil_hw && !fixed_depth)
-                return 0;
+                return decline_batch(REJECT_IMPORT);
             if (!fixed_depth && (reuse_depth || defer_depth || direct_depth_upload))
-                return 0;
+                return decline_batch(REJECT_IMPORT);
             if (defer_depth && direct_depth_upload)
                 for (unsigned i = 0; i < seed_count; i++)
                     uploaded_depth_pixels += (uint64_t)(seeds[i].right - seeds[i].left) *
@@ -5135,7 +5248,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
         fixed_depth = import_fixed_depth(width, height, seeds, seed_count,
                                          state->depth_func, 0, NULL, 0);
         if (!fixed_depth)
-            return 0;
+            return decline_batch(REJECT_IMPORT);
     }
     /* Stencil-only writes used to take draw_ordered_triangles. Bind the packed
      * attachment and let the stencil unit update it in one draw. Seed depth
@@ -5157,7 +5270,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
             glActiveTexture(GL_TEXTURE0);
         }
         if (!import_fixed_depth(width, height, &one, n, depth_compare, 0, NULL, 0))
-            return 0;
+            return decline_batch(REJECT_IMPORT);
         fixed_depth = 1;
         if (n) {
             pending_depth.surface = depth;
@@ -5170,6 +5283,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
             pending_depth.top = y + draw_height;
         }
     }
+    phase_lap(PHASE_IMPORT);
     if (write_stencil && !stencil_hw) {
         glActiveTexture(GL_TEXTURE8);
         if (stencil_image_width != width || stencil_image_height != height) {
@@ -5209,7 +5323,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
             stencil_image_width = stencil_image_height = 0;
             if (write_depth)
                 glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
-            return 0;
+            return decline_batch(REJECT_TEXTURE);
         }
         glBindImageTexture(1, stencil_image, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32UI);
     } else if (stencil_resident) {
@@ -5239,7 +5353,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
                 end_fixed_depth();
             else if (write_depth)
                 glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
-            return 0;
+            return decline_batch(REJECT_TEXTURE);
         }
     }
     if (fixed_depth)
@@ -5252,7 +5366,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
                 end_fixed_depth();
             else if (write_depth)
                 glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
-            return 0;
+            return decline_batch(REJECT_PROGRAM);
         }
     }
     const GLint values[DRAW_UNIFORMS] = {
@@ -5316,6 +5430,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
                         GL_UNSIGNED_BYTE, guest);
         glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
     }
+    phase_lap(PHASE_COLOR_UPLOAD);
     set_color_mask(state->color_mask);
     set_blend(write_color && state->blend_enable, state->blend_src, state->blend_dst);
     int deferred = count_pixels && visibility_buffer;
@@ -5395,6 +5510,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
         glStencilOp(state->stencil_fail, state->stencil_zfail, state->stencil_zpass);
         glStencilMask(write_stencil ? (state->stencil_write_mask & 255) : 0);
     }
+    phase_lap(PHASE_STAMP);
     set_scissor_clip(state->clip_x, state->clip_y, width, height, vp_w, vp_h);
     if ((write_depth && !fixed_depth) || (write_stencil && !stencil_hw)) {
         /* Why a draw took the ordered image path: it is the slow one. */
@@ -5428,6 +5544,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
         vertex_ring_valid = 0;
         glDrawArrays(GL_TRIANGLES, 0, count);
     }
+    phase_lap(PHASE_RASTER);
     set_scissor(0, 0, width, height);
     if (write_depth && !fixed_depth) {
         glBindFramebuffer(GL_READ_FRAMEBUFFER, depth_read_framebuffer);
@@ -5448,6 +5565,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
         if (read_depth)
             export_fixed_depth(x, y, draw_width, draw_height, depth_dest);
     }
+    phase_lap(PHASE_DEPTH_READ);
     if (read_color)
         glReadPixels(x, y, draw_width, draw_height, GL_RGBA, GL_UNSIGNED_BYTE,
                      color_dest);
@@ -5493,6 +5611,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
     }
     if ((gl_debug_errors() && glGetError() != GL_NO_ERROR) || pack_error)
         return 0;
+    phase_lap(PHASE_COLOR_READ);
     if (defer_stencil && stencil_hw) {
         pending_stencil.draws++;
     } else if (stencil_hw && write_stencil) {
@@ -5564,6 +5683,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
         for (unsigned row = 0; row < draw_height; row++)
             memcpy(guest + (size_t)row * surface->pitch,
                    readback + row * row_size, row_size);
+    phase_lap(PHASE_COPY);
     if (defer_write) {
         Rect draw = {x, y, x + draw_width, y + draw_height};
         mark_target_dirty(target, draw);
@@ -5611,6 +5731,19 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
                             "resident_tests=%u\n",
                     fixed_batches, reused_depth_batches, resident_tests);
         resident_tests += test_resident;
+    }
+    if (timing_enabled && ++draw_phase_draws % 256 == 0) {
+        fprintf(stderr, "[NV2A GL] draw us");
+        for (unsigned p = 0; p < PHASE_COUNT; p++)
+            fprintf(stderr, " %s=%.1f", phase_names[p],
+                    draw_phase_ns[p] / 1000.0 / 256.0);
+        fprintf(stderr, " sync depth=%.1f color=%.1f visibility=%.1f\n",
+                depth_flush_ns / 1000.0 / 256.0, color_flush_ns / 1000.0 / 256.0,
+                visibility_map_ns / 1000.0 / 256.0);
+        memset(draw_phase_ns, 0, sizeof draw_phase_ns);
+        memset(draw_phase_hits, 0, sizeof draw_phase_hits);
+        depth_flush_ns = color_flush_ns = visibility_map_ns = 0;
+        draw_phase_draws = 0;
     }
     return 1;
 }

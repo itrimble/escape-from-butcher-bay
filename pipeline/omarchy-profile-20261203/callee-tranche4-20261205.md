@@ -53,7 +53,7 @@ report is written against the pre-pass snapshot, which is the only stable readin
    none in this tranche. Every name here is manual.
 2. Bodies were read from `game_files/default.xbe` with capstone (5.0.9) at the per-section file
    offsets this repository uses: `.text` at `va - 0x10000`, `.rdata` at `va - 0xF380`, `.data` at
-   `va - 0xECCC0`. The shift was checked before use: decoding sampled generated bodies at
+   `va - 0xECCC0` [corrected 2026-12-05: the verified value is `0xECC0` (`0x536CC0 - 0x528000`); see callee-tranche5-20261205.md]. The shift was checked before use: decoding sampled generated bodies at
    `va - 0x10000` lands on the declared end for 616 of 663 samples, against 198 of 656 at
    `va - 0x20000`, and the first bytes at each start match the generated C (`push 0x429B71` at
    0x002FC742, not 0x002FC740's neighbours).

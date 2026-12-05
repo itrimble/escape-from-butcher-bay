@@ -49,7 +49,7 @@ forty are in the five dumps.
    manual.
 2. Shipped bodies were read from `src/recomp/gen` between the generator's `Original:` bounds. Every
    `0x4Exxxxx`-`0x53xxxxx` immediate was resolved against `game_files/default.xbe`: `.rdata` at
-   `va - 0xF380`, `.data` at `va - 0xECCC0` inside the initialised part only. The float pool resolves
+   `va - 0xF380`, `.data` at `va - 0xECCC0` [corrected 2026-12-05: the verified value is `0xECC0` (`0x536CC0 - 0x528000`); see callee-tranche5-20261205.md] inside the initialised part only. The float pool resolves
    the same way (0x518EF8 = 1.0f, 0x518F00 = 1.0 as a double, 0x519008 = 0.0001f,
    0x5190D4 = 0.7f, 0x519728 = 3.3333 as a double, 0x519228 = 500.0f, 0x5198A4 = 2000.0f).
 3. The callpair files record the observed *target* of every virtual call, so a slot call whose

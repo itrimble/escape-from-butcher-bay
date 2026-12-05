@@ -2259,7 +2259,7 @@ va,status,basis,reason,symbol
 0x003c9940,named,,,script_parse_statement
 0x003c9e80,rejected,reviewed,"too large, mixes subsystems",
 0x003cb180,rejected,reviewed,has 4 distinctive literal(s); candidate for string_match,
-0x003cb5c0,rejected,reviewed,has 4 distinctive literal(s); candidate for string_match,
+0x003cb5c0,named,,,script_parse_add
 0x003cb920,named,,,script_parse_mul
 0x003cba10,named,,,script_parse_div
 0x003cbb00,named,,,script_parse_xor
@@ -2270,7 +2270,7 @@ va,status,basis,reason,symbol
 0x003cc390,named,,,script_int_literal_emit
 0x003cc410,named,,,script_parse_number
 0x003cc760,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003cc800,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003cc800,named,,,script_compile_source
 0x003cc970,named,,,script_compile_function_declaration
 0x003ccf80,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003ccfa0,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2387,7 +2387,7 @@ va,status,basis,reason,symbol
 0x003e60f0,named,,,localize_find_key_value
 0x003e6230,named,,,localize_key_exists
 0x003e6350,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003e6410,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
+0x003e6410,named,,,localize_substitute_keys
 0x003e69a0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003e6a50,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003e6ac0,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2401,7 +2401,7 @@ va,status,basis,reason,symbol
 0x003e7820,named,,,cinput_context_xtl_update
 0x003e7b10,named,,,cinput_context_xtl_is_gamepad_valid
 0x003e7b30,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003e9120,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003e9120,named,,,ctexturecontainer_videoxmv_on_refresh
 0x003e9700,named,,,csystem_win32_render
 0x003e9820,named,,,csystem_win32_refresh
 0x003eb190,rejected,reviewed,"no distinctive literal, constant or named callee",

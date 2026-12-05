@@ -186,3 +186,25 @@ These differ from the original sketch, so use these names when the build is avai
   On `01.Escape` the ordered `wdepth=1` path disappeared and FPS rose from ~2 to ~50; 24
   stencil-only `wdepth=0` ordered draws remained. The captured frame still looked like a
   loading/menu composition, so clean in-level rendering is not yet confirmed.
+
+## Declared naming scope (2026-12-05)
+
+"100% named" would be a false claim against the whole binary, so the scope is fixed here and
+the coverage command measures exactly this:
+
+| term | meaning |
+|---|---|
+| total | functions the recompiler emitted, counted from `src/recomp/gen/recomp_funcs.h` |
+| observed | distinct guest VAs in the five committed profile dumps |
+| named | observed VAs with a row in `tools/function_names/known_symbols.csv` |
+| rejected | observed VAs without a name, each carrying a reason; the reason records whether the function was reviewed and refused, or deferred |
+| solved class | a registry class with at least one labelled slot, or one that inherits a solved table without an override |
+
+The denominator is the observed set. A function reached only through an indirect call never
+enters the presence bitmap, so it is outside this scope by construction; the report says so
+instead of implying whole-binary coverage.
+
+`python3 tools/function_names/coverage.py` prints the counts, the class and slot coverage and the
+reconciliation assertion; `--check` exits non-zero when the artifacts disagree; `--write`
+regenerates the disposition and class tables; the four `--audit-*` flags run the individual
+checks. Everything reads committed files.

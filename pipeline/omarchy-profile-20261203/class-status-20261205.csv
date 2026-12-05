@@ -1,0 +1,231 @@
+class,descriptor_va,base_va,has_table,has_header,chain_ok,slots,labelled_slots,status,reason
+CCExceptionLog,0x00545AA8,0x0053A210,1,1,1,107,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CConsole,0x00545B48,0x0053A210,1,0,0,30,0,unsolvable,no class definition in the 2006 reference source
+CDisplayContextXbox,0x00545AD0,0x0053A210,1,0,0,42,0,unsolvable,no class definition in the 2006 reference source
+CInputContext_XTL,0x00545B84,0x0053A210,1,0,0,49,0,unsolvable,no class definition in the 2006 reference source
+CLogFile,0x00545ABC,0x0053A26C,1,1,1,13,2,solved,
+CMSound_Codec_XACM,0x00545B5C,0x0053A2E4,1,0,0,15,0,unsolvable,no class definition in the 2006 reference source
+CMWnd,0x005462DC,0x0053A210,1,1,1,71,71,solved,
+CMWnd_Border,0x00546340,0x005462DC,1,1,1,77,0,unsolvable,"11 override(s) against CMWnd, none labelled"
+CMWnd_Button,0x00546390,0x005462DC,1,1,1,72,0,unsolvable,"7 override(s) against CMWnd, none labelled"
+CMWnd_Caption,0x005462F0,0x005462DC,1,1,1,72,0,unsolvable,"9 override(s) against CMWnd, none labelled"
+CMWnd_CenterImage,0x005464F8,0x005464BC,1,1,1,73,0,unsolvable,"8 override(s) against CMWnd, none labelled"
+CMWnd_CharacterList,0x0054687C,0x00546854,1,1,1,83,0,unsolvable,"19 override(s) against CMWnd, none labelled"
+CMWnd_Client,0x00546318,0x005462DC,1,1,1,77,0,unsolvable,"17 override(s) against CMWnd, none labelled"
+CMWnd_CubeButton,0x005466B0,0x0054669C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeCommonLayout,0x005468CC,0x005468B8,1,1,0,76,0,unsolvable,multiple inheritance; declaration order not projectable
+CMWnd_CubeIngameScreen,0x005468B8,0x00546714,1,1,0,76,0,unsolvable,multiple inheritance; declaration order not projectable
+CMWnd_CubeLayout,0x00546714,0x0054678C,1,1,1,75,0,unsolvable,"10 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu,0x0054650C,0x00546714,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Chooser,0x005465D4,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_ChooserBuilder,0x005465C0,0x0054650C,1,1,1,82,0,unsolvable,"19 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Controller,0x005465E8,0x005464F8,1,1,1,73,0,unsolvable,"8 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Extra_Content,0x00546570,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Extra_Content_View,0x00546584,0x0054650C,1,1,1,83,0,unsolvable,"20 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Extra_Content_ViewText,0x005465AC,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Fork,0x00546520,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Friends,0x00546674,0x0054650C,1,1,1,78,0,unsolvable,"16 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Friends_TakeAction,0x00546688,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Live_Account,0x00546624,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Live_Login,0x00546638,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Live_Message,0x00546610,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Live_PassCode,0x0054664C,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Live_UpdateContentList,0x00546660,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Select_Profile,0x00546534,0x0054650C,1,1,1,78,0,unsolvable,"16 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Select_SaveGame,0x0054655C,0x0054650C,1,1,1,80,0,unsolvable,"17 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_TextInput,0x00546548,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeMeter,0x005466EC,0x00546728,1,1,1,72,0,unsolvable,"5 override(s) against CMWnd, none labelled"
+CMWnd_CubeOptionButton,0x005466C4,0x005466B0,1,1,1,74,0,unsolvable,"11 override(s) against CMWnd, none labelled"
+CMWnd_CubeOptionMeter,0x00546700,0x00546728,1,1,1,72,0,unsolvable,"5 override(s) against CMWnd, none labelled"
+CMWnd_CubeRgn,0x00546728,0x005462DC,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
+CMWnd_CubeSecondaryRect,0x0054673C,0x00546728,1,1,1,71,0,unsolvable,"4 override(s) against CMWnd, none labelled"
+CMWnd_CubeText,0x005466D8,0x00546728,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
+CMWnd_Desktop,0x0054637C,0x005462DC,1,1,1,75,0,unsolvable,"6 override(s) against CMWnd, none labelled"
+CMWnd_DragbarX,0x005463A4,0x005462DC,1,1,1,75,0,unsolvable,"11 override(s) against CMWnd, none labelled"
+CMWnd_DragbarY,0x005463B8,0x005463A4,1,1,1,75,0,unsolvable,"11 override(s) against CMWnd, none labelled"
+CMWnd_Edit,0x00546494,0x005462DC,1,1,1,73,0,unsolvable,"7 override(s) against CMWnd, none labelled"
+CMWnd_Explorer,0x005463F4,0x005463CC,1,1,1,83,0,unsolvable,"26 override(s) against CMWnd, none labelled"
+CMWnd_FileRequester,0x00546408,0x00546368,1,1,1,74,0,unsolvable,"17 override(s) against CMWnd, none labelled"
+CMWnd_GfxButton,0x00546458,0x00546390,1,1,1,74,0,unsolvable,"10 override(s) against CMWnd, none labelled"
+CMWnd_GfxRect,0x00546480,0x00546368,1,1,1,73,0,unsolvable,"16 override(s) against CMWnd, none labelled"
+CMWnd_GfxText,0x0054646C,0x00546304,1,1,1,72,0,unsolvable,"6 override(s) against CMWnd, none labelled"
+CMWnd_GfxWindow,0x00546444,0x00546368,1,1,1,72,0,unsolvable,"14 override(s) against CMWnd, none labelled"
+CMWnd_L2Client,0x0054682C,0x005462DC,1,1,1,72,0,unsolvable,"5 override(s) against CMWnd, none labelled"
+CMWnd_L2ClientContainer,0x00546840,0x00546318,1,1,1,87,0,unsolvable,"28 override(s) against CMWnd, none labelled"
+CMWnd_List,0x005463CC,0x00546318,1,1,1,79,0,unsolvable,"21 override(s) against CMWnd, none labelled"
+CMWnd_List2,0x00546854,0x005462DC,1,1,1,82,0,unsolvable,"18 override(s) against CMWnd, none labelled"
+CMWnd_Mission_Collectables,0x00546908,0x005468CC,1,0,0,76,0,unsolvable,no class definition in the 2006 reference source
+CMWnd_Mission_Inventory,0x005468F4,0x005468CC,1,1,0,76,0,unsolvable,multiple inheritance; declaration order not projectable
+CMWnd_Mission_Map,0x0054691C,0x005468B8,1,1,0,76,0,unsolvable,multiple inheritance; declaration order not projectable
+CMWnd_Mission_Objectives,0x005468E0,0x005468CC,1,1,0,76,0,unsolvable,multiple inheritance; declaration order not projectable
+CMWnd_ModBitmap,0x00546818,0x005462DC,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
+CMWnd_ModBriefing,0x00546890,0x005462DC,1,1,1,71,0,unsolvable,"4 override(s) against CMWnd, none labelled"
+CMWnd_ModButton,0x0054669C,0x00546390,1,1,1,74,0,unsolvable,"12 override(s) against CMWnd, none labelled"
+CMWnd_ModChainFrame,0x005467F0,0x005462DC,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
+CMWnd_ModEdit,0x00546764,0x00546494,1,1,1,75,0,unsolvable,"11 override(s) against CMWnd, none labelled"
+CMWnd_ModFrame,0x005467DC,0x005462DC,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
+CMWnd_ModGameMenu,0x005465FC,0x005462DC,1,1,1,71,0,unsolvable,"6 override(s) against CMWnd, none labelled"
+CMWnd_ModInfoScreen,0x00546750,0x00546494,1,1,1,71,0,unsolvable,"4 override(s) against CMWnd, none labelled"
+CMWnd_ModInvObject,0x005467B4,0x0054641C,1,0,0,74,0,unsolvable,no class definition in the 2006 reference source
+CMWnd_ModInvSquare,0x005467C8,0x005462DC,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
+CMWnd_ModMenu,0x005464BC,0x0054678C,1,1,1,73,0,unsolvable,"8 override(s) against CMWnd, none labelled"
+CMWnd_ModMissionMap,0x00546930,0x0054678C,1,1,0,75,0,unsolvable,multiple inheritance; declaration order not projectable
+CMWnd_ModOptionBox,0x005467A0,0x00546304,1,1,1,71,0,unsolvable,"6 override(s) against CMWnd, none labelled"
+CMWnd_ModPlaneFrame,0x00546804,0x005462DC,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
+CMWnd_ModSelectClass,0x00546868,0x005462DC,1,1,1,72,0,unsolvable,"6 override(s) against CMWnd, none labelled"
+CMWnd_ModText,0x00546778,0x00546304,1,1,1,71,0,unsolvable,"5 override(s) against CMWnd, none labelled"
+CMWnd_ModTexture,0x0054678C,0x005462DC,1,1,1,73,0,unsolvable,"7 override(s) against CMWnd, none labelled"
+CMWnd_P4Dialogue,0x005468A4,0x005462DC,1,0,0,71,0,unsolvable,no class definition in the 2006 reference source
+CMWnd_Random,0x005464E4,0x005464BC,1,1,1,73,0,unsolvable,"8 override(s) against CMWnd, none labelled"
+CMWnd_ResizePad,0x00546354,0x005462DC,1,1,1,72,0,unsolvable,"5 override(s) against CMWnd, none labelled"
+CMWnd_SplitWnd,0x0054632C,0x005462DC,1,1,1,72,0,unsolvable,"11 override(s) against CMWnd, none labelled"
+CMWnd_Starview,0x005463E0,0x0053A210,1,1,1,6,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CMWnd_Text,0x00546304,0x005462DC,1,1,1,71,0,unsolvable,"5 override(s) against CMWnd, none labelled"
+CMWnd_Timed,0x005464D0,0x005464BC,1,1,1,73,0,unsolvable,"9 override(s) against CMWnd, none labelled"
+CMWnd_View_Texture,0x00546598,0x0054678C,1,1,1,73,0,unsolvable,"7 override(s) against CMWnd, none labelled"
+CMWnd_Viewport,0x0054641C,0x00546368,1,0,0,76,0,unsolvable,no class definition in the 2006 reference source
+CMWnd_Window,0x00546368,0x005462DC,1,1,1,72,0,unsolvable,"14 override(s) against CMWnd, none labelled"
+CMWnd_XMDView,0x00546430,0x0054641C,1,0,0,72,0,unsolvable,no class definition in the 2006 reference source
+CMapData,0x005469D0,0x0053A210,1,1,1,62,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CParser,0x00545B98,0x0053A210,0,0,0,0,0,unsolvable,no discoverable vtable for the registry record
+CPerfGraph,0x00545BFC,0x0053A210,1,0,0,21,0,unsolvable,no class definition in the 2006 reference source
+CRPG_Object,0x00545FE4,0x0053A210,1,1,1,25,17,solved,
+CRPG_Object_Ammo,0x005460FC,0x00545FF8,1,1,1,71,26,solved,
+CRPG_Object_Char,0x00545FD0,0x00545FE4,1,1,1,22,19,solved,
+CRPG_Object_Collectable,0x0054600C,0x00545FF8,1,0,0,56,0,unsolvable,no class definition in the 2006 reference source
+CRPG_Object_CreatureAttack,0x00546020,0x00545FF8,1,1,1,59,26,solved,
+CRPG_Object_Drill,0x00546070,0x0054605C,1,1,1,59,26,solved,
+CRPG_Object_Gun,0x00546048,0x005460E8,1,1,0,59,0,unsolvable,multiple inheritance; declaration order not projectable
+CRPG_Object_Inventory,0x00546124,0x00545FE4,1,1,1,21,18,solved,
+CRPG_Object_Item,0x00545FF8,0x00545FE4,1,1,1,60,26,solved,
+CRPG_Object_Melee,0x00546034,0x00545FF8,1,1,0,58,0,unsolvable,multiple inheritance; declaration order not projectable
+CRPG_Object_MiniGun,0x0054605C,0x005460E8,1,1,1,59,26,solved,
+CRPG_Object_Pickup,0x00546110,0x00545FF8,1,0,0,56,0,unsolvable,no class definition in the 2006 reference source
+CRPG_Object_Rifle,0x00546084,0x005460E8,1,1,0,59,0,unsolvable,multiple inheritance; declaration order not projectable
+CRPG_Object_ShotGun,0x00546098,0x005460E8,1,1,1,59,26,solved,
+CRPG_Object_ShotGun_Pit,0x005460AC,0x00546098,1,0,0,59,0,unsolvable,no class definition in the 2006 reference source
+CRPG_Object_Summon,0x005460C0,0x00545FF8,1,1,1,59,26,solved,
+CRPG_Object_Throw,0x005460D4,0x005460C0,1,1,1,59,26,solved,
+CRPG_Object_Weapon,0x005460E8,0x005460C0,1,1,1,59,26,solved,
+CRenderContextCapture,0x00545A94,0x0053A210,1,1,0,37,0,unsolvable,multiple inheritance; declaration order not projectable
+CRenderContextXbox,0x00545AE4,0x0053A210,1,0,0,8,0,unsolvable,no class definition in the 2006 reference source
+CSoundContext_Xbox,0x00545BC0,0x0053A210,1,0,0,80,0,unsolvable,no class definition in the 2006 reference source
+CSystemWin32,0x00545AF8,0x0053A210,1,0,0,59,0,unsolvable,no class definition in the 2006 reference source
+CTexture,0x00545B34,0x0053A210,0,0,0,0,0,unsolvable,no discoverable vtable for the registry record
+CTextureContainer_Blur,0x00545CC4,0x0053A30C,1,0,0,29,0,unsolvable,no class definition in the 2006 reference source
+CTextureContainer_EnginePortals,0x00545E54,0x0053A210,1,1,0,24,0,unsolvable,multiple inheritance; declaration order not projectable
+CTextureContainer_Plain,0x00545B70,0x0053A210,1,0,0,30,0,unsolvable,no class definition in the 2006 reference source
+CTextureContainer_RenderCallback,0x00545ECC,0x0053A30C,1,1,0,39,0,unsolvable,multiple inheritance; declaration order not projectable
+CTextureContainer_Screen,0x00545DF0,0x0053A30C,1,1,0,25,0,unsolvable,multiple inheritance; declaration order not projectable
+CTextureContainer_ScreenCopy,0x00545E18,0x00545DF0,1,1,0,25,0,unsolvable,multiple inheritance; declaration order not projectable
+CTextureContainer_ShadowDecals,0x00545DC8,0x0053A30C,1,1,0,29,0,unsolvable,multiple inheritance; declaration order not projectable
+CTextureContainer_Video_XMV,0x00545B0C,0x0053A2F8,1,0,0,44,0,unsolvable,no class definition in the 2006 reference source
+CTextureContainer_VirtualXTC,0x00545BAC,0x0053A210,1,0,0,22,0,unsolvable,no class definition in the 2006 reference source
+CTextureContainer_VirtualXTC2,0x00545BE8,0x0053A210,1,0,0,31,0,unsolvable,no class definition in the 2006 reference source
+CTextureContext,0x00545BD4,0x0053A210,1,0,0,66,0,unsolvable,no class definition in the 2006 reference source
+CWBN_SearchResult,0x0054696C,0x0053A210,1,0,0,20,0,unsolvable,no class definition in the 2006 reference source
+CWClient_Mod,0x005462B4,0x00546C00,1,1,0,373,0,unsolvable,multiple inheritance; declaration order not projectable
+CWFrontEnd_Mod,0x005464A8,0x0053BD70,1,1,0,65,0,unsolvable,multiple inheritance; declaration order not projectable
+CWRes_AGAnimList,0x00546A0C,0x0053A210,1,1,1,24,18,solved,
+CWRes_Anim,0x005469E4,0x0053A210,1,1,1,20,18,solved,
+CWRes_AnimGraph,0x005469F8,0x0053A210,1,1,1,30,6,solved,
+CWRes_Class,0x00546A5C,0x0053A210,1,1,1,22,20,solved,
+CWRes_DLL,0x00546A20,0x0053A210,1,1,1,19,17,solved,
+CWRes_Dialogue,0x00546B10,0x0053A210,1,1,1,23,17,solved,
+CWRes_Model,0x00546A48,0x0053A210,1,1,1,20,18,solved,
+CWRes_Model_Custom,0x00546AC0,0x00546A48,1,1,1,20,18,solved,
+CWRes_Model_Custom_File,0x00546AD4,0x00546AC0,1,1,1,20,18,solved,
+CWRes_Model_XMD,0x00546AAC,0x00546A48,1,1,1,21,19,solved,
+CWRes_Model_XW,0x00546B38,0x00546A48,1,1,1,23,21,solved,
+CWRes_Model_XW2,0x00546B4C,0x00546B38,1,1,1,23,21,solved,
+CWRes_Model_XW3,0x00546B60,0x00546B38,1,1,1,23,21,solved,
+CWRes_Model_XW4,0x00546B74,0x00546B38,1,1,1,23,21,solved,
+CWRes_Registry,0x00546A34,0x0053A210,1,1,1,20,18,solved,
+CWRes_Sound,0x00546AE8,0x0053A210,1,1,1,20,18,solved,
+CWRes_Surface,0x00546A84,0x0053A210,1,1,1,21,19,solved,
+CWRes_Template,0x00546A70,0x0053A210,1,1,1,19,17,solved,
+CWRes_Wave,0x00546AFC,0x0053A210,1,1,1,24,17,solved,
+CWRes_XFC,0x00546A98,0x0053A210,1,1,1,20,18,solved,
+CWRes_XW,0x00546BC4,0x0053A210,1,1,1,19,17,solved,
+CWRes_XWIndex,0x00546B24,0x0053A210,1,1,1,20,18,solved,
+CWRes_XWNavGraph,0x00546BB0,0x0053A210,1,1,1,20,18,solved,
+CWRes_XWNavGrid,0x00546B9C,0x0053A210,1,1,1,20,18,solved,
+CWRes_XWResource,0x00546B88,0x0053A210,1,1,1,21,19,solved,
+CWServer_Mod,0x005462C8,0x00546BEC,1,1,0,277,0,unsolvable,multiple inheritance; declaration order not projectable
+CWireContainer,0x00546BD8,0x0053A210,1,1,1,20,2,solved,
+CWorldDataCore,0x005469BC,0x0053BD5C,1,1,0,99,0,unsolvable,multiple inheritance; declaration order not projectable
+CWorld_BlockNav_Impl,0x00546944,0x0053BC20,1,0,0,47,0,unsolvable,no class definition in the 2006 reference source
+CWorld_ClientCore,0x00546C00,0x0053BD98,1,1,0,319,43,solved,
+CWorld_NavGraph_Path,0x005469A8,0x0053A210,1,1,1,12,11,solved,
+CWorld_Navgraph_Pathfinder_AStar,0x00546994,0x0053BD48,1,1,1,22,9,solved,
+CWorld_ServerCore,0x00546BEC,0x0053BD84,1,1,0,272,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_Anim_Base,0x00545FBC,0x0053A210,1,1,1,22,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CXR_Anim_Keyframe,0x00545D28,0x0053A210,1,1,1,6,2,solved,
+CXR_Anim_Sequence,0x00545EB8,0x0053A210,1,1,1,54,2,solved,
+CXR_Anim_SequenceTracks,0x00545E40,0x0053A210,1,1,1,59,2,solved,
+CXR_BlockNav_Grid,0x00546C50,0x0053A210,1,1,0,11,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_BlockNav_GridBuilder,0x00546C64,0x0053A210,1,1,0,42,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_BlockNav_Grid_GameWorld,0x00546958,0x00546C50,1,1,0,13,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_EngineImpl,0x00545D8C,0x0053A210,1,1,0,65,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_Model_BSP2,0x00545F80,0x0053A210,0,1,0,0,0,unsolvable,no discoverable vtable for the registry record
+CXR_Model_BSP4,0x00545F1C,0x0053A210,1,1,1,57,6,solved,
+CXR_Model_Debris,0x00546138,0x0053A210,1,1,1,40,6,solved,
+CXR_Model_ExplosionDebris,0x00546160,0x00546138,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_Flare,0x00545E90,0x0053A210,1,1,1,34,6,solved,
+CXR_Model_FocusFrame,0x00546188,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_FogVolume,0x00545C4C,0x0053A210,1,1,1,74,6,solved,
+CXR_Model_Impact,0x0054614C,0x0053A210,1,0,0,51,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_InstantTrail2,0x0054619C,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_LaserBeam,0x00546228,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_Line,0x00546264,0x0053A210,1,1,1,34,6,solved,
+CXR_Model_MuzzleAttackDroid,0x005461EC,0x005461B0,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_MuzzleFlame,0x005461B0,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_MuzzleRiot,0x005461C4,0x005461B0,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_MuzzleRiotSingle,0x005461D8,0x005461B0,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_MuzzleShotgun,0x00546200,0x005461B0,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_None,0x00546214,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_Particles,0x0054623C,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_PhysicsPrim,0x00546250,0x0053A210,1,1,1,40,6,solved,
+CXR_Model_RocketTrail,0x00546174,0x0053A210,1,0,0,68,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_Sky,0x00545CB0,0x0053A210,1,1,0,34,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_Model_SpotLightVolume,0x00545CEC,0x0053A210,1,1,1,34,6,solved,
+CXR_Model_Sprite,0x00545F94,0x0053A210,1,1,1,34,6,solved,
+CXR_Model_Sprite2,0x00546278,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_TriangleMesh,0x00545CD8,0x0053A210,1,1,0,52,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_Model_WaterTile,0x0054628C,0x0053A210,1,1,1,47,6,solved,
+CXR_Model_WaterTile2,0x005462A0,0x0054628C,1,1,1,47,6,solved,
+CXR_NavGraph,0x00546C28,0x0053A210,1,1,1,9,9,solved,
+CXR_NavGraph_Builder,0x00546980,0x00546C3C,1,1,1,14,14,solved,
+CXR_NavGraph_Writer,0x00546C3C,0x00546C28,1,1,1,10,10,solved,
+CXR_ParticleContainer,0x00545D00,0x0053A210,1,1,1,36,6,solved,
+CXR_Shader,0x00546C14,0x0053A210,1,1,0,28,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_Skeleton,0x00545E7C,0x0053A210,1,1,1,9,2,solved,
+CXR_SkeletonInstance,0x00545C60,0x0053A210,0,1,1,0,0,unsolvable,no discoverable vtable for the registry record
+CXR_SurfaceContext,0x00545E2C,0x0053A210,1,1,1,28,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CXR_TriangleMeshDecalContainer,0x00545EE0,0x0053A210,1,1,1,55,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CXR_VBContext,0x00545C88,0x0053A210,1,1,1,39,13,solved,
+CXR_VBManager,0x00545C9C,0x0053A210,0,1,1,0,0,unsolvable,no discoverable vtable for the registry record
+CXR_VBOperator_Debug_Normals,0x00545DB4,0x0053A210,1,1,1,15,12,solved,
+CXR_VBOperator_Debug_Tangents,0x00545C74,0x0053A210,1,1,1,15,12,solved,
+CXR_VBOperator_GC_Bump,0x00545C10,0x0053A210,1,1,1,17,11,solved,
+CXR_VBOperator_GenAlphaLava,0x00545FA8,0x0053A210,1,0,0,17,0,unsolvable,no class definition in the 2006 reference source
+CXR_VBOperator_GenColorViewN,0x00545E04,0x0053A210,1,1,1,25,12,solved,
+CXR_VBOperator_GenEnv,0x00545F44,0x0053A210,1,1,1,15,12,solved,
+CXR_VBOperator_GenEnv2,0x00545F30,0x0053A210,1,1,1,15,12,solved,
+CXR_VBOperator_GenReflection,0x00545C24,0x0053A210,1,1,1,15,12,solved,
+CXR_VBOperator_MultiTxt,0x00545D78,0x0053A210,1,1,1,17,13,solved,
+CXR_VBOperator_NV20_Fresnel,0x00545EF4,0x0053A210,1,1,1,87,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CXR_VBOperator_NV20_GenEnv,0x00545D14,0x0053A210,1,1,1,17,13,solved,
+CXR_VBOperator_NV20_RMBM2D,0x00545F58,0x0053A210,1,1,1,21,12,solved,
+CXR_VBOperator_Offset,0x00545DDC,0x0053A210,1,1,1,17,13,solved,
+CXR_VBOperator_Particles,0x00545F6C,0x0053A210,1,1,1,17,13,solved,
+CXR_VBOperator_Rotate,0x00545DA0,0x0053A210,1,1,1,21,12,solved,
+CXR_VBOperator_Scale,0x00545D50,0x0053A210,1,1,1,17,13,solved,
+CXR_VBOperator_Scroll,0x00545F08,0x0053A210,1,1,1,17,13,solved,
+CXR_VBOperator_TextureAnim,0x00545C38,0x0053A210,1,1,1,17,13,solved,
+CXR_VBOperator_Wave,0x00545D3C,0x0053A210,1,1,1,15,12,solved,
+CXRealityApp,0x00545A80,0x0053A210,1,0,0,18,0,unsolvable,no class definition in the 2006 reference source
+CXTL_Device_Joystick,0x00545B20,0x0053A210,1,0,0,28,0,unsolvable,no class definition in the 2006 reference source
+CXW_Surface,0x00545D64,0x0053A210,1,1,1,21,2,solved,
+CXW_SurfaceKeyFrame,0x00545E68,0x0053A210,1,1,1,20,2,solved,
+CXW_SurfaceSequence,0x00545EA4,0x0053A210,1,1,1,20,2,solved,

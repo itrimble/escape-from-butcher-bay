@@ -17,7 +17,9 @@ Two sources of rows:
   appended slots);
 * the inherited rows, generated from ``known_world_slots.csv``: a slot that holds the
   same VA as the labelled CWorld_ServerCore row holds the same function, so the core
-  row's body argument applies unchanged. Those rows say so in the evidence column.
+  row's body argument applies unchanged. Where the server core has no label but the
+  sibling CWorld_ClientCore row at the same offset holds the same VA, that row is the
+  source instead. Those rows say so in the evidence column.
 
 ``--summary`` prints body facts for every slot; ``--write`` writes the table;
 ``--write-symbols`` appends ``SYMBOLS_NEW`` to ``known_symbols.csv``. Nothing here edits
@@ -157,34 +159,52 @@ def table_rows():
             for offset, (method, source, line, confidence, evidence) in SLOTS.items()}
 
     with VTABLES.open() as handle:
-        mod, core_va = {}, {}
+        mod, base_va = {}, {}
         for row in csv.DictReader(handle):
+            offset = int(row["slot_offset"], 16)
             if row["class"] == "CWServer_Mod":
-                mod[int(row["slot_offset"], 16)] = int(row["function_va"], 16)
-            elif row["class"] == "CWorld_ServerCore":
-                core_va[int(row["slot_offset"], 16)] = int(row["function_va"], 16)
-    core = {}
+                mod[offset] = int(row["function_va"], 16)
+            elif row["class"] in ("CWorld_ServerCore", "CWorld_ClientCore"):
+                base_va.setdefault(row["class"], {})[offset] = int(row["function_va"], 16)
+    core, client_core = {}, {}
     with WORLD_SLOTS.open() as handle:
         for row in csv.DictReader(handle):
+            offset = int(row["slot_offset"], 16)
             if row["class"] == "CWorld_ServerCore":
-                core[int(row["slot_offset"], 16)] = row
+                core[offset] = row
+            elif row["class"] == "CWorld_ClientCore":
+                client_core[offset] = row
 
     inherited = 0
     for offset, row in core.items():
         if offset in rows:
             continue
-        if mod.get(offset) != core_va.get(offset):
+        if mod.get(offset) != base_va["CWorld_ServerCore"].get(offset):
             continue
-        evidence = (f"inherited: this table holds 0x{core_va[offset]:08X}, the same "
+        evidence = (f"inherited: this table holds 0x{base_va['CWorld_ServerCore'][offset]:08X}, the same "
                     f"function {row['class']} +0x{offset:03X} names {row['method']} "
                     f"({row['confidence']}); the body argument is the core row's and is not re-derived here")
         rows[offset] = (row["method"], row["source_file"], row["source_line"], row["confidence"], evidence)
         inherited += 1
-    return rows, inherited
+
+    sibling = 0
+    for offset, row in client_core.items():
+        if offset in rows:
+            continue
+        if mod.get(offset) != base_va["CWorld_ClientCore"].get(offset):
+            continue
+        evidence = (f"inherited: this table holds 0x{base_va['CWorld_ClientCore'][offset]:08X} at the "
+                    f"offset where the sibling CWorld_ClientCore row names {row['method']} "
+                    f"({row['confidence']}); the server core table holds the same address but has no "
+                    f"label there, CWorld_ClientCore repeats the CWorld_PhysState prefix, and the body "
+                    f"argument is the client row's and is not re-derived here")
+        rows[offset] = (row["method"], row["source_file"], row["source_line"], row["confidence"], evidence)
+        sibling += 1
+    return rows, inherited, sibling
 
 
 def write_csv(path):
-    rows, inherited = table_rows()
+    rows, inherited, sibling = table_rows()
     with path.open("w", newline="") as handle:
         handle.write(HEADER + "\n")
         writer = csv.writer(handle, quoting=csv.QUOTE_MINIMAL)
@@ -192,7 +212,7 @@ def write_csv(path):
             method, source, line, confidence, evidence = rows[offset]
             writer.writerow(["CWServer_Mod", f"+0x{offset:03X}", method, source, line,
                              confidence, evidence])
-    return len(rows), inherited
+    return len(rows), inherited, sibling
 
 
 # VA -> (name, confidence, rationale). Only VAs that are their own function start and that
@@ -265,6 +285,12 @@ SYMBOLS_NEW = {
                  "CWorld_ServerCore::Render (WServer_Core.cpp:977): context gate, capture/wire-container gate, wire container Render (+0x20). Installed at +0x38C."),
     0x0021A2D0: ("cworld_servercore_simulate_on_tick_up", "high",
                  "CWorld_ServerCore::SimulateOnTickUp (WServer_Simulate.cpp:27): m_SimulationTick++ (+0x2E0), m_SimulationTime += tick (+0x278). Installed at +0x3F4."),
+    0x0020F2F0: ("cwserver_mod_create_client_update", "high",
+                 "CWServer_Mod slot +0x3B4 (CWorld_ServerCore::CreateClientUpdate, WServer_Client.cpp:13): calls +0x3C8 Client_GetPVSPosition twice and walks m_lspObjects (+0x258), m_lspClients (+0x2F0) and m_lspClientInfo (+0x2F8). The same VA the server core table holds at the same offset."),
+    0x0020F870: ("cwserver_mod_create_client_reg_update", "medium",
+                 "CWServer_Mod slot +0x3B8 (CWorld_ServerCore::CreateClientRegUpdate, WServer_Client.cpp:263): builds one type-0xB packet per client from m_lspClients (+0x2F0) and m_lspClientInfo (+0x2F8). Medium because the 2004 body packs into a WPACKET where 2006 sends six zeroed dwords."),
+    0x0020FBD0: ("cwserver_mod_client_get_pvs_position", "high",
+                 "CWServer_Mod slot +0x3C8 (CWorld_ServerCore::Client_GetPVSPosition, WServer_Client.cpp:359): identity matrix, Game_GetObject (+0x37C), Player_GetObject on it, a 0x40-byte Message_SendToObject (+0x334) and row 3 as the result."),
 }
 
 
@@ -297,9 +323,9 @@ def main():
     parser.add_argument("--write-symbols", action="store_true", help="append SYMBOLS_NEW to known_symbols.csv")
     args = parser.parse_args()
     if args.write:
-        rows, inherited = write_csv(OUT)
+        rows, inherited, sibling = write_csv(OUT)
         print(f"wrote {rows} rows to {OUT.relative_to(ROOT)} ({len(SLOTS)} derived from bodies, "
-              f"{inherited} inherited from {WORLD_SLOTS.name})")
+              f"{inherited} inherited from {WORLD_SLOTS.name}, {sibling} from its CWorld_ClientCore rows)")
         return
     if args.write_symbols:
         print(f"appended {write_symbols(SYMBOLS)} rows to {SYMBOLS.relative_to(ROOT)}")

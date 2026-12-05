@@ -427,14 +427,14 @@ Parallel implementations, or one implementation plus platform variants. Generic 
 - `recomp_icall_not_code_log` (5 refs) **[cross-subsystem]** - src/recomp_manual.c:960, xboxrecomp/templates/new-game/src/recomp_manual.c:139
 - `recomp_lookup_manual` (19 refs) **[cross-subsystem]** - src/recomp_manual.c:837, xboxrecomp/templates/new-game/src/recomp_manual.c:88
 - `recomp_unimpl` (1 refs) **[cross-subsystem]** - src/recomp_manual.c:1039, xboxrecomp/templates/new-game/src/recomp_manual.c:185
-- `write_symbols` (13 refs) - tools/function_names/cmwnd_slots.py:437, tools/function_names/cwclient_slots.py:413, tools/function_names/cwclient_slots_pass2.py:161, tools/function_names/cwserver_slots.py:271, tools/function_names/datacore_slots.py:343
+- `write_symbols` (13 refs) - tools/function_names/cmwnd_slots.py:437, tools/function_names/cwclient_slots.py:413, tools/function_names/cwclient_slots_pass2.py:161, tools/function_names/cwserver_slots.py:297, tools/function_names/datacore_slots.py:343
 - `load_functions` (5 refs) - tools/function_names/field_map.py:576, tools/function_names/name_from_profile.py:37, tools/function_names/source_slots.py:231, xboxrecomp/tools/fusion/signatures.py:148
 - `_install` (41 refs) - xboxrecomp/tools/disasm/config.py:73 (static), xboxrecomp/tools/func_id/config.py:124 (static), xboxrecomp/tools/recomp/config.py:140 (static)
 - `configure_from_xbe` (5 refs) - xboxrecomp/tools/disasm/config.py:93, xboxrecomp/tools/func_id/config.py:164, xboxrecomp/tools/recomp/config.py:113
 - `configured_from` (2 refs) - xboxrecomp/tools/disasm/config.py:68, xboxrecomp/tools/func_id/config.py:119, xboxrecomp/tools/recomp/config.py:176
 - `harness_source` (4 refs) - xboxrecomp/tools/conformance/corpus_run.py:253, xboxrecomp/tools/conformance/harness.py:324, xboxrecomp/tools/conformance/xbe_run.py:517
 - `load_generated` (5 refs) - tools/function_names/const_match.py:286, tools/function_names/string_match.py:349, tools/function_names/vtable_map.py:143
-- `write_csv` (7 refs) - tools/function_names/cmwnd_slots.py:427, tools/function_names/cwclient_slots.py:393, tools/function_names/cwserver_slots.py:186
+- `write_csv` (7 refs) - tools/function_names/cmwnd_slots.py:427, tools/function_names/cwclient_slots.py:393, tools/function_names/cwserver_slots.py:206
 - `clone_saves` (8 refs) - tools/mac/bench_matrix.py:185, tools/mac/capture_rt_showcase.py:69
 - `cmd_ls` (2 refs) - xboxrecomp/tools/fusion/svod.py:498, xboxrecomp/tools/xiso/__main__.py:16
 - `color_range_hits_pending` (4 refs) - src/nv2a_gl.c:1849 (static), src/nv2a_metal.mm:1961 (static)

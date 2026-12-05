@@ -1269,9 +1269,9 @@ va,status,basis,reason,symbol
 0x0020e6e0,named,,,world_phys_selection_add_bound_box
 0x0020eb00,named,,,world_phys_selection_add_intersection
 0x0020f170,named,,,world_phys_selection_get
-0x0020f2f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0020f870,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0020fbd0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0020f2f0,named,,,cwserver_mod_create_client_update
+0x0020f870,named,,,cwserver_mod_create_client_reg_update
+0x0020fbd0,named,,,cwserver_mod_client_get_pvs_position
 0x00210b80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00211cb0,named,,,cworld_servercore_set_update
 0x00211d30,named,,,cworld_servercore_get_game_tick_real_time

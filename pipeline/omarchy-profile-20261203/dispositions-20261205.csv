@@ -1168,14 +1168,14 @@ va,status,basis,reason,symbol
 0x001e86e0,named,,,cwres_class_is_precache
 0x001e86f0,named,,,cwres_aganim_list_is_loaded
 0x001e8700,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001ebe80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001ed8a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001ee7d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001ee820,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001eeda0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001eefe0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001ef0d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001ef140,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001ebe80,named,,,cworld_datacore_on_refresh
+0x001ed8a0,named,,,cworld_datacore_resource_async_cache_get_enabled
+0x001ee7d0,named,,,cworld_datacore_get_resource_class_prefix
+0x001ee820,named,,,cworld_datacore_resource_exists
+0x001eeda0,named,,,cworld_datacore_get_resource_index
+0x001eefe0,named,,,cworld_datacore_get_resource_index_by_name
+0x001ef0d0,named,,,cworld_datacore_get_resource
+0x001ef140,named,,,cworld_datacore_get_resource_ref
 0x001f0e50,named,,,cworld_datacore_resource_auto_hibernate
 0x001f2fc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001f3140,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

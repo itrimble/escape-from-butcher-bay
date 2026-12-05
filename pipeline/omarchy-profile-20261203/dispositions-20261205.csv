@@ -1050,7 +1050,7 @@ va,status,basis,reason,symbol
 0x001b36b0,named,,,cmwnd_cube_menu_get_front_end_info
 0x001b36c0,named,,,cmwnd_get_info_member
 0x001b4570,named,,,cmwnd_cube_menu_mrtc_get_runtime_class
-0x001b4580,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001b4580,named,,,cmwnd_cube_menu_ctor
 0x001b46a0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001b4730,named,,,cmwnd_cube_menu_on_message
 0x001b4870,named,,,demo_mode_config
@@ -1064,7 +1064,7 @@ va,status,basis,reason,symbol
 0x001b97a0,named,,,cmwnd_cube_menu_family_deleting_destructor
 0x001bbc20,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001bbeb0,named,,,gui_element_rgn_parse
-0x001bcdb0,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
+0x001bcdb0,named,,,cmwnd_cube_layout_ctor
 0x001bcf60,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
 0x001bcff0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001bd060,named,,,gui_text_input_button_map_build
@@ -1602,21 +1602,21 @@ va,status,basis,reason,symbol
 0x002ed600,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002ed710,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002ed830,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x002ed9a0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x002edaf0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x002edb90,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x002ed9a0,named,,,cstr_get_fmt
+0x002edaf0,named,,,cstr_val_int
+0x002edb90,named,,,cstr_val_fp64
 0x002edc10,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002edc80,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x002edd90,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x002edd90,named,,,cstr_compare
 0x002edf50,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x002edfa0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x002ee1c0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x002edfa0,named,,,cstr_compare_no_case
+0x002ee1c0,named,,,cstr_find
 0x002ee490,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002ee5f0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002ee640,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002ee960,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002eea00,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x002ef080,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
+0x002ef080,named,,,cstr_dopr_format
 0x002ef570,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
 0x002ef620,named,,,number_format_ascii
 0x002efa90,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -1646,12 +1646,12 @@ va,status,basis,reason,symbol
 0x002f0ce0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002f0d10,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002f0ec0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x002f0fe0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x002f0fe0,named,,,cstr_equals_char_ptr
 0x002f1020,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002f1030,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002f10e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002f1380,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x002f13f0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x002f13f0,named,,,cstr_construct_from_strbase
 0x002f14d0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002f1530,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002f1600,rejected,reviewed,"no distinctive literal, constant or named callee",

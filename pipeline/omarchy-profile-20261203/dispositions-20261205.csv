@@ -762,7 +762,7 @@ va,status,basis,reason,symbol
 0x0016be70,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0016bec0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0016c090,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x0016c200,rejected,reviewed,trivial body (fewer than four statements),
+0x0016c200,named,,,cwobject_character_on_message
 0x00170b30,rejected,reviewed,has 2 distinctive literal(s); candidate for string_match,
 0x00171950,named,,,cwobject_character_on_client_net_msg
 0x001720d0,rejected,reviewed,"no distinctive literal, constant or named callee",

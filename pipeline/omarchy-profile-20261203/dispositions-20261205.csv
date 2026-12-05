@@ -2442,7 +2442,7 @@ va,status,basis,reason,symbol
 0x003f0f90,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003f1110,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003f12d0,named,,,sound_ctx_voice_set_volume
-0x003f1370,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003f1370,named,,,ctc_xmvtexture_open
 0x003f1560,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003f15e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003f1660,named,,,sound_ctx_voice3d_set_origin

@@ -398,6 +398,8 @@ def main():
     parser.add_argument("--show", type=int, default=10, help="strongest candidates to print")
     parser.add_argument("--min-coverage", type=float, default=MIN_COVERAGE,
                         help="share of the reference body's constants a match must explain")
+    parser.add_argument("--max-df", type=int, default=DF_LIMIT,
+                        help="drop constants that appear in more reference bodies than this")
     parser.add_argument("--allow-duplicates", action="store_true",
                         help="keep every claimant instead of one body per reference function")
     args = parser.parse_args()
@@ -429,7 +431,7 @@ def main():
             index[key].add(ref_id)
             ref_df[key] += 1
         function["occurrences"] = occurrences
-    generic = {key for key, count in ref_df.items() if count > DF_LIMIT}
+    generic = {key for key, count in ref_df.items() if count > args.max_df}
 
     targets = []
     unresolved = 0

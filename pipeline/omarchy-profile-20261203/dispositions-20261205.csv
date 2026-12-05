@@ -415,14 +415,14 @@ va,status,basis,reason,symbol
 0x000a2710,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000a4040,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000a4200,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
-0x000a4630,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
+0x000a4630,named,,,cai_pathfinder_get_path
 0x000a48e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000a4930,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000a4af0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x000a5320,named,,,cai_path_reset
-0x000a5470,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000a5470,named,,,cai_path_grid_node_dist_sqr
 0x000a55e0,named,,,cai_path_build
-0x000a56e0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000a56e0,named,,,cai_path_is_valid
 0x000a5730,rejected,reviewed,"too large, mixes subsystems",
 0x000a6e80,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000a7730,named,,,crpg_object_item_get_type
@@ -449,7 +449,7 @@ va,status,basis,reason,symbol
 0x000afb90,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000afe20,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000affa0,named,,,fill_particle_array
-0x000b0490,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000b0490,named,,,cai_core_perception_awareness
 0x000b0540,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x000b0b90,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000b0ee0,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -503,7 +503,7 @@ va,status,basis,reason,symbol
 0x000c0aa0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000c0cb0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000c0e10,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000c1070,rejected,reviewed,"too large, mixes subsystems",
+0x000c1070,named,,,cai_core_on_impulse
 0x000c4a40,rejected,reviewed,has 8 distinctive literal(s); candidate for string_match,
 0x000c93e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000c93f0,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -519,9 +519,9 @@ va,status,basis,reason,symbol
 0x000d0cf0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000d26e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000d26f0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000d2750,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000d27c0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000d2800,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000d2750,named,,,cai_action_variety_reduction
+0x000d27c0,named,,,cai_action_is_expired
+0x000d2800,named,,,cai_action_on_start
 0x000d29b0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000d2ac0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000d3630,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -538,13 +538,13 @@ va,status,basis,reason,symbol
 0x000d82e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000d83a0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000d9160,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000d9370,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000d98a0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000d9370,named,,,cai_action_on_quit
+0x000d98a0,named,,,cai_action_check_dead_is_valid
 0x000d9930,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000dc560,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000dc730,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000dc730,named,,,cai_action_hold_on_take_action
 0x000dcb10,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000dcb30,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000dcb30,named,,,cai_action_hold_on_quit
 0x000e0480,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000e0d20,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000e0d70,rejected,reviewed,"no distinctive literal, constant or named callee",

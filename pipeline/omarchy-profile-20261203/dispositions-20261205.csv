@@ -1223,15 +1223,15 @@ va,status,basis,reason,symbol
 0x002053a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002056e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00205f80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00206610,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00206760,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00206610,named,,,world_phys_commit_deferred_scene_graph_linkage
+0x00206760,named,,,world_phys_get_scene_graph_instance
 0x00206790,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00206b80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00206cb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00206ef0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00206b80,named,,,world_phys_get_min_max_box
+0x00206cb0,named,,,world_phys_update_tree_r
+0x00206ef0,named,,,world_phys_insert_position
 0x00207070,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00207500,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x002080c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00207500,named,,,world_phys_intersect_primitives
+0x002080c0,named,,,world_phys_intersect_states
 0x00208320,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002085e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00208ac0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1246,24 +1246,24 @@ va,status,basis,reason,symbol
 0x0020a450,rejected,reviewed,"generic vtable dispatch, nothing distinguishing",
 0x0020ad70,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0020afa0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0020d160,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0020d160,named,,,world_phys_object_set_worldspawn_index
 0x0020d170,named,,,world_phys_object_get_position
 0x0020d1a0,named,,,world_phys_object_get_position_matrix
 0x0020d1d0,named,,,world_phys_object_get_velocity
 0x0020d210,named,,,world_phys_object_get_rot_velocity
-0x0020d5d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0020d6b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0020d7f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0020d820,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0020d5d0,named,,,world_phys_object_set_rotation
+0x0020d6b0,named,,,world_phys_object_set_position_world
+0x0020d7f0,named,,,world_phys_object_set_velocity
+0x0020d820,named,,,world_phys_object_set_velocity_vec3
 0x0020d850,named,,,vec3_add_offset_54
-0x0020d8a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0020d8a0,named,,,world_phys_object_set_rot_velocity
 0x0020dc20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0020dfd0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0020dfd0,named,,,world_phys_object_get_parent
 0x0020e0f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0020e1e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0020e230,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0020e300,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0020e450,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0020e300,named,,,world_phys_selection_add_object
+0x0020e450,named,,,world_phys_selection_add_class
 0x0020e4e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0020e510,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0020e6e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1306,7 +1306,7 @@ va,status,basis,reason,symbol
 0x00214aa0,named,,,cworld_servercore_net_refresh
 0x00215610,named,,,cworld_servercore_netmsg_send_to_object
 0x00215780,named,,,cworld_servercore_netmsg_send_to_client
-0x00215910,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00215910,named,,,world_phys_object_heap_size
 0x00215950,named,,,cworld_servercore_game_get_object_index
 0x00215970,named,,,cworld_servercore_game_get_object
 0x00215990,named,,,cworld_servercore_object_get_cd
@@ -1314,8 +1314,8 @@ va,status,basis,reason,symbol
 0x00215a70,named,,,cworld_servercore_object_get_guid
 0x00215ab0,named,,,cworld_servercore_object_set_dirty
 0x00217110,named,,,cworld_servercore_object_commit_deferred_destruction
-0x00217de0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00219c10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00217de0,named,,,world_phys_intersect_world
+0x00219c10,named,,,world_phys_move_position
 0x0021a280,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0021a2a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0021a2b0,named,,,cworld_servercore_simulate_set_current_local_frame_fraction
@@ -1377,8 +1377,8 @@ va,status,basis,reason,symbol
 0x00226b10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00226c80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00226e50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00227760,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00228e00,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00227760,named,,,world_phys_intersect_world
+0x00228e00,named,,,world_phys_move_position
 0x002291e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00229fc0,named,,,cworld_client_core_precache_status
 0x0022a000,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

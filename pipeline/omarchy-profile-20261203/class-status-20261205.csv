@@ -86,7 +86,7 @@ CMWnd_View_Texture,0x00546598,0x0054678C,1,1,1,73,0,unsolvable,"7 override(s) ag
 CMWnd_Viewport,0x0054641C,0x00546368,1,0,0,76,0,unsolvable,"8 override(s) against CMWnd, none labelled"
 CMWnd_Window,0x00546368,0x005462DC,1,1,1,72,0,unsolvable,"14 override(s) against CMWnd, none labelled"
 CMWnd_XMDView,0x00546430,0x0054641C,1,0,0,72,0,unsolvable,"6 override(s) against CMWnd, none labelled"
-CMapData,0x005469D0,0x0053A210,1,1,1,62,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CMapData,0x005469D0,0x0053A210,1,1,1,62,14,unsolvable,48 of 62 slots unlabelled
 CParser,0x00545B98,0x0053A210,0,0,0,0,0,unsolvable,no discoverable vtable for the registry record
 CPerfGraph,0x00545BFC,0x0053A210,1,1,1,21,10,unsolvable,11 of 21 slots unlabelled
 CRPG_Object,0x00545FE4,0x0053A210,1,1,1,25,17,unsolvable,8 of 25 slots unlabelled
@@ -154,7 +154,7 @@ CWRes_XWResource,0x00546B88,0x0053A210,1,1,1,21,19,unsolvable,2 of 21 slots unla
 CWServer_Mod,0x005462C8,0x00546BEC,1,1,0,277,221,unsolvable,56 of 277 slots unlabelled
 CWireContainer,0x00546BD8,0x0053A210,1,1,1,20,2,unsolvable,18 of 20 slots unlabelled
 CWorldDataCore,0x005469BC,0x0053BD5C,1,1,0,73,73,solved,
-CWorld_BlockNav_Impl,0x00546944,0x0053BC20,1,0,0,47,0,unsolvable,no class definition in the 2006 reference source
+CWorld_BlockNav_Impl,0x00546944,0x0053BC20,1,0,0,33,0,unsolvable,no class definition in the 2006 reference source
 CWorld_ClientCore,0x00546C00,0x0053BD98,1,1,0,319,265,unsolvable,54 of 319 slots unlabelled
 CWorld_NavGraph_Path,0x005469A8,0x0053A210,1,1,1,12,11,unsolvable,1 of 12 slots unlabelled
 CWorld_Navgraph_Pathfinder_AStar,0x00546994,0x0053BD48,1,1,1,22,9,unsolvable,13 of 22 slots unlabelled
@@ -191,7 +191,7 @@ CXR_Model_Sky,0x00545CB0,0x0053A210,1,1,0,34,0,unsolvable,multiple inheritance; 
 CXR_Model_SpotLightVolume,0x00545CEC,0x0053A210,1,1,1,34,6,unsolvable,28 of 34 slots unlabelled
 CXR_Model_Sprite,0x00545F94,0x0053A210,1,1,1,34,6,unsolvable,28 of 34 slots unlabelled
 CXR_Model_Sprite2,0x00546278,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
-CXR_Model_TriangleMesh,0x00545CD8,0x0053A210,1,1,0,52,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_Model_TriangleMesh,0x00545CD8,0x0053A210,1,1,0,52,9,unsolvable,43 of 52 slots unlabelled
 CXR_Model_WaterTile,0x0054628C,0x0053A210,1,1,1,47,6,unsolvable,41 of 47 slots unlabelled
 CXR_Model_WaterTile2,0x005462A0,0x0054628C,1,1,1,47,6,unsolvable,41 of 47 slots unlabelled
 CXR_NavGraph,0x00546C28,0x0053A210,1,1,1,9,9,solved,
@@ -202,7 +202,7 @@ CXR_Shader,0x00546C14,0x0053A210,1,1,0,28,0,unsolvable,multiple inheritance; dec
 CXR_Skeleton,0x00545E7C,0x0053A210,1,1,1,9,2,unsolvable,7 of 9 slots unlabelled
 CXR_SkeletonInstance,0x00545C60,0x0053A210,0,1,1,0,0,unsolvable,no discoverable vtable for the registry record
 CXR_SurfaceContext,0x00545E2C,0x0053A210,1,1,1,28,0,unsolvable,"table present, no slot labelled (drift past a known point)"
-CXR_TriangleMeshDecalContainer,0x00545EE0,0x0053A210,1,1,1,55,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CXR_TriangleMeshDecalContainer,0x00545EE0,0x0053A210,1,1,1,7,0,unsolvable,"table present, no slot labelled (drift past a known point)"
 CXR_VBContext,0x00545C88,0x0053A210,1,1,1,39,13,unsolvable,26 of 39 slots unlabelled
 CXR_VBManager,0x00545C9C,0x0053A210,0,1,1,0,0,unsolvable,no discoverable vtable for the registry record
 CXR_VBOperator_Debug_Normals,0x00545DB4,0x0053A210,1,1,1,15,12,unsolvable,3 of 15 slots unlabelled

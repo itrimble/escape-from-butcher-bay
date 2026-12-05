@@ -260,7 +260,7 @@ va,status,basis,reason,symbol
 0x0004f8d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0004f930,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00050600,named,,,cworld_servercore_is_client
-0x00050610,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00050610,named,,,sound_ctx_noop_stub_1arg
 0x00050760,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00050880,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000509a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1689,7 +1689,7 @@ va,status,basis,reason,symbol
 0x002f4ca0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002f5000,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002f5180,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x002f7550,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x002f7550,named,,,sound_ctx_noop_stub
 0x002f9420,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002f9450,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002f94d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -2406,7 +2406,7 @@ va,status,basis,reason,symbol
 0x003e9820,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003eb190,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003eb840,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003eb850,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x003eb850,named,,,sound_ctx_multistream_play
 0x003eb8a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003eb9e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003eba40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -2427,31 +2427,31 @@ va,status,basis,reason,symbol
 0x003ed250,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003ed330,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003ed390,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003ee010,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x003ee010,named,,,sound_ctx_wave_precache
 0x003ee300,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003ee360,rejected,reviewed,"too large, mixes subsystems",
 0x003ee840,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003eea70,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003eeae0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003eebb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003eec50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f0840,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f0a80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f0d10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f0e10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x003eec50,named,,,sound_ctx_voice_is_playing_index
+0x003f0840,named,,,sound_ctx_voice_create_3d
+0x003f0a80,named,,,sound_ctx_voice_create
+0x003f0d10,named,,,sound_ctx_destroy_voice_record
+0x003f0e10,named,,,sound_ctx_voice_destroy
 0x003f0f90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003f1110,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f12d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x003f12d0,named,,,sound_ctx_voice_set_volume
 0x003f1370,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003f1560,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003f15e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f1660,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f16d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f1740,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f1890,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f1920,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f1940,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f1ad0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x003f1660,named,,,sound_ctx_voice3d_set_origin
+0x003f16d0,named,,,sound_ctx_voice3d_set_velocity
+0x003f1740,named,,,sound_ctx_voice3d_set_min_max_dist
+0x003f1890,named,,,sound_ctx_voice3d_set_occlusion
+0x003f1920,named,,,sound_ctx_listener_set_coordinate_scale
+0x003f1940,named,,,sound_ctx_listener_set_origin
+0x003f1ad0,named,,,sound_ctx_listener_set_velocity
 0x003f1b10,rejected,reviewed,"opaque block, caller-defined meaning",
 0x003f1d80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003f1eb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -2517,17 +2517,17 @@ va,status,basis,reason,symbol
 0x00405900,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00405b80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00405c90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x004065d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x004065d0,named,,,sound_ctx_channel_set_volume
 0x00406700,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00406880,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x004068d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00406a60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00406aa0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00406df0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00406e60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00406e60,named,,,sound_ctx_voice_is_playing
 0x00407710,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x004078b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x004081d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x004081d0,named,,,sound_ctx_multistream_set_volumes
 0x00408d00,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x004097f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00409a30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

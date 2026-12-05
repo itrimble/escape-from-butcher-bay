@@ -27,7 +27,7 @@ VTABLES = ROOT / "tools" / "function_names" / "known_vtables.csv"
 GEN = ROOT / "src" / "recomp" / "gen"
 OUT = ROOT / "tools" / "function_names" / "known_source_slots.csv"
 
-CLASS_RE = re.compile(r"(?:^|\n)[ \t]*(?:template\s*<[^>]*>\s*)?class\s+([A-Za-z_]\w*)\s*(?::\s*([^{;]*))?\{")
+CLASS_RE = re.compile(r"(?:^|\n)[ \t]*(?:template\s*<[^>]*>\s*)?class\s+(?:(?:[A-Z_][A-Z0-9_]*|__declspec\s*\([^)]*\))\s+)*([A-Za-z_]\w*)\s*(?::\s*([^{;]*))?\{")
 VIRT_RE = re.compile(r"^\s*virtual\s+(.*)$")
 NAME_RE = re.compile(r"(~?[A-Za-z_]\w*)\s*\((.*)$")
 CC_RE = re.compile(r"CC:\s*[^,]+,\s*(\d+)\s+params")

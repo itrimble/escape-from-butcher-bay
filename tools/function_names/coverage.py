@@ -38,6 +38,7 @@ CWCLIENT_SLOTS = TOOLS / "known_cwclient_slots.csv"
 CWSERVER_SLOTS = TOOLS / "known_cwserver_slots.csv"
 FAMILY_SLOTS = TOOLS / "known_families_slots.csv"
 PHYS_SLOTS = TOOLS / "known_phys_slots.csv"
+SOUND_SLOTS = TOOLS / "known_sound_slots.csv"
 CLASSES = TOOLS / "known_classes.csv"
 
 DISPOSITIONS = PIPE / "dispositions-20261205.csv"
@@ -52,7 +53,7 @@ REPORTS = (
 )
 
 SLOT_TABLES = (SOURCE_SLOTS, CMWND_SLOTS, WORLD_SLOTS, CWCLIENT_SLOTS, CWSERVER_SLOTS,
-               FAMILY_SLOTS, PHYS_SLOTS)
+               FAMILY_SLOTS, PHYS_SLOTS, SOUND_SLOTS)
 
 REVIEWED = re.compile(r"\*\*([^*]+?)\s*\((\d+)\)\.\*\*")
 VA = re.compile(r"0x[0-9A-Fa-f]{8}")

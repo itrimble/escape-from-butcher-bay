@@ -1,6 +1,6 @@
 class,descriptor_va,base_va,has_table,has_header,chain_ok,slots,labelled_slots,status,reason
 CCExceptionLog,0x00545AA8,0x0053A210,1,1,1,107,13,unsolvable,94 of 107 slots unlabelled
-CConsole,0x00545B48,0x0053A210,1,0,0,30,0,unsolvable,no class definition in the 2006 reference source
+CConsole,0x00545B48,0x0053A210,1,1,0,30,0,unsolvable,multiple inheritance; declaration order not projectable
 CDisplayContextXbox,0x00545AD0,0x0053A210,1,0,0,42,0,unsolvable,no class definition in the 2006 reference source
 CInputContext_XTL,0x00545B84,0x0053A210,1,0,0,49,0,unsolvable,no class definition in the 2006 reference source
 CLogFile,0x00545ABC,0x0053A26C,1,1,1,13,2,unsolvable,11 of 13 slots unlabelled
@@ -88,7 +88,7 @@ CMWnd_Window,0x00546368,0x005462DC,1,1,1,72,0,unsolvable,"14 override(s) against
 CMWnd_XMDView,0x00546430,0x0054641C,1,0,0,72,0,unsolvable,"6 override(s) against CMWnd, none labelled"
 CMapData,0x005469D0,0x0053A210,1,1,1,62,0,unsolvable,"table present, no slot labelled (drift past a known point)"
 CParser,0x00545B98,0x0053A210,0,0,0,0,0,unsolvable,no discoverable vtable for the registry record
-CPerfGraph,0x00545BFC,0x0053A210,1,0,0,21,0,unsolvable,no class definition in the 2006 reference source
+CPerfGraph,0x00545BFC,0x0053A210,1,1,1,21,10,unsolvable,11 of 21 slots unlabelled
 CRPG_Object,0x00545FE4,0x0053A210,1,1,1,25,17,unsolvable,8 of 25 slots unlabelled
 CRPG_Object_Ammo,0x005460FC,0x00545FF8,1,1,1,71,26,unsolvable,45 of 71 slots unlabelled
 CRPG_Object_Char,0x00545FD0,0x00545FE4,1,1,1,22,19,unsolvable,3 of 22 slots unlabelled
@@ -109,20 +109,20 @@ CRPG_Object_Throw,0x005460D4,0x005460C0,1,1,1,59,26,unsolvable,33 of 59 slots un
 CRPG_Object_Weapon,0x005460E8,0x005460C0,1,1,1,59,26,unsolvable,33 of 59 slots unlabelled
 CRenderContextCapture,0x00545A94,0x0053A210,1,1,0,37,0,unsolvable,multiple inheritance; declaration order not projectable
 CRenderContextXbox,0x00545AE4,0x0053A210,1,0,0,8,0,unsolvable,no class definition in the 2006 reference source
-CSoundContext_Xbox,0x00545BC0,0x0053A210,1,0,0,80,0,unsolvable,no class definition in the 2006 reference source
+CSoundContext_Xbox,0x00545BC0,0x0053A210,1,0,0,80,22,unsolvable,58 of 80 slots unlabelled
 CSystemWin32,0x00545AF8,0x0053A210,1,0,0,59,0,unsolvable,no class definition in the 2006 reference source
-CTexture,0x00545B34,0x0053A210,0,0,0,0,0,unsolvable,no discoverable vtable for the registry record
+CTexture,0x00545B34,0x0053A210,0,1,1,0,0,unsolvable,no discoverable vtable for the registry record
 CTextureContainer_Blur,0x00545CC4,0x0053A30C,1,0,0,29,0,unsolvable,no class definition in the 2006 reference source
-CTextureContainer_EnginePortals,0x00545E54,0x0053A210,1,1,0,24,0,unsolvable,multiple inheritance; declaration order not projectable
-CTextureContainer_Plain,0x00545B70,0x0053A210,1,0,0,30,0,unsolvable,no class definition in the 2006 reference source
-CTextureContainer_RenderCallback,0x00545ECC,0x0053A30C,1,1,0,39,0,unsolvable,multiple inheritance; declaration order not projectable
-CTextureContainer_Screen,0x00545DF0,0x0053A30C,1,1,0,25,0,unsolvable,multiple inheritance; declaration order not projectable
-CTextureContainer_ScreenCopy,0x00545E18,0x00545DF0,1,1,0,25,0,unsolvable,multiple inheritance; declaration order not projectable
-CTextureContainer_ShadowDecals,0x00545DC8,0x0053A30C,1,1,0,29,0,unsolvable,multiple inheritance; declaration order not projectable
-CTextureContainer_Video_XMV,0x00545B0C,0x0053A2F8,1,0,0,44,0,unsolvable,no class definition in the 2006 reference source
-CTextureContainer_VirtualXTC,0x00545BAC,0x0053A210,1,0,0,22,0,unsolvable,no class definition in the 2006 reference source
-CTextureContainer_VirtualXTC2,0x00545BE8,0x0053A210,1,0,0,31,0,unsolvable,no class definition in the 2006 reference source
-CTextureContext,0x00545BD4,0x0053A210,1,0,0,66,0,unsolvable,no class definition in the 2006 reference source
+CTextureContainer_EnginePortals,0x00545E54,0x0053A210,1,1,1,24,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CTextureContainer_Plain,0x00545B70,0x0053A210,1,1,1,30,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CTextureContainer_RenderCallback,0x00545ECC,0x0053A30C,1,1,1,39,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CTextureContainer_Screen,0x00545DF0,0x0053A30C,1,1,1,25,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CTextureContainer_ScreenCopy,0x00545E18,0x00545DF0,1,1,1,25,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CTextureContainer_ShadowDecals,0x00545DC8,0x0053A30C,1,1,1,29,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CTextureContainer_Video_XMV,0x00545B0C,0x0053A2F8,1,1,1,44,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CTextureContainer_VirtualXTC,0x00545BAC,0x0053A210,1,1,1,22,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CTextureContainer_VirtualXTC2,0x00545BE8,0x0053A210,1,1,1,31,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CTextureContext,0x00545BD4,0x0053A210,1,1,1,66,19,unsolvable,47 of 66 slots unlabelled
 CWBN_SearchResult,0x0054696C,0x0053A210,1,0,0,20,0,unsolvable,no class definition in the 2006 reference source
 CWClient_Mod,0x005462B4,0x00546C00,1,1,0,373,169,unsolvable,204 of 373 slots unlabelled
 CWFrontEnd_Mod,0x005464A8,0x0053BD70,1,1,0,65,0,unsolvable,multiple inheritance; declaration order not projectable

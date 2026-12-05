@@ -546,20 +546,20 @@ va,status,basis,reason,symbol
 0x000dcb10,named,,,cai_action_hold_on_start
 0x000dcb30,named,,,cai_action_hold_on_quit
 0x000e0480,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000e0d20,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000e0d70,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000e0d20,named,,,cai_action_look_get_estimate
+0x000e0d70,named,,,cai_action_look_on_take_action
 0x000e5b70,named,,,cai_action_check_dead_get_priority
-0x000e5b90,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000e5b90,named,,,cai_action_watch_is_valid
 0x000e5be0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000e5da0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000e5e20,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000e6010,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000e5da0,named,,,cai_action_watch_get_estimate
+0x000e5e20,named,,,cai_action_watch_on_take_action
+0x000e6010,named,,,cai_action_watch_on_quit
 0x000e8ab0,named,,,cai_action_melee_fight_mandatory_devices
 0x000e8c80,named,,,cai_action_is_valid
 0x000e91d0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000ea5a0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000ea5a0,named,,,cai_action_melee_fight_is_valid
 0x000ea700,named,,,cai_action_melee_fight_get_estimate
-0x000ec8c0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000ec8c0,named,,,cai_action_close_get_estimate
 0x000f02e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000f04e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000f0510,rejected,reviewed,"no distinctive literal, constant or named callee",

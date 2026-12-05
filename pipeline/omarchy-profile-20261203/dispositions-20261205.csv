@@ -256,12 +256,12 @@ va,status,basis,reason,symbol
 0x0004ea40,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0004efb0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0004f030,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x0004f8c0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x0004f8c0,named,,,cxr_model_bsp4_phys_get_interface
 0x0004f8d0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0004f930,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00050600,named,,,cworld_servercore_is_client
 0x00050610,named,,,sound_ctx_noop_stub_1arg
-0x00050760,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00050760,named,,,cxr_anim_sequence_tracks_get_frame
 0x00050880,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000509a0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00050f10,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -1796,7 +1796,7 @@ va,status,basis,reason,symbol
 0x00312af0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00312c20,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00312c70,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00312da0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00312da0,named,,,cxr_physics_model_phys_get_medium_desc_array
 0x00313360,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00313380,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003133a0,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -1820,8 +1820,8 @@ va,status,basis,reason,symbol
 0x00320db0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00320f90,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x003230c0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00323140,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00323930,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00323140,named,,,cxr_shader_on_prepare_frame
+0x00323930,named,,,cxr_shader_render_shading
 0x00325a10,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x00326ee0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00327180,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -1831,7 +1831,7 @@ va,status,basis,reason,symbol
 0x00329cd0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00329d20,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00329d30,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00329d40,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00329d40,named,,,cxr_anim_sequence_tracks_get_duration
 0x00329d70,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00329d80,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00329db0,rejected,reviewed,outside the mapped set,
@@ -1938,9 +1938,9 @@ va,status,basis,reason,symbol
 0x00340360,named,,,cmwnd_get_parent
 0x003403d0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00340470,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00343c30,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00343c30,named,,,cxr_anim_sequence_tracks_get_looped_time
 0x00348c20,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00348e90,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00348e90,named,,,cxr_anim_sequence_tracks_get_loop_type
 0x0034c590,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0034c990,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0034cc40,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2058,12 +2058,12 @@ va,status,basis,reason,symbol
 0x0037bfa0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0037ebc0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0037ecf0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x0037f980,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x0037f980,named,,,cxr_model_bsp4_phys_init
 0x0037f9b0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
-0x003808b0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003808b0,named,,,cxr_model_bsp4_phys_intersect_line
 0x00380dc0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
-0x00381f00,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003822a0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00381f00,named,,,cxr_model_bsp4_phys_intersect_box
+0x003822a0,named,,,cxr_model_bsp4_phys_get_medium
 0x00384440,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x0038dd50,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0038def0,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2159,7 +2159,7 @@ va,status,basis,reason,symbol
 0x003a7f80,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x003a87a0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003a8b90,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
-0x003a9100,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003a9100,named,,,cxr_model_bsp4_phys_get_bound_box
 0x003a9270,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003a92a0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x003a9ff0,rejected,reviewed,"no distinctive literal, constant or named callee",

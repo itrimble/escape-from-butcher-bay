@@ -162,13 +162,13 @@ CWorld_ServerCore,0x00546BEC,0x0053BD84,1,1,0,272,205,unsolvable,67 of 272 slots
 CXR_Anim_Base,0x00545FBC,0x0053A210,1,1,1,22,0,unsolvable,"table present, no slot labelled (drift past a known point)"
 CXR_Anim_Keyframe,0x00545D28,0x0053A210,1,1,1,6,2,unsolvable,4 of 6 slots unlabelled
 CXR_Anim_Sequence,0x00545EB8,0x0053A210,1,1,1,54,2,unsolvable,52 of 54 slots unlabelled
-CXR_Anim_SequenceTracks,0x00545E40,0x0053A210,1,1,1,59,2,unsolvable,57 of 59 slots unlabelled
+CXR_Anim_SequenceTracks,0x00545E40,0x0053A210,1,1,1,59,10,unsolvable,49 of 59 slots unlabelled
 CXR_BlockNav_Grid,0x00546C50,0x0053A210,1,1,0,11,0,unsolvable,multiple inheritance; declaration order not projectable
 CXR_BlockNav_GridBuilder,0x00546C64,0x0053A210,1,1,0,42,0,unsolvable,multiple inheritance; declaration order not projectable
 CXR_BlockNav_Grid_GameWorld,0x00546958,0x00546C50,1,1,0,13,0,unsolvable,multiple inheritance; declaration order not projectable
 CXR_EngineImpl,0x00545D8C,0x0053A210,1,1,0,65,58,unsolvable,7 of 65 slots unlabelled
 CXR_Model_BSP2,0x00545F80,0x0053A210,0,1,0,0,0,unsolvable,no discoverable vtable for the registry record
-CXR_Model_BSP4,0x00545F1C,0x0053A210,1,1,1,57,6,unsolvable,51 of 57 slots unlabelled
+CXR_Model_BSP4,0x00545F1C,0x0053A210,1,1,1,48,14,unsolvable,34 of 48 slots unlabelled
 CXR_Model_Debris,0x00546138,0x0053A210,1,1,1,40,6,unsolvable,34 of 40 slots unlabelled
 CXR_Model_ExplosionDebris,0x00546160,0x00546138,1,0,0,40,0,unsolvable,"4 override(s) against CXR_Model_Debris, none labelled"
 CXR_Model_Flare,0x00545E90,0x0053A210,1,1,1,34,6,unsolvable,28 of 34 slots unlabelled
@@ -198,7 +198,7 @@ CXR_NavGraph,0x00546C28,0x0053A210,1,1,1,9,9,solved,
 CXR_NavGraph_Builder,0x00546980,0x00546C3C,1,1,1,14,14,solved,
 CXR_NavGraph_Writer,0x00546C3C,0x00546C28,1,1,1,10,10,solved,
 CXR_ParticleContainer,0x00545D00,0x0053A210,1,1,1,36,6,unsolvable,30 of 36 slots unlabelled
-CXR_Shader,0x00546C14,0x0053A210,1,1,0,28,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_Shader,0x00546C14,0x0053A210,1,1,0,22,2,unsolvable,20 of 22 slots unlabelled
 CXR_Skeleton,0x00545E7C,0x0053A210,1,1,1,9,2,unsolvable,7 of 9 slots unlabelled
 CXR_SkeletonInstance,0x00545C60,0x0053A210,0,1,1,0,0,unsolvable,no discoverable vtable for the registry record
 CXR_SurfaceContext,0x00545E2C,0x0053A210,1,1,1,28,0,unsolvable,"table present, no slot labelled (drift past a known point)"

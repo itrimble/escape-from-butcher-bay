@@ -124,7 +124,7 @@ CTextureContainer_VirtualXTC,0x00545BAC,0x0053A210,1,0,0,22,0,unsolvable,no clas
 CTextureContainer_VirtualXTC2,0x00545BE8,0x0053A210,1,0,0,31,0,unsolvable,no class definition in the 2006 reference source
 CTextureContext,0x00545BD4,0x0053A210,1,0,0,66,0,unsolvable,no class definition in the 2006 reference source
 CWBN_SearchResult,0x0054696C,0x0053A210,1,0,0,20,0,unsolvable,no class definition in the 2006 reference source
-CWClient_Mod,0x005462B4,0x00546C00,1,1,0,373,107,unsolvable,266 of 373 slots unlabelled
+CWClient_Mod,0x005462B4,0x00546C00,1,1,0,373,169,unsolvable,204 of 373 slots unlabelled
 CWFrontEnd_Mod,0x005464A8,0x0053BD70,1,1,0,65,0,unsolvable,multiple inheritance; declaration order not projectable
 CWRes_AGAnimList,0x00546A0C,0x0053A210,1,1,1,24,18,unsolvable,6 of 24 slots unlabelled
 CWRes_Anim,0x005469E4,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabelled
@@ -151,14 +151,14 @@ CWRes_XWIndex,0x00546B24,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabel
 CWRes_XWNavGraph,0x00546BB0,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabelled
 CWRes_XWNavGrid,0x00546B9C,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabelled
 CWRes_XWResource,0x00546B88,0x0053A210,1,1,1,21,19,unsolvable,2 of 21 slots unlabelled
-CWServer_Mod,0x005462C8,0x00546BEC,1,1,0,277,160,unsolvable,117 of 277 slots unlabelled
+CWServer_Mod,0x005462C8,0x00546BEC,1,1,0,277,178,unsolvable,99 of 277 slots unlabelled
 CWireContainer,0x00546BD8,0x0053A210,1,1,1,20,2,unsolvable,18 of 20 slots unlabelled
 CWorldDataCore,0x005469BC,0x0053BD5C,1,1,0,99,0,unsolvable,multiple inheritance; declaration order not projectable
 CWorld_BlockNav_Impl,0x00546944,0x0053BC20,1,0,0,47,0,unsolvable,no class definition in the 2006 reference source
-CWorld_ClientCore,0x00546C00,0x0053BD98,1,1,0,319,147,unsolvable,172 of 319 slots unlabelled
+CWorld_ClientCore,0x00546C00,0x0053BD98,1,1,0,319,200,unsolvable,119 of 319 slots unlabelled
 CWorld_NavGraph_Path,0x005469A8,0x0053A210,1,1,1,12,11,unsolvable,1 of 12 slots unlabelled
 CWorld_Navgraph_Pathfinder_AStar,0x00546994,0x0053BD48,1,1,1,22,9,unsolvable,13 of 22 slots unlabelled
-CWorld_ServerCore,0x00546BEC,0x0053BD84,1,1,0,272,131,unsolvable,141 of 272 slots unlabelled
+CWorld_ServerCore,0x00546BEC,0x0053BD84,1,1,0,272,149,unsolvable,123 of 272 slots unlabelled
 CXR_Anim_Base,0x00545FBC,0x0053A210,1,1,1,22,0,unsolvable,"table present, no slot labelled (drift past a known point)"
 CXR_Anim_Keyframe,0x00545D28,0x0053A210,1,1,1,6,2,unsolvable,4 of 6 slots unlabelled
 CXR_Anim_Sequence,0x00545EB8,0x0053A210,1,1,1,54,2,unsolvable,52 of 54 slots unlabelled

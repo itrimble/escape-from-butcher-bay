@@ -111,7 +111,7 @@ va,status,basis,reason,symbol
 0x0002e4d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002e760,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002e770,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0002e790,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0002e790,named,,,ctexture_context_mrtc_get_runtime_class
 0x0002e800,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002e9c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002eee0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -2463,18 +2463,18 @@ va,status,basis,reason,symbol
 0x003f34d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003f6cb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003f8360,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f8fa0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003f9310,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x003f8fa0,named,,,cperf_graph_plotn
+0x003f9310,named,,,cperf_graph_plot
 0x003f9c90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003f9e20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003f9e30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003fa0d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003fa4c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003fa620,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003fa650,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003fa8d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003fa930,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003fa990,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x003fa4c0,named,,,ctexture_context_alloc_id
+0x003fa620,named,,,ctexture_context_get_texture_flags
+0x003fa650,named,,,ctexture_context_set_texture_param
+0x003fa8d0,named,,,ctexture_context_get_texture_desc
+0x003fa930,named,,,ctexture_context_get_texture_properties
+0x003fa990,named,,,ctexture_context_get_texture_id
 0x003faa20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003faa40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003fab20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

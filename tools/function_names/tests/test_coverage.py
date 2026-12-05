@@ -155,5 +155,60 @@ class ClassStatusTest(unittest.TestCase):
                              f"vtable table has {actual.get(row['class'], 0)}")
 
 
+class ReportConsistencyTest(unittest.TestCase):
+    """The prose tables in the coverage report must match the generated data.
+
+    The tables are written by hand while the CSVs are generated, so they drift.
+    This is the check that caught the report claiming 44 reviewed refusals when
+    the disposition table held 2,281.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.report = (coverage.PIPE / "coverage-20261205.md").read_text()
+        cls.s = coverage.summary()
+
+    def test_numbers_table_matches_summary(self):
+        s = self.s
+        for line in (
+            f"| named among observed | {s['named']:,} (",
+            f"| rejected among observed | {s['rejected']:,} (",
+            f"| — reviewed and refused | {s['reviewed']:,} |",
+            f"| — deferred, not reviewed | {s['deferred']:,} |",
+            f"| symbol rows in the table | {s['named_total']:,} (",
+            f"| registry classes fully solved | {s['solved']:,} (",
+            f"| registry classes unsolvable with evidence | {s['unsolvable']:,} (",
+            f"| vtable slots labelled | {s['labelled_slots']:,} of {s['slots']:,} (",
+        ):
+            self.assertIn(line, self.report, f"report line missing or stale: {line}")
+
+    def test_class_table_matches_the_csv(self):
+        rows = coverage.load_class_status()
+
+        def count(predicate):
+            return sum(1 for r in rows if predicate(r["reason"]))
+
+        buckets = {
+            "unlabelled": count(lambda r: "unlabelled" in r),
+            "override": count(lambda r: "override" in r),
+            "no class definition": count(lambda r: "no class definition" in r),
+            "multiple inheritance": count(lambda r: "multiple inheritance" in r),
+            "drift": count(lambda r: "drift" in r),
+            "no discoverable vtable": count(lambda r: "no discoverable vtable" in r),
+        }
+        solved = sum(1 for r in rows if r["status"] == "solved")
+        self.assertIn(f"| solved | {solved} |", self.report)
+        for n in buckets.values():
+            self.assertIn(f"| unsolvable | {n} |", self.report, f"missing bucket of {n}")
+        self.assertEqual(solved + sum(buckets.values()), len(rows))
+
+    def test_literal_denominator_matches_the_symbol_table(self):
+        total = coverage.count_total_functions()
+        named = len(coverage.load_symbols())
+        self.assertIn(f"| literal, every recompiled function | {total:,} | {named} |", self.report)
+        self.assertIn(f"| named (all symbol rows) | {named} |", self.report)
+        self.assertIn(f"| remaining | **{total - named:,}** |", self.report)
+
+
 if __name__ == "__main__":
     unittest.main()

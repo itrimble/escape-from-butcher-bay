@@ -344,8 +344,14 @@ def match(shipped, index, functions, df):
     best = functions[best_id]
     shared_keys = [key for key in shipped if key in best["occurrences"]]
     unusual = any(df[key] <= UNUSUAL_DF for key in shared_keys)
+    # Margin: a decisive match must beat the runner-up by two to one, or the
+    # runner-up must share nothing in order. This is the automated form of the
+    # judgement a reader makes between "fits" and "also fits".
+    runner = next((item for item in scored[1:] if item[2] != best_id), None)
+    runner_order = runner[0] if runner else 0
+    margin_ok = runner_order == 0 or best_order >= 2 * runner_order
     confidence = "none"
-    if len(tied) == 1:
+    if len(tied) == 1 and margin_ok:
         if best_order >= 3 or (best_order == 2 and unusual):
             confidence = "high"
         elif best_order == 2:

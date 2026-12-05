@@ -320,12 +320,19 @@ def match(shipped, index, functions, name_counts):
     tied = [item for item in scored if item[:2] == (best_order, best_shared)]
     best = functions[best_id]
     shared_literals = [literal for literal in shipped if literal in best["occurrences"]]
+    # Margin: a decisive match must beat the runner-up by two to one, or the
+    # runner-up must share nothing in order. This automates the judgement a
+    # reader makes between "fits" and "also fits".
+    runner = next((item for item in scored[1:] if item[2] != best_id), None)
+    runner_order = runner[0] if runner else 0
+    runner_shared = runner[1] if runner else 0
+    margin_ok = (runner_order < best_order) or (runner_shared < best_shared) or runner is None
     confidence = "none"
-    if len(tied) == 1 and (best_order >= 2 or
+    if len(tied) == 1 and margin_ok and (best_order >= 2 or
                            (best_order == 1 and
                             any(len(literal) >= LONG_LITERAL for literal in shared_literals))):
         confidence = "high"
-    elif len(tied) == 1 and best_order == 1 and \
+    elif len(tied) == 1 and margin_ok and best_order == 1 and \
             name_counts[best["name"].split("::")[-1]] == 1:
         confidence = "medium"
     return {
@@ -397,6 +404,8 @@ def main():
     parser.add_argument("--source", type=Path, default=SOURCE)
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--show", type=int, default=10, help="strongest candidates to print")
+    parser.add_argument("--include-named", action="store_true",
+                        help="audit mode: rescore functions that already carry a name")
     parser.add_argument("--all", action="store_true",
                         help="target every generated body, not just the observed set")
     args = parser.parse_args()
@@ -422,7 +431,7 @@ def main():
     if ex_path.exists():
         with ex_path.open() as ex:
             excluded = {int(r["va"], 16) for r in csv.DictReader(ex)}
-    unnamed = sorted(observed - named - excluded)
+    unnamed = sorted(observed - (set() if getattr(args, "include_named", False) else named) - excluded)
 
     bodies = load_generated(strings)
     starts = sorted(bodies)

@@ -422,7 +422,12 @@ def main():
         observed = {int(m.group(1), 16) for m in GEN_RE.finditer(''.join(
             p.read_text(errors='replace') for p in list(GEN.glob('*.c')) + [MISSING] if p.exists()))}
     named = {int(va, 16) for va in coverage.load_symbols()}
-    unnamed = sorted(observed - named)
+    excluded = set()
+    ex_path = TOOLS / "match_exclusions.csv"
+    if ex_path.exists():
+        with ex_path.open() as ex:
+            excluded = {int(r["va"], 16) for r in csv.DictReader(ex)}
+    unnamed = sorted(observed - named - excluded)
 
     bodies = load_generated(image)
     starts = sorted(bodies)

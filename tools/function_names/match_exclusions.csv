@@ -1,0 +1,2 @@
+va,reason
+0x000188D0,"its 21 literals are option keys (GAME_SUBTITLE_*, CONTROLLER_INVERTYAXIS, GAME_VIBRATION); it is a settings screen the 2006 tree does not contain, and CXRealityApp::RenderStats is 0x001B01D0"

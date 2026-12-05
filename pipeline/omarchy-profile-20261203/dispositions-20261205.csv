@@ -932,7 +932,7 @@ va,status,basis,reason,symbol
 0x00194150,named,,,cmwnd_add_child
 0x00194430,named,,,cmwnd_bring_to_top
 0x001945b0,named,,,cmwnd_kill_focus
-0x00194620,rejected,reviewed,"reviewed: labelled CMWnd_SetFocus (+0x03C) in known_families_slots.csv but left without a symbol, because the translator folded the entry into 0x001945B0 and the profile parser would count a new function",
+0x00194620,rejected,reviewed,"mid-function entry: 0x00194620 is CMWnd slot +0x03C (SetFocus, labelled in known_cmwnd_slots.csv) but sits inside sub_001945B0's range 0x001945B0-0x00194674 behind int3 padding, so a symbol row there splits the parser's function count to 549/819; the name stays in the slot table only",
 0x00194690,named,,,gui_window_child_at
 0x001947b0,named,,,cmwnd_clear
 0x00194850,named,,,cmwnd_do_create
@@ -1157,8 +1157,8 @@ va,status,basis,reason,symbol
 0x001dd7b0,named,,,world_blocknav_units_per_cell
 0x001dd840,named,,,world_blocknav_grid_height_ceil
 0x001deaf0,named,,,nav_grid_cell_world_bounds
-0x001ded60,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001e0920,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001ded60,named,,,block_nav_grid_world_to_cell
+0x001e0920,named,,,wbn_search_result_reset
 0x001e7170,named,,,navgraph_pathfinder_astar_search_destroy
 0x001e7770,named,,,cworld_nav_graph_path_reset
 0x001e78f0,named,,,cworld_nav_graph_path_get_length
@@ -1534,7 +1534,7 @@ va,status,basis,reason,symbol
 0x00242570,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00242880,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x002428e0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00243540,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00243540,named,,,cdisplaycontext_xbox_present
 0x00243a30,named,,,cdisplay_context_xbox_get_frame_buffer
 0x00243a40,named,,,cdisplay_context_xbox_clear_frame_buffer
 0x00243a50,named,,,cdisplay_context_xbox_get_render_context
@@ -1884,8 +1884,8 @@ va,status,basis,reason,symbol
 0x00336300,named,,,ctexturecontainer_render_prepare_frame
 0x00336360,named,,,ctexturecontainer_render_get_texture_id
 0x00336380,named,,,ctexturecontainer_render_get_texture_desc
-0x00336480,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00336b70,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00336480,named,,,texture_container_shadowdecals_prepare_frame
+0x00336b70,named,,,texture_container_shadowdecals_get_num_used
 0x00336bb0,named,,,ctexturecontainer_screen_prepare_frame
 0x00336bd0,named,,,ctexturecontainer_screen_get_snapshot
 0x00336c30,named,,,ctexturecontainer_screen_get_texture_properties
@@ -1967,7 +1967,7 @@ va,status,basis,reason,symbol
 0x00351e80,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00352110,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00354170,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00354250,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00354250,named,,,surface_keyframe_operator_assign
 0x00355d60,named,,,cxw_surface_sequence_get_base_frame
 0x00355f40,named,,,cxw_surface_sequence_get_frame
 0x00356e90,named,,,cxw_surface_get_surface
@@ -2038,7 +2038,7 @@ va,status,basis,reason,symbol
 0x00372390,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00373de0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x00374a70,named,,,cxr_model_triangle_mesh_on_render
-0x00376d20,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00376d20,named,,,trimesh_phys_init
 0x00376e00,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00377330,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x00378710,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2455,7 +2455,7 @@ va,status,basis,reason,symbol
 0x003f1b10,named,,,csound_context_cfilter_cmin_max_cmin_max
 0x003f1d80,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003f1eb0,named,,,sound_ctx_refresh
-0x003f2030,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003f2030,named,,,sound_ctx_advance_clock
 0x003f3140,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003f3280,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003f3380,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2479,7 +2479,7 @@ va,status,basis,reason,symbol
 0x003faa40,named,,,ctexture_context_get_texture_container
 0x003fab20,named,,,ctexture_context_release_texture_all_mipmaps
 0x003fabf0,named,,,ctexture_context_enum_texture_versions
-0x003fac50,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003fac50,named,,,texture_context_make_dirty
 0x003fadc0,named,,,ctexture_context_refresh
 0x003fae80,named,,,ctexture_context_add_texture_class
 0x003fc850,named,,,ctexturecontainer_virtualxtc2_get_texture_desc

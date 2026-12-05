@@ -154,7 +154,7 @@ CWRes_XWResource,0x00546B88,0x0053A210,1,1,1,21,19,unsolvable,2 of 21 slots unla
 CWServer_Mod,0x005462C8,0x00546BEC,1,1,0,277,221,unsolvable,56 of 277 slots unlabelled
 CWireContainer,0x00546BD8,0x0053A210,1,1,1,20,2,unsolvable,18 of 20 slots unlabelled
 CWorldDataCore,0x005469BC,0x0053BD5C,1,1,0,73,73,solved,
-CWorld_BlockNav_Impl,0x00546944,0x0053BC20,1,0,0,33,0,unsolvable,no class definition in the 2006 reference source
+CWorld_BlockNav_Impl,0x00546944,0x0053BC20,1,0,0,33,12,unsolvable,21 of 33 slots unlabelled
 CWorld_ClientCore,0x00546C00,0x0053BD98,1,1,0,319,265,unsolvable,54 of 319 slots unlabelled
 CWorld_NavGraph_Path,0x005469A8,0x0053A210,1,1,1,12,11,unsolvable,1 of 12 slots unlabelled
 CWorld_Navgraph_Pathfinder_AStar,0x00546994,0x0053BD48,1,1,1,22,9,unsolvable,13 of 22 slots unlabelled

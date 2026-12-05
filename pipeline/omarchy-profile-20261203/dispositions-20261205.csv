@@ -1247,10 +1247,10 @@ va,status,basis,reason,symbol
 0x0020ad70,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0020afa0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0020d160,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0020d170,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0020d1a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0020d1d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0020d210,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0020d170,named,,,world_phys_object_get_position
+0x0020d1a0,named,,,world_phys_object_get_position_matrix
+0x0020d1d0,named,,,world_phys_object_get_velocity
+0x0020d210,named,,,world_phys_object_get_rot_velocity
 0x0020d5d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0020d6b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0020d7f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1275,7 +1275,7 @@ va,status,basis,reason,symbol
 0x00210b80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00211cb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00211d30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00211d50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00211d50,named,,,wclient_get_game_tick_time
 0x00211d60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00211f10,named,,,wclient_registry_get_root
 0x00211fd0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1322,24 +1322,24 @@ va,status,basis,reason,symbol
 0x0021a2d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0021a300,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0021c910,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0021e2d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0021e3e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0021e400,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0021e490,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0021e2d0,named,,,wclient_core_get_cmd_delta_time
+0x0021e3e0,named,,,wclient_core_add_cmd
+0x0021e400,named,,,wclient_core_add_cmd_forced
+0x0021e490,named,,,wclient_core_con_cmd
 0x0021f880,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00220cd0,named,,,wclient_get_interactive_state
-0x00220d70,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00220da0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00220db0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00220dd0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00220de0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00220e10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00220e40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00220d70,named,,,wclient_get_time
+0x00220da0,named,,,wclient_get_time_scale
+0x00220db0,named,,,wclient_get_game_tick_real_time
+0x00220dd0,named,,,wclient_get_game_tick
+0x00220de0,named,,,wclient_get_game_time
+0x00220e10,named,,,wclient_get_render_tick_frac
+0x00220e40,named,,,wclient_get_render_time
 0x00220e50,named,,,cworld_client_core_get_last_snapshot_time
-0x00220e90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00220ea0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00220eb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00220ec0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00220e90,named,,,wclient_get_interpolate_time
+0x00220ea0,named,,,wclient_get_moderated_frame_period
+0x00220eb0,named,,,wclient_player_get_local
+0x00220ec0,named,,,wclient_player_get_local_object
 0x00220ed0,named,,,world_game_get_object_index
 0x00220ee0,named,,,wclient_on_registry_change
 0x00220f80,named,,,wclient_registry_get
@@ -1351,20 +1351,20 @@ va,status,basis,reason,symbol
 0x00222d90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00224470,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00224490,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00224560,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x002246e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00224d10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00224560,named,,,wclient_core_net_init_update_buffers
+0x002246e0,named,,,wclient_net_unpack_client_update
+0x00224d10,named,,,wclient_core_net_unpack_game_frame
 0x00224d90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00224dc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00224dc0,named,,,wclient_core_net_unpack_game_frames
 0x00224fe0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00225070,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00225130,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x002251b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00225660,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00225870,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x002259a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x002259d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x002259f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x002251b0,named,,,wclient_core_net_on_message_sound
+0x00225660,named,,,wclient_core_net_on_message_delta_frame
+0x00225870,named,,,wclient_core_net_on_message_obj_net_msg
+0x002259a0,named,,,wclient_core_net_on_message_pause
+0x002259d0,named,,,wclient_core_net_on_message_local_frame_fraction
+0x002259f0,named,,,wclient_core_net_on_process_message
 0x00225b40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00225d10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00225e50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1391,9 +1391,9 @@ va,status,basis,reason,symbol
 0x0022abd0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0022ad70,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0022b810,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0022c190,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0022c1f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0022c470,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0022c190,named,,,wclient_sound_set_game_master_volume
+0x0022c1f0,named,,,wclient_core_sound_is_active
+0x0022c470,named,,,wclient_sound_at
 0x0022c520,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0022c740,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0022cb80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

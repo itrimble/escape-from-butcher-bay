@@ -155,7 +155,7 @@ CWServer_Mod,0x005462C8,0x00546BEC,1,1,0,277,0,unsolvable,multiple inheritance; 
 CWireContainer,0x00546BD8,0x0053A210,1,1,1,20,2,unsolvable,18 of 20 slots unlabelled
 CWorldDataCore,0x005469BC,0x0053BD5C,1,1,0,99,0,unsolvable,multiple inheritance; declaration order not projectable
 CWorld_BlockNav_Impl,0x00546944,0x0053BC20,1,0,0,47,0,unsolvable,no class definition in the 2006 reference source
-CWorld_ClientCore,0x00546C00,0x0053BD98,1,1,0,319,43,unsolvable,276 of 319 slots unlabelled
+CWorld_ClientCore,0x00546C00,0x0053BD98,1,1,0,319,129,unsolvable,190 of 319 slots unlabelled
 CWorld_NavGraph_Path,0x005469A8,0x0053A210,1,1,1,12,11,unsolvable,1 of 12 slots unlabelled
 CWorld_Navgraph_Pathfinder_AStar,0x00546994,0x0053BD48,1,1,1,22,9,unsolvable,13 of 22 slots unlabelled
 CWorld_ServerCore,0x00546BEC,0x0053BD84,1,1,0,272,0,unsolvable,multiple inheritance; declaration order not projectable

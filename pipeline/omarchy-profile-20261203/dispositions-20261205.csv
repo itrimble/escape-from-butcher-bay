@@ -29,7 +29,7 @@ va,status,basis,reason,symbol
 0x00015d50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00015d80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00016610,named,,,crc_console_render_render_rect
-0x000171a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x000171a0,named,,,feed
 0x000188d0,named,,,cxreality_app_render_stats
 0x0001a100,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0001b6f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -162,7 +162,7 @@ va,status,basis,reason,symbol
 0x00038870,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00038bc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00038db0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00038e30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00038e30,named,,,cwobject_crow_check_wall_collision
 0x00039700,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000398f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00039a30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -183,7 +183,7 @@ va,status,basis,reason,symbol
 0x0003d070,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0003d1d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0003d3f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0003d5d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0003d5d0,named,,,mrtc_system_info_cpu_detect
 0x0003dd20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0003de10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0003df20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -443,12 +443,12 @@ va,status,basis,reason,symbol
 0x000af070,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000af0c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000af0d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x000af2e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x000af2e0,named,,,vorbis_encode_setup_managed
 0x000af720,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000af900,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000afb90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000afe20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x000affa0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x000affa0,named,,,fill_particle_array
 0x000b0490,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000b0540,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000b0b90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -475,7 +475,7 @@ va,status,basis,reason,symbol
 0x000b6430,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000b65c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000b67e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x000b6800,rejected,reviewed,"generic vtable dispatch, nothing distinguishing",
+0x000b6800,named,,,cxr_model_electric_fill_beam_strip_array
 0x000b6ce0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000b6dd0,rejected,reviewed,"generic vtable dispatch, nothing distinguishing",
 0x000b78e0,rejected,reviewed,"generic vtable dispatch, nothing distinguishing",
@@ -483,7 +483,7 @@ va,status,basis,reason,symbol
 0x000bcb30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000bccc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000bccf0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x000bdb40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x000bdb40,named,,,cai_core_on_look
 0x000bde40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000bde60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000bdee0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -658,15 +658,15 @@ va,status,basis,reason,symbol
 0x0013ce00,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0013d340,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0013daf0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0013edf0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0013edf0,named,,,cwobject_character_on_refresh_server_only
 0x0013f230,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0013ffe0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00140130,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00140130,named,,,cwobject_character_render_surface_overlay
 0x001405a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00140800,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00140900,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001410c0,named,,,cwobject_character_char_process_control
-0x00142b60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00142b60,named,,,crc_vpformat_set_registers_init
 0x00142c80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00142cc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00142d20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -721,7 +721,7 @@ va,status,basis,reason,symbol
 0x001516b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00156570,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00156c80,named,,,dialog_mode_enter
-0x00157750,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00157750,named,,,cwobject_character_is_valid_dialogue_camera
 0x00157970,rejected,reviewed,"generic vtable dispatch, nothing distinguishing",
 0x00157ae0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00157e40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -738,9 +738,9 @@ va,status,basis,reason,symbol
 0x0015e0e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0015eba0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0015f5f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00161300,rejected,reviewed,"generic vtable dispatch, nothing distinguishing",
+0x00161300,named,,,ccube_setup_projection_texture
 0x00161630,rejected,reviewed,"generic vtable dispatch, nothing distinguishing",
-0x00161da0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00161da0,named,,,cwobject_character_char_find_stuff
 0x001636d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00168a60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00168dc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -779,7 +779,7 @@ va,status,basis,reason,symbol
 0x00172650,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00172c80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00172d20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00173570,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00173570,named,,,cwobject_character_phys_get_user_accelleration
 0x00175a50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00175c40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00176330,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -794,7 +794,7 @@ va,status,basis,reason,symbol
 0x001791e0,named,,,cwobject_character_on_client_render
 0x0017b0e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0017b610,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0017b840,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0017b840,named,,,cwobject_character_on_client_message
 0x0017c800,named,,,cwobject_player_is_predicted
 0x0017c870,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0017c8a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -878,7 +878,7 @@ va,status,basis,reason,symbol
 0x00188a40,named,,,cwclient_mod_sb_render_inventory
 0x00188c30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00188d10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00188d40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00188d40,named,,,cwobject_character_on_client_render_health_hud
 0x0018b4b0,named,,,cwclient_mod_get_view_flags
 0x0018b590,named,,,cwclient_mod_sb_render_main_status
 0x0018b6b0,named,,,cwclient_mod_render_status_bar
@@ -934,7 +934,7 @@ va,status,basis,reason,symbol
 0x001945b0,named,,,cmwnd_kill_focus
 0x00194620,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00194690,named,,,gui_window_child_at
-0x001947b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001947b0,named,,,cmwnd_clear
 0x00194850,named,,,cmwnd_do_create
 0x001948e0,named,,,cmwnd_do_destroy
 0x001949e0,named,,,gui_window_property_table_apply
@@ -1019,7 +1019,7 @@ va,status,basis,reason,symbol
 0x001af5c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001af610,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001af690,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001af720,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001af720,named,,,cwobject_crow_walk
 0x001af820,rejected,reviewed,"generic vtable dispatch, nothing distinguishing",
 0x001afc30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001afc80,rejected,reviewed,"generic vtable dispatch, nothing distinguishing",
@@ -1054,7 +1054,7 @@ va,status,basis,reason,symbol
 0x001b46a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001b4730,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001b4870,named,,,demo_mode_config
-0x001b50e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001b50e0,named,,,cmwnd_cube_menu_on_paint
 0x001b54f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001b5500,named,,,save_profile_capacity_check
 0x001b8cc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1114,7 +1114,7 @@ va,status,basis,reason,symbol
 0x001d3730,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001d37b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001d3820,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001d38f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001d38f0,named,,,cwo_physics_state_get_move_subdivision_size
 0x001d3fb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001d4030,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001d40a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1382,7 +1382,7 @@ va,status,basis,reason,symbol
 0x002291e0,named,,,world_phys_message_send_to_object
 0x00229fc0,named,,,cworld_client_core_precache_status
 0x0022a000,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0022a020,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0022a020,named,,,cworld_client_core_engine_client_enumerate_view
 0x0022a3e0,named,,,wclient_render_get_engine
 0x0022a530,named,,,wclient_render_get_camera
 0x0022a6b0,named,,,wclient_render_get_last_render_camera
@@ -1411,7 +1411,7 @@ va,status,basis,reason,symbol
 0x0022e620,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0022eb90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0022ec40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0022ecc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0022ecc0,named,,,vorbis_encode_setup_init
 0x0022f050,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0022fa90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0022fb30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1499,7 +1499,7 @@ va,status,basis,reason,symbol
 0x00239ae0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00239b60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00239b90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00239cf0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00239cf0,named,,,cmin_distance_to_point_constraint_solver_solve
 0x00239f40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0023a110,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0023a180,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1579,7 +1579,7 @@ va,status,basis,reason,symbol
 0x00253250,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00253910,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00253d30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00253da0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00253da0,named,,,ctm_vertex_frame_read
 0x002547c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002550d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00255160,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1997,7 +1997,7 @@ va,status,basis,reason,symbol
 0x00361d80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00362390,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00363870,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00363960,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00363960,named,,,cxr_model_bsp2_on_render2
 0x00364a20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00364ea0,named,,,cxr_model_prerender
 0x00364ee0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -2033,7 +2033,7 @@ va,status,basis,reason,symbol
 0x0036d810,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0036db30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0036f400,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0036f4b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0036f4b0,named,,,cxr_model_triangle_mesh_vb_render_unified
 0x003707f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00372390,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00373de0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -2084,12 +2084,12 @@ va,status,basis,reason,symbol
 0x00396dd0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00398ed0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00399500,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00399560,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00399560,named,,,cxr_model_bsp3_view_get_clip_box_r_structure_leaf
 0x0039a2d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0039aa00,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0039af50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0039b230,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0039b420,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0039b420,named,,,cxr_model_bsp2_view_get_clip
 0x0039bdf0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0039be40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0039bee0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -2221,7 +2221,7 @@ va,status,basis,reason,symbol
 0x003be140,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003be210,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003be3c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003be480,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x003be480,named,,,crc_attributes_set_default_real
 0x003be560,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003becc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003bf050,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -2367,7 +2367,7 @@ va,status,basis,reason,symbol
 0x003db620,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003dbaa0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003dd190,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003dd320,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x003dd320,named,,,csc_mixer_calculate_frame
 0x003dd4c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003dd5c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003dd5e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -2413,10 +2413,10 @@ va,status,basis,reason,symbol
 0x003ebae0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003ebb10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003ebbd0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003ebc80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x003ebc80,named,,,png_read_filter_row_mmx_paeth
 0x003ec7f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003ecb00,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x003ecbf0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x003ecbf0,named,,,ctc_xmvtexture_open
 0x003ecc90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003ecd50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003ece10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -2452,7 +2452,7 @@ va,status,basis,reason,symbol
 0x003f1920,named,,,sound_ctx_listener_set_coordinate_scale
 0x003f1940,named,,,sound_ctx_listener_set_origin
 0x003f1ad0,named,,,sound_ctx_listener_set_velocity
-0x003f1b10,rejected,reviewed,"opaque block, caller-defined meaning",
+0x003f1b10,named,,,csound_context_cfilter_cmin_max_cmin_max
 0x003f1d80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003f1eb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003f2030,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -2618,7 +2618,7 @@ va,status,basis,reason,symbol
 0x004218e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00421e83,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00421fd0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00422825,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00422825,named,,,cxr_vbmanager_add_vbarray
 0x00422f8d,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00422fa0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00423181,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -2741,7 +2741,7 @@ va,status,basis,reason,symbol
 0x0049a2f3,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0049a383,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0049a4f4,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0049a56d,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0049a56d,named,,,cxr_model_particles_torch_fire_render_particles
 0x0049a901,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0049a928,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0049aa92,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

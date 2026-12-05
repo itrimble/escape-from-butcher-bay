@@ -1141,21 +1141,21 @@ va,status,basis,reason,symbol
 0x001d9a20,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x001da320,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001da480,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001dbb90,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001dbc40,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001dbcb0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001dbd70,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001dbb90,named,,,world_blocknav_release_search_instance
+0x001dbc40,named,,,world_blocknav_is_outside_grid_boundaries_impl
+0x001dbcb0,named,,,world_blocknav_is_outside_grid_boundaries
+0x001dbd70,named,,,world_blocknav_is_traversable
 0x001dbf10,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001dc730,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001dc930,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001dcab0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
+0x001dc930,named,,,world_blocknav_is_traversable_impl
+0x001dcab0,named,,,world_blocknav_is_ground_traversable_impl
 0x001dcfd0,named,,,block_nav_segment_cell_trace
-0x001dd1d0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001dd2a0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001dd5e0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001dd6f0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001dd7b0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001dd840,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001dd1d0,named,,,world_blocknav_is_on_ground_impl
+0x001dd2a0,named,,,world_blocknav_is_on_ground
+0x001dd5e0,named,,,world_blocknav_get_grid_position
+0x001dd6f0,named,,,world_blocknav_get_world_position
+0x001dd7b0,named,,,world_blocknav_units_per_cell
+0x001dd840,named,,,world_blocknav_grid_height_ceil
 0x001deaf0,named,,,nav_grid_cell_world_bounds
 0x001ded60,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001e0920,rejected,reviewed,"no distinctive literal, constant or named callee",

@@ -1999,7 +1999,7 @@ va,status,basis,reason,symbol
 0x00363870,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00363960,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00364a20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00364ea0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00364ea0,named,,,cxr_model_prerender
 0x00364ee0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00364fb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00366ac0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

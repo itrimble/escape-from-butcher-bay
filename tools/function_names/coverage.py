@@ -343,6 +343,20 @@ def write_all():
     return len(rows), len(classes)
 
 
+def families(limit=10):
+    """Remaining observed slot entries per class, largest first."""
+    observed = load_dumps()
+    named = load_symbols()
+    per_class = {}
+    for row in read_csv(VTABLES):
+        va = row["function_va"].lower()
+        if va in observed and va not in named:
+            per_class[row["class"]] = per_class.get(row["class"], 0) + 1
+    for cls, count in sorted(per_class.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]:
+        print(f"  {count:4d}  {cls}")
+    return 0
+
+
 def check():
     s = summary()
     if not s["ok"]:
@@ -482,6 +496,8 @@ def main():
     parser.add_argument("--audit-classes", action="store_true")
     parser.add_argument("--audit-parser", action="store_true")
     parser.add_argument("--audit-csv", action="store_true")
+    parser.add_argument("--families", action="store_true",
+                        help="largest remaining families by observed unnamed slot entries")
     parser.add_argument("--json", action="store_true", help="print the summary as JSON")
     args = parser.parse_args()
 
@@ -496,6 +512,8 @@ def main():
         return audit_parser()
     if args.audit_csv:
         return audit_csv()
+    if args.families:
+        return families()
     if args.check:
         return check()
     s = summary()

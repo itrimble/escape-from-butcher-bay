@@ -206,6 +206,7 @@ class ReportConsistencyTest(unittest.TestCase):
         total = coverage.count_total_functions()
         named = len(coverage.load_symbols())
         self.assertIn(f"| literal, every recompiled function | {total:,} | {named:,} |", self.report)
+        self.assertIn(f"| observed (the five dumps) | {self.s['observed']:,} | {self.s['named']:,} |", self.report)
         self.assertIn(f"| named (all symbol rows) | {named:,} |", self.report)
         self.assertIn(f"| remaining | **{total - named:,}** |", self.report)
 

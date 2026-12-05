@@ -1286,8 +1286,8 @@ va,status,basis,reason,symbol
 0x00212980,named,,,cworld_servercore_message_send_to_target_name
 0x00212a10,named,,,cworld_servercore_message_send_to_selection
 0x00212ab0,named,,,cworld_servercore_message_queue_flush
-0x00212c20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00212c80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00212c20,named,,,cworld_servercore_sound_on
+0x00212c80,named,,,cworld_servercore_sound_at
 0x00212cd0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00212df0,named,,,cworld_servercore_render
 0x00212ef0,named,,,cworld_servercore_debug_get_render

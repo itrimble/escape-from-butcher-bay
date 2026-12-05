@@ -209,28 +209,24 @@ they name: the four overloads land on `MWindows.h:390`, `389`, `392` and `391`, 
 `CMWnd_CenterImage` `+0x14` points at its own `OnPaint` override in `MWinCtrlMod.h:537`, not at
 the base declaration.
 
-## Correction, 2026-12-05
+## Correction, 2026-12-05, superseded the same day
 
-The prefix solve above assumes `+0x38` is `GetParent` because that is the ninth declared virtual.
-The caller says otherwise. `gui_child_window_find_by_class` (`0x00195980`) reads `[ebx] + 0x38`,
-compares the result with a loop index held in `esi`, and then calls `+0x44` with that index to
-fetch a child (`recomp_0020.c:22131-22145`). A parent pointer cannot be a loop bound. The body at
-`0x00340360` returns `[this+0x10]`, and `DoCreate` stores its parent argument there, so the field
-is a parent field while the virtual at `+0x38` is used as a count.
+This section first argued that `+0x38` is a child count, because `0x00195980` reads `[ebx]+0x38`,
+compares the result with an index in `esi`, and passes that index to `+0x44`. The receiver is what
+was wrong: `ebx` is a `CRegistry`, not a window. The same body compares slot `+0x158` with the
+string `WINDOW` (`0x4F5E50`), calls `+0x9C` with `CLASSNAME` (`0x4FA040`), builds `CMWnd_`
+(`0x505A48`) from `+0x160` and calls `0x00195DF0`, which is registry-driven window creation. The
+registry carries its own `GetNumChildren`/`GetChild` at the same offsets, so the loop belongs to
+the registry and says nothing about `CMWnd`.
 
-That means the 2006 declaration order does not line up with this binary at the ninth virtual, and
-therefore `P = 6` is a hypothesis confirmed by one anchor (`+0x54` / `DoCreate`) and contradicted
-by another (`+0x38`). Two consequences:
+`CMWnd +0x38` is therefore `GetParent`, returning `m_pWndParent` at `+0x10`, and the `P = 6`
+prefix stands. `0x00340360` is `cmwnd_get_parent` and `0x00195980` is
+`cmwnd_create_children_registry`; both rows in `known_symbols.csv` were corrected. The CMWnd
+family is now solved slot by slot in `cmwnd-order-20261205.md`, so the comment below about
+withholding it no longer applies.
 
-- The eight names added to `known_symbols.csv` rest on bodies that match their source
-  implementations (add/remove child, do create/destroy, fetch input, item access, item count), so
-  they stand on their own; the slot they were assigned to is a separate question.
-- The 2,374-row `known_source_slots.csv` is filtered to the 1,098 rows outside the CMWnd family
-  (80 classes, 655 of them high confidence) before it is committed. The window rows stay out
-  until that family is re-solved from body anchors, because their order drifted before the ninth
-  virtual. Regenerate with
-  `python3 tools/function_names/source_slots.py --write --exclude-prefix CMWnd`.
-
-A corrected pass should solve the prefix per class family from two body-verified anchors, then
-report how far the declaration order survives after that point. For CMWnd the drift starts before
-the ninth virtual, so the window family will need its own ordering.
+The 2,374-row candidate table was still filtered to the 1,098 non-window rows at the time it was
+committed, because those were the rows the order argument carried; the window rows come from the
+separate body-anchored pass, not from this file. Regenerate the filtered set with
+`python3 tools/function_names/source_slots.py --write --exclude-prefix CMWnd`, and the window
+table with `python3 tools/function_names/cmwnd_slots.py --write`.

@@ -861,7 +861,7 @@ va,status,basis,reason,symbol
 0x00186f10,named,,,cwclient_mod_can_render_world
 0x00186f90,named,,,cwclient_mod_get_interactive_state
 0x00187250,named,,,cwclient_mod_net_on_process_message
-0x00187330,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00187330,named,,,cwclient_mod_net_unpack_client_reg_update
 0x001873b0,named,,,cwclient_mod_gui_get_windows_resource
 0x00187440,named,,,debug_screenshot_script
 0x001874d0,named,,,cwclient_mod_set_inventory_window

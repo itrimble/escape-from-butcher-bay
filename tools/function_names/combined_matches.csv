@@ -1,0 +1,4 @@
+va,body_start,reference_function,reference_file,reference_line,shared_constants,score,coverage,shared_callees,agreement
+0x0013DAF0,0x0013DAF0,CWObject_Character::OnPhysicsEvent,P5/Projects/Main/GameClasses/WObj_CharPhys.cpp,2006,f:0.05;f:20;f:5;f:60,4,0.50,cwobject_character_char_find_stuff,cwobject_character_char_find_stuff -> CWObject_Character::Char_FindStuff
+0x00202960,0x00202960,CWFrontEnd::OnRender,P5/Shared/MOS/Classes/GameWorld/FrontEnd/WFrontEnd.cpp,324,i:640;i:480,2,0.40,cwfrontend_mod_on_post_render_interface,cwfrontend_mod_on_post_render_interface -> CWFrontEnd::OnPostRenderInterface;cwfrontend_mod_on_post_render_interface -> CWFrontEnd_Mod::OnPostRenderInterface
+0x00315A20,0x00315A20,CXR_Util::Render_Surface,P5/Shared/MOS/XR/XRUtilRS.cpp,573,i:4294967295;f:-0.5;f:8;i:4278190080,4,0.50,cxr_vboperator_on_test_hw_accelerated,cxr_vboperator_on_test_hw_accelerated -> CXR_VBOperator::OnTestHWAccelerated

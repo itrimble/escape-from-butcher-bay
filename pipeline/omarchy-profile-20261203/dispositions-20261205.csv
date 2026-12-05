@@ -657,7 +657,7 @@ va,status,basis,reason,symbol
 0x0013cd40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0013ce00,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0013d340,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0013daf0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0013daf0,named,,,cwobject_character_on_physics_event
 0x0013edf0,named,,,cwobject_character_on_refresh_server_only
 0x0013f230,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0013ffe0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1215,7 +1215,7 @@ va,status,basis,reason,symbol
 0x002022a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002028f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00202940,named,,,cwfrontend_mod_get_cursor_window
-0x00202960,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00202960,named,,,cwfrontend_on_render
 0x00202cc0,named,,,cwfrontend_mod_con_cg_rootmenu
 0x00203090,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00204c10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1808,7 +1808,7 @@ va,status,basis,reason,symbol
 0x00314bb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00314ca0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003151c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00315a20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00315a20,named,,,cxr_util_render_surface
 0x00320440,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00320800,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00320870,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

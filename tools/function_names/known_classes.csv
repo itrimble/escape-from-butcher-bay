@@ -1,5 +1,5 @@
 class,descriptor_va,base_va,has_table,has_header,chain_ok,slots,labelled_slots,status,reason
-CCExceptionLog,0x00545AA8,0x0053A210,1,1,1,107,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CCExceptionLog,0x00545AA8,0x0053A210,1,1,1,107,13,unsolvable,94 of 107 slots unlabelled
 CConsole,0x00545B48,0x0053A210,1,0,0,30,0,unsolvable,no class definition in the 2006 reference source
 CDisplayContextXbox,0x00545AD0,0x0053A210,1,0,0,42,0,unsolvable,no class definition in the 2006 reference source
 CInputContext_XTL,0x00545B84,0x0053A210,1,0,0,49,0,unsolvable,no class definition in the 2006 reference source
@@ -166,14 +166,14 @@ CXR_Anim_SequenceTracks,0x00545E40,0x0053A210,1,1,1,59,2,unsolvable,57 of 59 slo
 CXR_BlockNav_Grid,0x00546C50,0x0053A210,1,1,0,11,0,unsolvable,multiple inheritance; declaration order not projectable
 CXR_BlockNav_GridBuilder,0x00546C64,0x0053A210,1,1,0,42,0,unsolvable,multiple inheritance; declaration order not projectable
 CXR_BlockNav_Grid_GameWorld,0x00546958,0x00546C50,1,1,0,13,0,unsolvable,multiple inheritance; declaration order not projectable
-CXR_EngineImpl,0x00545D8C,0x0053A210,1,1,0,65,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_EngineImpl,0x00545D8C,0x0053A210,1,1,0,65,58,unsolvable,7 of 65 slots unlabelled
 CXR_Model_BSP2,0x00545F80,0x0053A210,0,1,0,0,0,unsolvable,no discoverable vtable for the registry record
 CXR_Model_BSP4,0x00545F1C,0x0053A210,1,1,1,57,6,unsolvable,51 of 57 slots unlabelled
 CXR_Model_Debris,0x00546138,0x0053A210,1,1,1,40,6,unsolvable,34 of 40 slots unlabelled
 CXR_Model_ExplosionDebris,0x00546160,0x00546138,1,0,0,40,0,unsolvable,"4 override(s) against CXR_Model_Debris, none labelled"
 CXR_Model_Flare,0x00545E90,0x0053A210,1,1,1,34,6,unsolvable,28 of 34 slots unlabelled
 CXR_Model_FocusFrame,0x00546188,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
-CXR_Model_FogVolume,0x00545C4C,0x0053A210,1,1,1,74,6,unsolvable,68 of 74 slots unlabelled
+CXR_Model_FogVolume,0x00545C4C,0x0053A210,1,1,1,74,30,unsolvable,44 of 74 slots unlabelled
 CXR_Model_Impact,0x0054614C,0x0053A210,1,0,0,51,0,unsolvable,no class definition in the 2006 reference source
 CXR_Model_InstantTrail2,0x0054619C,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
 CXR_Model_LaserBeam,0x00546228,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source

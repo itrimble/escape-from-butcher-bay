@@ -89,7 +89,7 @@ va,status,basis,reason,symbol
 0x0002bba0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002bcd0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002bf60,named,,,object_release
-0x0002c360,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0002c360,named,,,ccexception_log_mrtc_get_runtime_class
 0x0002c370,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002c750,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002c890,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1667,7 +1667,7 @@ va,status,basis,reason,symbol
 0x002f2530,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002f2630,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002f2730,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x002f3600,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x002f3600,named,,,ccexception_log_exception_avail
 0x002f3940,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002f3d40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002f3e20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1875,8 +1875,8 @@ va,status,basis,reason,symbol
 0x003341c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00334f50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00334f70,named,,,cwres_xwresource_get_data_size
-0x00334f90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00334fa0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00334f90,named,,,cxr_engine_impl_get_vcdepth
+0x00334fa0,named,,,cxr_engine_impl_get_debug_flags
 0x00334fb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00335b50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00335ba0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1901,34 +1901,34 @@ va,status,basis,reason,symbol
 0x00338700,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00338780,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003387d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00339990,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00339ac0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033b510,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033b5c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033b800,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033b810,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033b850,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033b8c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00339990,named,,,cxr_engine_impl_set_debug_font
+0x00339ac0,named,,,cxr_engine_impl_render_model
+0x0033b510,named,,,cxr_engine_impl_render_add_model
+0x0033b5c0,named,,,cxr_engine_impl_render_light_add_dynamic_light
+0x0033b800,named,,,cxr_engine_impl_get_vbm
+0x0033b810,named,,,cxr_engine_impl_get_vc
+0x0033b850,named,,,cxr_engine_impl_get_fog_state
+0x0033b8c0,named,,,cxr_engine_impl_get_sc
 0x0033b8d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033b930,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0033b930,named,,,cxr_engine_impl_vbm_begin
 0x0033b990,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033bad0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033bff0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033c5a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033c5e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033c7f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0033bad0,named,,,cxr_engine_impl_vbm_clear_dependencies
+0x0033bff0,named,,,cxr_engine_impl_engine_build_view_context
+0x0033c5a0,named,,,cxr_engine_impl_engine_set_current_vc
+0x0033c5e0,named,,,cxr_engine_impl_engine_rvc_pre_portal
+0x0033c7f0,named,,,cxr_engine_impl_engine_rvc_render_portals
 0x0033d9d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0033da20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033da30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033e5a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033e6e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033ebc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033ec00,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033ec40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033edf0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033eea0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033f150,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0033f160,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0033da30,named,,,cxr_engine_impl_engine_render_view_context
+0x0033e5a0,named,,,cxr_engine_impl_engine_set_render_context
+0x0033e6e0,named,,,cxr_engine_impl_engine_render
+0x0033ebc0,named,,,cxr_engine_impl_set_default_attrib
+0x0033ec00,named,,,cxr_engine_impl_get_interface
+0x0033ec40,named,,,cxr_engine_impl_get_var
+0x0033edf0,named,,,cxr_engine_impl_get_varf
+0x0033eea0,named,,,cxr_engine_impl_set_var
+0x0033f150,named,,,cxr_engine_impl_get_engine_time
+0x0033f160,named,,,cxr_engine_impl_set_engine_time
 0x0033faf0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00340070,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00340180,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

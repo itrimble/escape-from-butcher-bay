@@ -214,7 +214,7 @@ CXR_VBOperator_GenEnv,0x00545F44,0x0053A210,1,1,1,15,12,unsolvable,3 of 15 slots
 CXR_VBOperator_GenEnv2,0x00545F30,0x0053A210,1,1,1,15,12,unsolvable,3 of 15 slots unlabelled
 CXR_VBOperator_GenReflection,0x00545C24,0x0053A210,1,1,1,15,12,unsolvable,3 of 15 slots unlabelled
 CXR_VBOperator_MultiTxt,0x00545D78,0x0053A210,1,1,1,17,13,unsolvable,4 of 17 slots unlabelled
-CXR_VBOperator_NV20_Fresnel,0x00545EF4,0x0053A210,1,1,1,87,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CXR_VBOperator_NV20_Fresnel,0x00545EF4,0x0053A210,1,1,1,19,14,unsolvable,5 of 19 slots unlabelled
 CXR_VBOperator_NV20_GenEnv,0x00545D14,0x0053A210,1,1,1,17,13,unsolvable,4 of 17 slots unlabelled
 CXR_VBOperator_NV20_RMBM2D,0x00545F58,0x0053A210,1,1,1,21,12,unsolvable,9 of 21 slots unlabelled
 CXR_VBOperator_Offset,0x00545DDC,0x0053A210,1,1,1,17,13,unsolvable,4 of 17 slots unlabelled

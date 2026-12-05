@@ -1,0 +1,71 @@
+[
+  {
+    "va": "0x0001EB40",
+    "name": "copy_vec4",
+    "subsystem": "math",
+    "confidence": "high",
+    "actions": [
+      "move"
+    ],
+    "rationale": "Copies four dwords (16 bytes) from pointer arg1 to pointer arg2; no other side effects.",
+    "source": "src/recomp/gen/recomp_0000.c:36090"
+  },
+  {
+    "va": "0x00169C50",
+    "name": "object_flag20_query",
+    "subsystem": "gameplay",
+    "confidence": "high",
+    "actions": [
+      "interact"
+    ],
+    "rationale": "Returns the object (or object+8) only when it and its child are non-null and byte +0x24 has bit 0x20; otherwise returns 0.",
+    "source": "src/recomp/gen/recomp_0018.c:54799"
+  },
+  {
+    "va": "0x00187440",
+    "name": "copy_object_block_188c",
+    "subsystem": "ui",
+    "confidence": "medium",
+    "actions": [
+      "attack"
+    ],
+    "rationale": "After sub_00015B60, copies 0x3F dwords from a stack buffer into object+0x188C; observed in the attack window.",
+    "source": "src/recomp/gen/recomp_0019.c:25633"
+  },
+  {
+    "va": "0x001A82E0",
+    "name": "ui_vtable_call_94",
+    "subsystem": "ui",
+    "confidence": "medium",
+    "actions": [
+      "pause"
+    ],
+    "rationale": "Loads object+0x1C and calls virtual slot +0x94 with 0x506B4C; observed only while the pause menu is open.",
+    "source": "src/recomp/gen/recomp_0022.c:6067"
+  },
+  {
+    "va": "0x003FA0D0",
+    "name": "render_present_list",
+    "subsystem": "renderer",
+    "confidence": "medium",
+    "actions": [
+      "pause"
+    ],
+    "rationale": "Initializes a 0x517C08 object and walks the list at 0x545BD4, calling vtable slots; observed in the pause/render path.",
+    "source": "src/recomp/gen/recomp_0049.c:28964"
+  },
+  {
+    "va": "0x0049B476",
+    "name": "dsound_callback_loop",
+    "subsystem": "audio",
+    "confidence": "seeded",
+    "actions": [
+      "attack",
+      "interact",
+      "move",
+      "pause"
+    ],
+    "rationale": "Loops on the function pointer loaded from 0x004EE5B8; 0x0049B4AA is the return site of the wild audio call.",
+    "source": ""
+  }
+]

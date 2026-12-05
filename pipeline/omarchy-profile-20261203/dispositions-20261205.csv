@@ -676,7 +676,7 @@ va,status,basis,reason,symbol
 0x00143180,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00143270,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001435e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00146560,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00146560,named,,,cwobject_character_char_evolve_client_effects
 0x00146ec0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00146f20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00146ff0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -730,7 +730,7 @@ va,status,basis,reason,symbol
 0x00158370,rejected,reviewed,"generic vtable dispatch, nothing distinguishing",
 0x00158670,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00158750,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00159140,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00159140,named,,,cwobject_character_evaldialogue_link_client
 0x0015a030,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0015a550,rejected,reviewed,"generic vtable dispatch, nothing distinguishing",
 0x0015a7c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -795,7 +795,7 @@ va,status,basis,reason,symbol
 0x0017b0e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0017b610,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0017b840,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0017c800,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0017c800,named,,,cwobject_player_is_predicted
 0x0017c870,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0017c8a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0017c8f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

@@ -940,7 +940,7 @@ va,status,basis,reason,symbol
 0x001949e0,named,,,gui_window_property_table_apply
 0x00195980,named,,,cmwnd_create_children_registry
 0x00195df0,named,,,cmwnd_create_from_registry
-0x00195f40,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00195f40,named,,,cmwnd_ctor
 0x00196090,named,,,cmwnd_destructor
 0x001961c0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x00196520,named,,,cmwnd_add_font
@@ -1059,8 +1059,8 @@ va,status,basis,reason,symbol
 0x001b5500,named,,,save_profile_capacity_check
 0x001b8cc0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001b8ce0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001b90d0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001b9130,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001b90d0,named,,,cmwnd_cube_menu_new_instance
+0x001b9130,named,,,cmwnd_cube_menu_fork_new_instance
 0x001b97a0,named,,,cmwnd_cube_menu_family_deleting_destructor
 0x001bbc20,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001bbeb0,named,,,gui_element_rgn_parse
@@ -1113,7 +1113,7 @@ va,status,basis,reason,symbol
 0x001cfe20,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
 0x001d3730,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001d37b0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001d3820,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001d3820,named,,,cwo_physics_state_ctor
 0x001d38f0,named,,,cwo_physics_state_get_move_subdivision_size
 0x001d3fb0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001d4030,rejected,reviewed,"no distinctive literal, constant or named callee",

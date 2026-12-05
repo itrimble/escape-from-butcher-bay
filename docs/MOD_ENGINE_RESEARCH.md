@@ -174,3 +174,31 @@ to go through the dispatch table or be installed at build time.
 * OpenSmash-Ultimate Skyline plugin notes: https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate/blob/main/docs/SKYLINE.md
 * xboxrecomp toolkit: https://github.com/sp00nznet/xboxrecomp
 * Riddick University, building your first level (Ogier editor, XWC_Static): https://www.moddb.com/games/the-chronicles-of-riddick-escape-from-butcher-bay/tutorials/riddick-university-building-your-first-level
+
+## The overlay resolver, and the one seam it needs
+
+`src/mod_overlay.c` resolves a guest-relative path against an overlay directory: keys are
+case-folded, separators are normalised, and `.`/`..`, absolute paths and drive letters are refused.
+It has no game dependencies and is covered by `tests/test_mod_overlay.c`, which builds standalone:
+
+```sh
+/usr/bin/clang -Wall -Wextra -o /tmp/test_mod_overlay src/mod_overlay.c tests/test_mod_overlay.c
+/tmp/test_mod_overlay        # OK (0 failures)
+```
+
+The wiring point is `xbox_translate_path()` in `xboxrecomp/src/kernel/kernel_path.c`. After the
+`translate:` label builds `host_path_buf` from `remainder`, the overlay can substitute:
+
+```c
+const char *overlay_root = getenv("RECOMP_MOD_OVERLAY");
+if (overlay_root && mod_overlay_init(overlay_root) == 0) {
+    char candidate[1024];
+    if (mod_overlay_resolve(remainder, candidate, sizeof candidate))
+        /* replace host_path_buf with candidate, log "[PATH] overlay ..." */;
+}
+```
+
+The substitution must happen after the directory-creation block, so the base install still
+materialises its own folders; only an existing overlay file changes the answer. That wiring is not
+applied yet because it changes every asset open in the game and needs a run on the target box to
+confirm the title still boots and streams, which is the next step rather than a blind edit.

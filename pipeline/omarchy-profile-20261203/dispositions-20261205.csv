@@ -225,7 +225,7 @@ va,status,basis,reason,symbol
 0x00043350,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000435d0,named,,,cwfrontend_mod_get_render_mode
 0x00043600,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00043700,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00043700,named,,,cwobject_dynamiclight_on_client_render_vis
 0x00043e30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00043e50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00043f40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -791,7 +791,7 @@ va,status,basis,reason,symbol
 0x001783e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00178b60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00178c20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001791e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001791e0,named,,,cwobject_character_on_client_render
 0x0017b0e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0017b610,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0017b840,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1176,7 +1176,7 @@ va,status,basis,reason,symbol
 0x001eefe0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001ef0d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001ef140,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001f0e50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001f0e50,named,,,cworld_datacore_resource_auto_hibernate
 0x001f2fc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001f3140,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001f3a20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1395,7 +1395,7 @@ va,status,basis,reason,symbol
 0x0022c1f0,named,,,wclient_core_sound_is_active
 0x0022c470,named,,,wclient_sound_at
 0x0022c520,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0022c740,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0022c740,named,,,wclient_sound_play
 0x0022cb80,named,,,wclient_core_sound_update_object
 0x0022cff0,named,,,wclient_sound_update_track_sounds
 0x0022d2c0,named,,,wclient_sound_multistream_volumes
@@ -2010,7 +2010,7 @@ va,status,basis,reason,symbol
 0x00368200,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003686a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00368b60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00368c20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00368c20,named,,,cxr_model_sky_on_render
 0x00369250,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x003696b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00369b60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

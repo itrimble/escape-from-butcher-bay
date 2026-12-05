@@ -1209,6 +1209,21 @@ NTSTATUS __stdcall xbox_NtCreateFile(
         return STATUS_OBJECT_PATH_NOT_FOUND;
     }
 
+#if !defined(_WIN32)
+    /* A project may serve this open from a mod overlay. Called here, before the
+     * directory handling below, with the parameters that decide whether the
+     * open can write. */
+    if (g_xbox_asset_path_hook != NULL) {
+        const char *guest_path = get_xbox_path(ObjectAttributes);
+        if (guest_path != NULL &&
+            g_xbox_asset_path_hook(guest_path, (unsigned)CreateDisposition,
+                                   (unsigned)CreateOptions, (unsigned)DesiredAccess,
+                                   host_path, MAX_PATH)) {
+            XBOX_TRACE(XBOX_LOG_FILE, "NtCreateFile: served %s from an overlay", guest_path);
+        }
+    }
+#endif
+
     int fd;
     /* A partition device opened as a directory: the volume, for a free-space
      * query, rather than the image's bytes. As in the Win32 backend, the

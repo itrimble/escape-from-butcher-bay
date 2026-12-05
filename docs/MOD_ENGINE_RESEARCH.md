@@ -202,3 +202,32 @@ The substitution must happen after the directory-creation block, so the base ins
 materialises its own folders; only an existing overlay file changes the answer. That wiring is not
 applied yet because it changes every asset open in the game and needs a run on the target box to
 confirm the title still boots and streams, which is the next step rather than a blind edit.
+
+### Wiring verified on omarchy (2026-12-05)
+
+The hook call first landed in the Win32 half of `kernel_file.c`, which POSIX builds compile out —
+the resolver was present in the binary and never called. It now sits in the POSIX `NtCreateFile`
+after `posix_obj_path`, which is the path Linux and macOS take.
+
+Three cases, `build-overlay` on the omarchy box, 55 s each:
+
+| case | `[OVERLAY] enabled` | overlay hits | `[FILE]` opens | faults |
+|---|---|---|---|---|
+| `RECOMP_MOD_OVERLAY` unset | 0 | 0 | 539 | 0 |
+| empty overlay directory | 1 | 0 | 539 | 0 |
+| one disc asset and one cached asset | 1 | 4 | 530 | 0 |
+
+The fourth case's hits, from `/tmp/overlay-case-real.log`:
+
+```
+[OVERLAY] D:\Content\PB.xrg -> /tmp/mod-test/content/pb.xrg
+[OVERLAY] D:\Content\FONTS\TEXT.XFC -> /tmp/mod-test/content/fonts/text.xfc
+[OVERLAY] D:\Content\Fonts\Text.xfc -> /tmp/mod-test/content/fonts/text.xfc
+[OVERLAY] Z:\FileCache\Content\Fonts\Text.xfc -> /tmp/mod-test/content/fonts/text.xfc
+```
+
+The last line is the cache-shadowing case: the title reads the font from `Z:\FileCache`, and the
+overlay wins over the cached copy as intended. The run presented frames (`[PB] present callback`)
+and climbed depth batches with no faults, so the overlay path does not disturb streaming.
+`RECOMP_OVERLAY_DEBUG=1` additionally logs every candidate with its disposition and access mask,
+which is how the read-only gate was confirmed.

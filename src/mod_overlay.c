@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 
 static char s_root[1024];
@@ -159,6 +160,8 @@ int mod_overlay_asset_path(const char *guest_path, unsigned disposition,
     size_t i;
 
     (void)options;
+    if (getenv("RECOMP_OVERLAY_DEBUG"))
+        fprintf(stderr, "[OVERLAY?] %s disp=%u access=%08x\n", guest_path, disposition, access);
     if (!mod_overlay_enabled())
         return 0;
     if (!read_only_open(disposition, access))
@@ -171,15 +174,16 @@ int mod_overlay_asset_path(const char *guest_path, unsigned disposition,
         return 0;
     memcpy(out, host, strlen(host) + 1);
 
-    /* One line per distinct path: a title can open the same asset repeatedly. */
+    /* One line per distinct guest path: the disc path and the cache path of
+     * the same asset are separate lines, but repeated opens of one are not. */
     {
         static char seen[64][1024];
         static unsigned seen_count;
         for (i = 0; i < seen_count; i++)
-            if (strcmp(seen[i], key) == 0)
+            if (strcmp(seen[i], guest_path) == 0)
                 return 1;
         if (seen_count < 64) {
-            memcpy(seen[seen_count], key, strlen(key) + 1);
+            memcpy(seen[seen_count], guest_path, strlen(guest_path) + 1);
             seen_count++;
         }
         fprintf(stderr, "[OVERLAY] %s -> %s\n", guest_path, host);

@@ -338,6 +338,9 @@ def main():
     parser.add_argument("--detail", action="store_true")
     parser.add_argument("--drift", default=None, help="print the slot-by-slot alignment for one class")
     parser.add_argument("--missing", action="store_true", help="list classes the parser cannot use")
+    parser.add_argument("--exclude-prefix", action="append", default=[],
+                        help="drop classes whose name starts with this; repeatable "
+                             "(the CMWnd family drifts before its ninth virtual in the 2004 build)")
     args = parser.parse_args()
 
     if not args.source.is_dir():
@@ -382,7 +385,7 @@ def main():
             elif not chain_ok(classes, name):
                 print(f"  base chain unusable: {name}")
     if args.write:
-        write_slots(classes, rows, functions, OUT)
+        write_slots(classes, rows, functions, OUT, args.exclude_prefix)
     return 0
 
 
@@ -510,9 +513,11 @@ def align_class(declared, table, functions):
     return path, score[n][m]
 
 
-def write_slots(classes, rows, functions, out_path):
+def write_slots(classes, rows, functions, out_path, exclude_prefixes=()):
     by_class = defaultdict(list)
     for row in rows:
+        if any(row["class"].startswith(p) for p in exclude_prefixes):
+            continue
         by_class[row["class"]].append(row)
     written = []
     rejected = []

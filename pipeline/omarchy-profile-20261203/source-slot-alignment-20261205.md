@@ -225,8 +225,11 @@ by another (`+0x38`). Two consequences:
 - The eight names added to `known_symbols.csv` rest on bodies that match their source
   implementations (add/remove child, do create/destroy, fetch input, item access, item count), so
   they stand on their own; the slot they were assigned to is a separate question.
-- The 2,374-row `known_source_slots.csv` is withheld from the repository. It is a candidate list
-  until each class is re-solved against a body anchor, not order alone.
+- The 2,374-row `known_source_slots.csv` is filtered to the 1,098 rows outside the CMWnd family
+  (80 classes, 655 of them high confidence) before it is committed. The window rows stay out
+  until that family is re-solved from body anchors, because their order drifted before the ninth
+  virtual. Regenerate with
+  `python3 tools/function_names/source_slots.py --write --exclude-prefix CMWnd`.
 
 A corrected pass should solve the prefix per class family from two body-verified anchors, then
 report how far the declaration order survives after that point. For CMWnd the drift starts before

@@ -30,7 +30,7 @@ va,status,basis,reason,symbol
 0x00015d80,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00016610,named,,,crc_console_render_render_rect
 0x000171a0,named,,,feed
-0x000188d0,named,,,cxreality_app_render_stats
+0x000188d0,rejected,reviewed,"reads the option keys GAME_SUBTITLE_CUTSCENE/FIGHTING/CASUAL/INTERACTIVE, CONTROLLER_INVERTYAXIS and GAME_VIBRATION; no 2006 function owns that set, so the earlier RenderStats name was wrong and is withdrawn",
 0x0001a100,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0001b6f0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0001b870,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -1024,7 +1024,7 @@ va,status,basis,reason,symbol
 0x001afc30,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001afc80,rejected,reviewed,"generic vtable dispatch, nothing distinguishing",
 0x001afeb0,named,,,keyframe_track_sample
-0x001b01d0,rejected,reviewed,"too large, mixes subsystems",
+0x001b01d0,named,,,cxreality_app_render_stats
 0x001b0bc0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001b0e20,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001b1160,rejected,reviewed,"no distinctive literal, constant or named callee",

@@ -109,7 +109,7 @@ va,status,basis,reason,symbol
 0x0002dfc0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x0002e3a0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0002e4d0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x0002e760,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x0002e760,named,,,csystem_win32_mrtc_get_runtime_class
 0x0002e770,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0002e790,named,,,ctexture_context_mrtc_get_runtime_class
 0x0002e800,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -932,7 +932,7 @@ va,status,basis,reason,symbol
 0x00194150,named,,,cmwnd_add_child
 0x00194430,named,,,cmwnd_bring_to_top
 0x001945b0,named,,,cmwnd_kill_focus
-0x00194620,rejected,reviewed,trivial body (fewer than four statements),
+0x00194620,rejected,reviewed,"reviewed: labelled CMWnd_SetFocus (+0x03C) in known_families_slots.csv but left without a symbol, because the translator folded the entry into 0x001945B0 and the profile parser would count a new function",
 0x00194690,named,,,gui_window_child_at
 0x001947b0,named,,,cmwnd_clear
 0x00194850,named,,,cmwnd_do_create
@@ -1045,23 +1045,23 @@ va,status,basis,reason,symbol
 0x001b2e70,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001b2ed0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001b3580,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001b35c0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001b35c0,named,,,cmwnd_cube_layout_get_num_list_items
 0x001b35d0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001b36b0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001b36b0,named,,,cmwnd_cube_menu_get_front_end_info
 0x001b36c0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001b4570,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001b4580,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001b46a0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001b4730,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001b4730,named,,,cmwnd_cube_menu_on_message
 0x001b4870,named,,,demo_mode_config
 0x001b50e0,named,,,cmwnd_cube_menu_on_paint
-0x001b54f0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001b54f0,named,,,cmwnd_cube_menu_fork_mrtc_get_runtime_class
 0x001b5500,named,,,save_profile_capacity_check
 0x001b8cc0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001b8ce0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001b90d0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001b9130,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001b97a0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001b97a0,named,,,cmwnd_cube_menu_family_deleting_destructor
 0x001bbc20,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001bbeb0,named,,,gui_element_rgn_parse
 0x001bcdb0,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
@@ -1071,9 +1071,9 @@ va,status,basis,reason,symbol
 0x001bd690,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001bd740,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001bd810,rejected,reviewed,"too large, mixes subsystems",
-0x001be3f0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x001be3f0,named,,,cmwnd_cube_layout_layout_clear
 0x001be500,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x001be680,rejected,reviewed,has 2 distinctive literal(s); candidate for string_match,
+0x001be680,named,,,cmwnd_cube_layout_on_create
 0x001be860,named,,,cube_layout_child_grid_refresh
 0x001c0630,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x001c0970,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
@@ -2239,12 +2239,12 @@ va,status,basis,reason,symbol
 0x003bffd0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003c0020,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003c4570,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003c4930,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003c4930,named,,,csystem_win32_is_rendering
 0x003c6f90,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003c7080,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003c70b0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003c7170,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003c7e70,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003c7080,named,,,csystem_win32_get_registry
+0x003c70b0,named,,,csystem_win32_get_environment
+0x003c7170,named,,,csystem_win32_get_options
+0x003c7e70,named,,,csystem_win32_get_caption
 0x003c7f60,named,,,cworld_client_core_execute
 0x003c8220,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003c8620,rejected,reviewed,has 5 distinctive literal(s); candidate for string_match,
@@ -2402,8 +2402,8 @@ va,status,basis,reason,symbol
 0x003e7b10,named,,,cinput_context_xtl_is_gamepad_valid
 0x003e7b30,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003e9120,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003e9700,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003e9820,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003e9700,named,,,csystem_win32_render
+0x003e9820,named,,,csystem_win32_refresh
 0x003eb190,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003eb840,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003eb850,named,,,sound_ctx_multistream_play

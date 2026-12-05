@@ -23,7 +23,7 @@ CMWnd_CubeMenu_Controller,0x005465E8,0x005464F8,1,1,1,73,0,unsolvable,"8 overrid
 CMWnd_CubeMenu_Extra_Content,0x00546570,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
 CMWnd_CubeMenu_Extra_Content_View,0x00546584,0x0054650C,1,1,1,83,0,unsolvable,"20 override(s) against CMWnd, none labelled"
 CMWnd_CubeMenu_Extra_Content_ViewText,0x005465AC,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Fork,0x00546520,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Fork,0x00546520,0x0054650C,1,1,1,78,8,unsolvable,70 of 78 slots unlabelled
 CMWnd_CubeMenu_Friends,0x00546674,0x0054650C,1,1,1,78,0,unsolvable,"16 override(s) against CMWnd, none labelled"
 CMWnd_CubeMenu_Friends_TakeAction,0x00546688,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
 CMWnd_CubeMenu_Live_Account,0x00546624,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
@@ -110,7 +110,7 @@ CRPG_Object_Weapon,0x005460E8,0x005460C0,1,1,1,59,26,unsolvable,33 of 59 slots u
 CRenderContextCapture,0x00545A94,0x0053A210,1,1,0,37,0,unsolvable,multiple inheritance; declaration order not projectable
 CRenderContextXbox,0x00545AE4,0x0053A210,1,0,0,8,0,unsolvable,no class definition in the 2006 reference source
 CSoundContext_Xbox,0x00545BC0,0x0053A210,1,0,0,80,30,unsolvable,50 of 80 slots unlabelled
-CSystemWin32,0x00545AF8,0x0053A210,1,0,0,59,0,unsolvable,no class definition in the 2006 reference source
+CSystemWin32,0x00545AF8,0x0053A210,1,0,0,59,8,unsolvable,51 of 59 slots unlabelled
 CTexture,0x00545B34,0x0053A210,0,1,1,0,0,unsolvable,no discoverable vtable for the registry record
 CTextureContainer_Blur,0x00545CC4,0x0053A30C,1,0,0,29,0,unsolvable,no class definition in the 2006 reference source
 CTextureContainer_EnginePortals,0x00545E54,0x0053A210,1,1,1,24,0,unsolvable,"table present, no slot labelled (drift past a known point)"

@@ -34,6 +34,7 @@ OUT = ROOT / "tools" / "function_names" / "known_world_slots.csv"
 REF = Path("/tmp/sbengine/Source/P5/Shared/MOS/Classes/GameWorld")
 
 HEADER = "class,slot_offset,method,source_file,source_line,confidence,evidence"
+FIELD = ("class", "slot_offset", "method", "source_file", "source_line", "confidence", "evidence")
 
 HDR_CLIENT_CORE = "P5/Shared/MOS/Classes/GameWorld/Client/WClient_Core.h"
 HDR_CLIENT = "P5/Shared/MOS/Classes/GameWorld/Client/WClient.h"
@@ -677,6 +678,15 @@ def main():
     strings = base.Strings(base.XBE)
 
     if args.write:
+        generated = {f"+0x{off:03X}" for off in SLOTS}
+        kept = []
+        if OUT.exists():
+            with OUT.open() as handle:
+                for row in csv.DictReader(handle):
+                    if row["class"] == "CWorld_ClientCore" and row["slot_offset"] in generated:
+                        continue
+                    kept.append([row[key] for key in FIELD])
+        kept.sort(key=lambda row: (row[0], int(row[1], 16)))
         rows = 0
         with OUT.open("w", newline="") as handle:
             handle.write(HEADER + "\n")
@@ -686,7 +696,10 @@ def main():
                 writer.writerow(["CWorld_ClientCore", f"+0x{off:03X}", method, src, line,
                                  confidence, evidence])
                 rows += 1
-        print(f"wrote {rows} rows to {OUT.relative_to(ROOT)}")
+            for row in kept:
+                writer.writerow(row)
+        print(f"wrote {rows} curated rows and kept {len(kept)} appended rows in "
+              f"{OUT.relative_to(ROOT)}")
         return
 
     if args.write_symbols:

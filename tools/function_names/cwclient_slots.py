@@ -391,10 +391,22 @@ def table_rows():
 
 
 def write_csv(path):
+    generated = {f"+0x{off:03X}" for off in SLOTS}
+    kept = []
+    if path.exists():
+        with path.open() as handle:
+            for row in csv.DictReader(handle):
+                if row["class"] == "CWClient_Mod" and row["slot_offset"] in generated:
+                    continue
+                kept.append([row[key] for key in
+                             ("class", "slot_offset", "method", "source_file", "source_line",
+                              "confidence", "evidence")])
+    kept.sort(key=lambda row: (row[0], int(row[1], 16)))
     with path.open("w", newline="") as handle:
         handle.write(HEADER + "\n")
         writer = csv.writer(handle, quoting=csv.QUOTE_MINIMAL)
         writer.writerows(table_rows())
+        writer.writerows(kept)
     return len(SLOTS)
 
 

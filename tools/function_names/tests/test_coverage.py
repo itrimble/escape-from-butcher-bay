@@ -199,7 +199,8 @@ class ReportConsistencyTest(unittest.TestCase):
         solved = sum(1 for r in rows if r["status"] == "solved")
         self.assertIn(f"| solved | {solved} |", self.report)
         for n in buckets.values():
-            self.assertIn(f"| unsolvable | {n} |", self.report, f"missing bucket of {n}")
+            if n:  # an empty bucket is not a row in the report
+                self.assertIn(f"| unsolvable | {n} |", self.report, f"missing bucket of {n}")
         self.assertEqual(solved + sum(buckets.values()), len(rows))
 
     def test_literal_denominator_matches_the_symbol_table(self):

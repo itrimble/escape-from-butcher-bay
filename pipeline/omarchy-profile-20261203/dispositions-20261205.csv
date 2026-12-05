@@ -15,7 +15,7 @@ va,status,basis,reason,symbol
 0x00014120,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00015080,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00015090,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00015370,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00015370,named,,,cstr_deleting_destructor
 0x00015570,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00015920,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00015990,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -90,7 +90,7 @@ va,status,basis,reason,symbol
 0x0002bcd0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002bf60,named,,,object_release
 0x0002c360,named,,,ccexception_log_mrtc_get_runtime_class
-0x0002c370,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0002c370,named,,,creference_count_mrtc_get_runtime_class
 0x0002c750,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002c890,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002c930,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1629,11 +1629,11 @@ va,status,basis,reason,symbol
 0x002f0340,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002f03b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002f0420,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x002f0460,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x002f0460,named,,,cstr_char_at
 0x002f04e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x002f0500,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x002f0500,named,,,cstr_str
 0x002f0530,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x002f0550,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x002f0550,named,,,cstr_str_w
 0x002f0590,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002f0630,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002f0650,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

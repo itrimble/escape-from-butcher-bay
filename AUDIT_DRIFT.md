@@ -333,7 +333,7 @@ These symbols have no textual reference, but an invoked macro in the tree pastes
 
 ## 2. Duplicate logic
 
-Bodies compared: 6,265 functions (>= 12 tokens, comments and strings stripped; near-duplicate pairs need >= 40 tokens).
+Bodies compared: 6,266 functions (>= 12 tokens, comments and strings stripped; near-duplicate pairs need >= 40 tokens).
 
 ### 2.1 Identical function bodies
 

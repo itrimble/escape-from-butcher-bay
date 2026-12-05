@@ -128,6 +128,19 @@ class ClassStatusTest(unittest.TestCase):
             self.assertEqual(row["status"], "unsolvable", row["class"])
             self.assertIn("unlabelled", row["reason"], row["class"])
 
+    def test_slot_counts_match_the_vtable_table(self):
+        """The class table's slot count must equal the rows the vtable table carries.
+
+        This is what caught Fresnel at 87 slots for a 19-slot table: the two
+        artefacts are generated at different times and can drift.
+        """
+        from collections import Counter
+        actual = Counter(row["class"] for row in coverage.read_csv(coverage.VTABLES))
+        for row in self.rows:
+            self.assertEqual(int(row["slots"]), actual.get(row["class"], 0),
+                             f"{row['class']}: class table says {row['slots']} slots, "
+                             f"vtable table has {actual.get(row['class'], 0)}")
+
 
 if __name__ == "__main__":
     unittest.main()

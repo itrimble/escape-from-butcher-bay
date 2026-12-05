@@ -11,7 +11,7 @@ va,status,basis,reason,symbol
 0x000137c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00013870,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00013950,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00013ac0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00013ac0,named,,,cgamecontextmod_update_controller_status
 0x00014120,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00015080,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00015090,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -52,7 +52,7 @@ va,status,basis,reason,symbol
 0x000225f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00022660,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000226b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00022750,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00022750,named,,,cgamecontext_simulate
 0x00022f10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00023940,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00023970,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -83,7 +83,7 @@ va,status,basis,reason,symbol
 0x0002b4c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002b5b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002b710,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0002b9f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0002b9f0,named,,,cmapdata_get_resource_model
 0x0002ba80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002bb30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002bba0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -292,7 +292,7 @@ va,status,basis,reason,symbol
 0x0005c840,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0005c8a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0005cb80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x0005cbd0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0005cbd0,named,,,cwobject_gamecore_on_client_render_status_bar
 0x0005d9b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0005ea70,named,,,gui_triangle_draw
 0x0005f200,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -310,7 +310,7 @@ va,status,basis,reason,symbol
 0x00060990,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00061e60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00062630,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00062790,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00062790,named,,,cwobject_gamep4_on_client_render_status_bar
 0x00064470,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00064f20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00065db0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

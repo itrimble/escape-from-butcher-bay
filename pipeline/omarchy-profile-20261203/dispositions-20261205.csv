@@ -444,7 +444,7 @@ va,status,basis,reason,symbol
 0x000af0c0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000af0d0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000af2e0,named,,,vorbis_encode_setup_managed
-0x000af720,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
+0x000af720,named,,,cai_core_handle_broken_lights
 0x000af900,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000afb90,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000afe20,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -1280,7 +1280,7 @@ va,status,basis,reason,symbol
 0x00211f10,named,,,wclient_registry_get_root
 0x00211fd0,named,,,cworld_servercore_registry_get_client_var
 0x002120a0,named,,,cworld_servercore_registry_get_client
-0x00212460,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00212460,named,,,cworld_servercore_selection_add_target_name
 0x002128e0,named,,,cworld_servercore_message_send_to_object
 0x00212940,named,,,cworld_servercore_message_send_to_target_hash
 0x00212980,named,,,cworld_servercore_message_send_to_target_name

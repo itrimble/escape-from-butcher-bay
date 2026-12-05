@@ -125,7 +125,7 @@ CTextureContainer_VirtualXTC2,0x00545BE8,0x0053A210,1,1,1,31,0,unsolvable,"table
 CTextureContext,0x00545BD4,0x0053A210,1,1,1,66,19,unsolvable,47 of 66 slots unlabelled
 CWBN_SearchResult,0x0054696C,0x0053A210,1,0,0,20,0,unsolvable,no class definition in the 2006 reference source
 CWClient_Mod,0x005462B4,0x00546C00,1,1,0,373,169,unsolvable,204 of 373 slots unlabelled
-CWFrontEnd_Mod,0x005464A8,0x0053BD70,1,1,0,65,0,unsolvable,multiple inheritance; declaration order not projectable
+CWFrontEnd_Mod,0x005464A8,0x0053BD70,1,1,0,65,20,unsolvable,45 of 65 slots unlabelled
 CWRes_AGAnimList,0x00546A0C,0x0053A210,1,1,1,24,18,unsolvable,6 of 24 slots unlabelled
 CWRes_Anim,0x005469E4,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabelled
 CWRes_AnimGraph,0x005469F8,0x0053A210,1,1,1,30,6,unsolvable,24 of 30 slots unlabelled

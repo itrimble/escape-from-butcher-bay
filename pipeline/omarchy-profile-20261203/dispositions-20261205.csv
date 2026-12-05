@@ -223,7 +223,7 @@ va,status,basis,reason,symbol
 0x00042cb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00042d70,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00043350,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x000435d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x000435d0,named,,,cwfrontend_mod_get_render_mode
 0x00043600,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00043700,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00043e30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -980,24 +980,24 @@ va,status,basis,reason,symbol
 0x001a3090,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001a3730,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001a7500,named,,,cmwnd_button_pre_create
-0x001a8220,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001a8220,named,,,cwfrontend_mod_process_key
 0x001a82e0,named,,,gui_headings_text_config
-0x001a8fb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001a8fb0,named,,,cwfrontend_mod_set_window
 0x001a9260,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001a9330,rejected,reviewed,"too large, mixes subsystems",
-0x001a9d80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001a9dc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001a9df0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001a9ed0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001a9330,named,,,cwfrontend_mod_cube_render
+0x001a9d80,named,,,cwfrontend_mod_cube_set_secondary_rect
+0x001a9dc0,named,,,cwfrontend_mod_cube_set_secondary
+0x001a9df0,named,,,cwfrontend_mod_cube_should_world_render
+0x001a9ed0,named,,,cwfrontend_mod_cube_raise
 0x001aa020,named,,,frontend_screen_cube_layout_build
-0x001aa8e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001aaa40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001aaa50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001aaf70,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001aa8e0,named,,,cwfrontend_mod_cube_update
+0x001aaa40,named,,,cwfrontend_mod_cube_should_render
+0x001aaa50,named,,,cwfrontend_mod_on_render
+0x001aaf70,named,,,cwfrontend_mod_grab_screen
 0x001aaf80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001ab0b0,named,,,ui_screen_transition_poll
 0x001ab4e0,named,,,gui_button_descriptor_layout
-0x001abb60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001abb60,named,,,cwfrontend_mod_on_post_render_interface
 0x001abc10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001abc30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001abc50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1005,7 +1005,7 @@ va,status,basis,reason,symbol
 0x001abcb0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001abec0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001abee0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001ac0b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001ac0b0,named,,,cwfrontend_mod_mrtc_get_runtime_class
 0x001ac0c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001ac4b0,named,,,keyframe_lerp
 0x001aca00,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1214,9 +1214,9 @@ va,status,basis,reason,symbol
 0x00202260,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002022a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x002028f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00202940,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00202940,named,,,cwfrontend_mod_get_cursor_window
 0x00202960,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00202cc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00202cc0,named,,,cwfrontend_mod_con_cg_rootmenu
 0x00203090,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00204c10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00205230,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1933,7 +1933,7 @@ va,status,basis,reason,symbol
 0x00340070,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00340180,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00340270,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00340340,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00340340,named,,,cwfrontend_mod_get_desktop
 0x00340350,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00340360,named,,,cmwnd_get_parent
 0x003403d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

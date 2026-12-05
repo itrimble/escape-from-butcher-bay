@@ -7317,7 +7317,6 @@ CSoundContext_Xbox,+0x12C,0x003F2CF0,,table 0x00517320 installed by 0x003EF780 (
 CSoundContext_Xbox,+0x130,0x003F2DF0,,table 0x00517320 installed by 0x003EF780 (src/recomp/gen/recomp_0049.c:1999)
 CSoundContext_Xbox,+0x134,0x003F2E00,,table 0x00517320 installed by 0x003EF780 (src/recomp/gen/recomp_0049.c:1999)
 CSoundContext_Xbox,+0x138,0x003F2E10,,table 0x00517320 installed by 0x003EF780 (src/recomp/gen/recomp_0049.c:1999)
-CSoundContext_Xbox,+0x13C,0x003EBAE0,,table 0x00517320 installed by 0x003EF780 (src/recomp/gen/recomp_0049.c:1999)
 CSystemWin32,+0x000,0x0002E760,class_descriptor,table 0x00516FE0 installed by 0x0002EB20 (src/recomp/gen/recomp_0002.c:3341); slot0 returns descriptor 0x00545AF8 (CSystemWin32)
 CSystemWin32,+0x004,0x00015560,,table 0x00516FE0 installed by 0x0002EB20 (src/recomp/gen/recomp_0002.c:3341)
 CSystemWin32,+0x008,0x003E9590,,table 0x00516FE0 installed by 0x0002EB20 (src/recomp/gen/recomp_0002.c:3341)
@@ -9968,10 +9967,6 @@ CXR_EngineImpl,+0x0E4,0x0033BAD0,,table 0x005124D8 installed by 0x00338810 (src/
 CXR_EngineImpl,+0x0E8,0x0033C5A0,,table 0x005124D8 installed by 0x00338810 (src/recomp/gen/recomp_0039.c:19649)
 CXR_EngineImpl,+0x0EC,0x0033C5E0,,table 0x005124D8 installed by 0x00338810 (src/recomp/gen/recomp_0039.c:19649)
 CXR_EngineImpl,+0x0F0,0x0033C7F0,,table 0x005124D8 installed by 0x00338810 (src/recomp/gen/recomp_0039.c:19649)
-CXR_EngineImpl,+0x0F4,0x002EC2F0,,table 0x005124D8 installed by 0x00338810 (src/recomp/gen/recomp_0039.c:19649)
-CXR_EngineImpl,+0x0F8,0x00015560,,table 0x005124D8 installed by 0x00338810 (src/recomp/gen/recomp_0039.c:19649)
-CXR_EngineImpl,+0x0FC,0x0033FE90,,table 0x005124D8 installed by 0x00338810 (src/recomp/gen/recomp_0039.c:19649)
-CXR_EngineImpl,+0x100,0x002EC2A0,,"table 0x005124D8 installed by 0x00338810 (src/recomp/gen/recomp_0039.c:19649); calls slot 0 for the descriptor, then returns its first field (the class name string)"
 CXR_Model_BSP4,+0x000,0x0002EF80,class_descriptor,table 0x005138E0 installed by 0x0034BF50 (src/recomp/gen/recomp_0040.c:32632); slot0 returns descriptor 0x00545F1C (CXR_Model_BSP4)
 CXR_Model_BSP4,+0x004,0x00015560,,table 0x005138E0 installed by 0x0034BF50 (src/recomp/gen/recomp_0040.c:32632)
 CXR_Model_BSP4,+0x008,0x0034BFB0,,table 0x005138E0 installed by 0x0034BF50 (src/recomp/gen/recomp_0040.c:32632)

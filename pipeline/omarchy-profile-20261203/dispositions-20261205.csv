@@ -104,11 +104,11 @@ va,status,basis,reason,symbol
 0x0002d910,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0002dc30,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0002dc50,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x0002de00,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x0002de00,named,,,cmsound_codec_xacm_create_decoder
 0x0002df70,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0002dfc0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x0002e3a0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x0002e4d0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x0002e4d0,named,,,cmsound_codec_xacm_get_data
 0x0002e760,named,,,csystem_win32_mrtc_get_runtime_class
 0x0002e770,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0002e790,named,,,ctexture_context_mrtc_get_runtime_class
@@ -1877,7 +1877,7 @@ va,status,basis,reason,symbol
 0x00334f70,named,,,cwres_xwresource_get_data_size
 0x00334f90,named,,,cxr_engine_impl_get_vcdepth
 0x00334fa0,named,,,cxr_engine_impl_get_debug_flags
-0x00334fb0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00334fb0,named,,,cxr_engine_impl_get_shader
 0x00335b50,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00335ba0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00336130,named,,,ctexturecontainer_render_create
@@ -1909,7 +1909,7 @@ va,status,basis,reason,symbol
 0x0033b810,named,,,cxr_engine_impl_get_vc
 0x0033b850,named,,,cxr_engine_impl_get_fog_state
 0x0033b8c0,named,,,cxr_engine_impl_get_sc
-0x0033b8d0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x0033b8d0,named,,,cxr_engine_impl_vbm_end
 0x0033b930,named,,,cxr_engine_impl_vbm_begin
 0x0033b990,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
 0x0033bad0,named,,,cxr_engine_impl_vbm_clear_dependencies
@@ -1968,11 +1968,11 @@ va,status,basis,reason,symbol
 0x00352110,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00354170,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00354250,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00355d60,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00355f40,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00356e90,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00356f20,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00356fa0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00355d60,named,,,cxw_surface_sequence_get_base_frame
+0x00355f40,named,,,cxw_surface_sequence_get_frame
+0x00356e90,named,,,cxw_surface_get_surface
+0x00356f20,named,,,cxw_surface_get_base_frame_const
+0x00356fa0,named,,,cxw_surface_get_frame
 0x0035c310,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0035d9e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0035da40,rejected,reviewed,"no distinctive literal, constant or named callee",

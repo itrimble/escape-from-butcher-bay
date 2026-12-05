@@ -4,7 +4,7 @@ CConsole,0x00545B48,0x0053A210,1,1,0,30,0,unsolvable,multiple inheritance; decla
 CDisplayContextXbox,0x00545AD0,0x0053A210,1,0,0,42,8,unsolvable,34 of 42 slots unlabelled
 CInputContext_XTL,0x00545B84,0x0053A210,1,0,0,49,8,unsolvable,41 of 49 slots unlabelled
 CLogFile,0x00545ABC,0x0053A26C,1,1,1,13,2,unsolvable,11 of 13 slots unlabelled
-CMSound_Codec_XACM,0x00545B5C,0x0053A2E4,1,0,0,15,0,unsolvable,no class definition in the 2006 reference source
+CMSound_Codec_XACM,0x00545B5C,0x0053A2E4,1,0,0,15,2,unsolvable,13 of 15 slots unlabelled
 CMWnd,0x005462DC,0x0053A210,1,1,1,71,71,solved,
 CMWnd_Border,0x00546340,0x005462DC,1,1,1,77,0,unsolvable,"11 override(s) against CMWnd, none labelled"
 CMWnd_Button,0x00546390,0x005462DC,1,1,1,72,0,unsolvable,"7 override(s) against CMWnd, none labelled"
@@ -109,7 +109,7 @@ CRPG_Object_Throw,0x005460D4,0x005460C0,1,1,1,59,26,unsolvable,33 of 59 slots un
 CRPG_Object_Weapon,0x005460E8,0x005460C0,1,1,1,59,26,unsolvable,33 of 59 slots unlabelled
 CRenderContextCapture,0x00545A94,0x0053A210,1,1,0,37,0,unsolvable,multiple inheritance; declaration order not projectable
 CRenderContextXbox,0x00545AE4,0x0053A210,1,0,0,8,0,unsolvable,no class definition in the 2006 reference source
-CSoundContext_Xbox,0x00545BC0,0x0053A210,1,0,0,80,30,unsolvable,50 of 80 slots unlabelled
+CSoundContext_Xbox,0x00545BC0,0x0053A210,1,0,0,79,30,unsolvable,49 of 79 slots unlabelled
 CSystemWin32,0x00545AF8,0x0053A210,1,0,0,59,8,unsolvable,51 of 59 slots unlabelled
 CTexture,0x00545B34,0x0053A210,0,1,1,0,0,unsolvable,no discoverable vtable for the registry record
 CTextureContainer_Blur,0x00545CC4,0x0053A30C,1,0,0,29,6,unsolvable,23 of 29 slots unlabelled
@@ -166,7 +166,7 @@ CXR_Anim_SequenceTracks,0x00545E40,0x0053A210,1,1,1,59,10,unsolvable,49 of 59 sl
 CXR_BlockNav_Grid,0x00546C50,0x0053A210,1,1,0,11,0,unsolvable,multiple inheritance; declaration order not projectable
 CXR_BlockNav_GridBuilder,0x00546C64,0x0053A210,1,1,0,25,0,unsolvable,multiple inheritance; declaration order not projectable
 CXR_BlockNav_Grid_GameWorld,0x00546958,0x00546C50,1,1,0,13,0,unsolvable,multiple inheritance; declaration order not projectable
-CXR_EngineImpl,0x00545D8C,0x0053A210,1,1,0,65,58,unsolvable,7 of 65 slots unlabelled
+CXR_EngineImpl,0x00545D8C,0x0053A210,1,1,0,61,60,unsolvable,1 of 61 slots unlabelled
 CXR_Model_BSP2,0x00545F80,0x0053A210,0,1,0,0,0,unsolvable,no discoverable vtable for the registry record
 CXR_Model_BSP4,0x00545F1C,0x0053A210,1,1,1,48,14,unsolvable,34 of 48 slots unlabelled
 CXR_Model_Debris,0x00546138,0x0053A210,1,1,1,40,6,unsolvable,34 of 40 slots unlabelled
@@ -226,6 +226,6 @@ CXR_VBOperator_TextureAnim,0x00545C38,0x0053A210,1,1,1,17,13,unsolvable,4 of 17 
 CXR_VBOperator_Wave,0x00545D3C,0x0053A210,1,1,1,15,12,unsolvable,3 of 15 slots unlabelled
 CXRealityApp,0x00545A80,0x0053A210,1,0,0,18,0,unsolvable,no class definition in the 2006 reference source
 CXTL_Device_Joystick,0x00545B20,0x0053A210,1,0,0,17,5,unsolvable,12 of 17 slots unlabelled
-CXW_Surface,0x00545D64,0x0053A210,1,1,1,21,2,unsolvable,19 of 21 slots unlabelled
+CXW_Surface,0x00545D64,0x0053A210,1,1,1,21,5,unsolvable,16 of 21 slots unlabelled
 CXW_SurfaceKeyFrame,0x00545E68,0x0053A210,1,1,1,20,2,unsolvable,18 of 20 slots unlabelled
-CXW_SurfaceSequence,0x00545EA4,0x0053A210,1,1,1,20,2,unsolvable,18 of 20 slots unlabelled
+CXW_SurfaceSequence,0x00545EA4,0x0053A210,1,1,1,20,5,unsolvable,15 of 20 slots unlabelled

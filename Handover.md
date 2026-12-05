@@ -1,5 +1,82 @@
 # Handover: Escape from Butcher Bay (native aarch64)
 
+## Current Status — Linux desktop GL, function map and mod overlay (2026-12-05)
+
+The Mac path below is unchanged. This section is the state of the second front: the
+Linux desktop OpenGL renderer, the function-naming pipeline and the mod overlay.
+
+| Area | State |
+|---|---|
+| Linux crash | Fixed (`87fd4df`). The fault was ours: `sync_depth()` wrote a 640×480 export into a 926,720-byte buffer, and a strided upload left `GL_UNPACK_ROW_LENGTH` at 1280. An 85 s in-level run with `RECOMP_NV2A_FIXED_DEPTH=1` logged no faults, no Mesa errors and no ordered-path draws |
+| Linux speed | Deferred colour and visibility are the desktop-GL default (`16a710a`). `Pa1_TheDream` moved from about 2 to about 7.5 scene updates per second on the RX 6600 XT. The target is 60; that work is open |
+| Display correctness | The first deferral default was wired wrong: the surface-sync hook was registered only when the environment variable was set, so the window showed stale guest RAM (2,112 scanout requests, 0 published frames). `16a710a` seeds the variables before registration. The level now renders correctly |
+| Gameplay verification | The captures show the level's opening sequence (corridor, Riddick, two guards). Player control has not been demonstrated, so the frame rate is a render rate, not a gameplay measurement |
+| Function naming | 688 of 2,871 observed functions named (23.96%); 1,206 rows in the table; 8,049 of 11,629 class entries labelled (69.21%); 12 classes solved; all 2,183 unnamed observed functions reviewed with written reasons |
+| Mod overlay | Single-folder mode and a multi-mod loader with `mod.ini` manifests, priority, `load_order.txt` and conflict logging. The first visible mod (font swap on the title screen) is proven by two screenshots |
+| Tests | 22 naming tests pass; the standalone mod overlay test prints `OK (0 failures)` |
+
+Recent commits: `16a710a` (deferred default + sync hook), `0c90b47` (crash-free fixed-depth evidence),
+`21a1438` (class table refresh), `eaa1f24` (multi-mod loader), `da9dbc1` (first visible mod),
+`481545a` (POSIX hook), `87fd4df` (Linux crash), plus the naming passes below.
+
+### Linux bench: omarchy
+
+- Host: `omarchy-ts` over Tailscale (the plain `omarchy` ssh alias cannot resolve `omarchy.local`).
+  RX 6600 XT, Mesa 26.2.2, desktop GL 4.6 Core Profile, Hyprland on Wayland.
+- Checkout: `/home/ian/projects/escape-from-butcher-bay` with `game_files/`.
+  Builds: `build-overlay` (current), `build-perf` (`-pg` profile build), `build-default` (older).
+- Build (the fleet hook requires the prefix, see `BUILDFLEET_LOCAL`):
+
+```sh
+ssh omarchy-ts
+cd /home/ian/projects/escape-from-butcher-bay
+BUILDFLEET_LOCAL=1 cmake --build build-overlay --parallel 1
+```
+
+- Run in-level with the hotkey file. Append the warp line after the game is up:
+
+```sh
+HOME=/tmp/efbb-home XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1 \
+  RECOMP_NV2A_FIXED_DEPTH=1 RECOMP_HOTKEY_LIVE=/tmp/hotkeys.txt \
+  timeout 110 ./build-overlay/EscapeFromButcherBay > /tmp/run.log 2>&1 &
+sleep 35; echo "warp:Pa1_TheDream" >> /tmp/hotkeys.txt
+XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1 grim /tmp/frame.png
+```
+
+- The window title's `present 60.0` is the display loop refreshing the last frame.
+  The real number is `[PB] present … content … fps` with `RECOMP_PB_TIMING=1` for the
+  per-phase timers and rejection histogram, and `RECOMP_NV2A_SCANOUT_TRACE=1` for the
+  scanout flush and miss lines.
+- `RECOMP_NV2A_DEFER_COLOR=0` and `RECOMP_NV2A_DEFER_VISIBILITY=0` restore the old
+  immediate-publication behavior.
+- Do not run two instances. Check for strays with `ps -eo pid,args | awk '$2=="./build-overlay/EscapeFromButcherBay"'`;
+  `pgrep -f` also matches the shell that launched it.
+
+### Function naming and mod overlay commands
+
+```sh
+python3 tools/function_names/coverage.py          # counts, dispositions, audits
+python3 tools/function_names/coverage.py --check  # exits non-zero on inconsistency
+python3 tools/function_names/audit_names.py       # citation audit
+for f in tools/function_names/tests/test_*.py; do python3 "$f"; done
+
+/usr/bin/clang -std=c11 -I src -o /tmp/test_mod_overlay tests/test_mod_overlay.c \
+    src/mod_overlay.c && /tmp/test_mod_overlay
+```
+
+Mod overlay: `RECOMP_MOD_OVERLAY=<dir>` serves one overlay directory;
+`RECOMP_MODS_DIR=<dir>` (or a `mods/` folder beside the executable) loads
+`<dir>/<name>/mod.ini` plus `files/`. Both are read-only and refuse directory opens.
+
+### Evidence
+
+- `pipeline/omarchy-profile-20261203/coverage-20261205.md` — naming coverage and class status.
+- `pipeline/omarchy-fixeddepth-20261204/inlevel-fixed-depth-20261205.md` — crash-free run.
+- `pipeline/omarchy-fixeddepth-20261204/deferred-sync-bug-20261205.md` — the stale-window bug,
+  with the two frames.
+- `pipeline/mod-overlay/first-visible-mod/` — the font swap and both crops.
+- `docs/MOD_ENGINE_RESEARCH.md` — overlay design and verification.
+
 ## Current Status — macOS Apple Silicon (2026-11-26)
 
 **Playable at locked 4K 60.00 FPS on Apple M4 Max with macOS Game Mode active**, native Metal NV2A backend, MetalFX 4K spatial upscaling, CAS sharpening, optional macOS XDR/EDR HDR output (`RGBA16Float` Extended Linear sRGB), dynamic light-aware Hybrid Metal Ray-Traced Shadows, zero-spill 2D UI isolation, native macOS Mouse + Keyboard FPS controls, instant-switching HD PlayStation & Computer (PC) button/diagram glyphs, persistent live Native-4K OSD/hotkeys, click-free 6×1024 CoreAudio output, and a fully self-contained `/Applications/Escape from Butcher Bay.app` bundle.
@@ -923,6 +1000,10 @@ This is a static recompile of the original Xbox game *The Chronicles of Riddick:
 
 ## Where things live
 
+The table below describes the older MacBook Neo checkout from the November bring-up.
+For the December Linux bench (omarchy, RX 6600 XT) use the paths in the top section:
+`/home/ian/projects/escape-from-butcher-bay`, `build-overlay`, `build-perf`.
+
 | What | Path |
 | --- | --- |
 | This tree (clone, extract, generated C, build) | `/home/ian/projects.local/escape-from-butcher-bay` |
@@ -1125,6 +1206,16 @@ The grim showed guest pixels, and the same boot then sat in the empty-list spin.
 
 ## Standing rules
 
+- On omarchy, prefix any remote build with `BUILDFLEET_LOCAL=1` at the very start of the
+  command; the build hook denies `cmake --build` over SSH otherwise.
+- Run one game instance at a time. Stop it with the pid you recorded, and confirm no
+  `EscapeFromButcherBay` process remains before relinking.
+- Keep `game_files/`, `src/recomp/gen/` and certificate material local. Never commit them.
+- Trust the game's own counters (`[PB] present … content … fps`) over the window title,
+  and treat a screenshot as proof only when it shows level content, not a menu or a
+  stale frame.
+- The naming table and class table are generated data. Regenerate them with
+  `coverage.py`; do not hand-edit.
 - Leave generated TUs alone. Deleting `[STR]` waits until the empty-list return is closed. Do not regenerate. `--split 250` already worked. Ghidra naming was skipped. `--text-only` drops code this title needs.
 - Leave the PulseEvent fix, the `0x00355600` dispatch, the semaphore target, and the APU/AC'97 pair in place.
 - The string-reader `+1` skip is correct. `test HI8(eax), 0x40` at VA `0x00357893` is `test ah, 0x40` (`f6 c4 40`). The lifter did not mis-lift it.

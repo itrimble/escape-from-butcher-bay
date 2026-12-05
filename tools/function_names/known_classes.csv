@@ -112,12 +112,12 @@ CRenderContextXbox,0x00545AE4,0x0053A210,1,0,0,8,0,unsolvable,no class definitio
 CSoundContext_Xbox,0x00545BC0,0x0053A210,1,0,0,80,30,unsolvable,50 of 80 slots unlabelled
 CSystemWin32,0x00545AF8,0x0053A210,1,0,0,59,8,unsolvable,51 of 59 slots unlabelled
 CTexture,0x00545B34,0x0053A210,0,1,1,0,0,unsolvable,no discoverable vtable for the registry record
-CTextureContainer_Blur,0x00545CC4,0x0053A30C,1,0,0,29,0,unsolvable,no class definition in the 2006 reference source
+CTextureContainer_Blur,0x00545CC4,0x0053A30C,1,0,0,29,6,unsolvable,23 of 29 slots unlabelled
 CTextureContainer_EnginePortals,0x00545E54,0x0053A210,1,1,1,24,0,unsolvable,"table present, no slot labelled (drift past a known point)"
 CTextureContainer_Plain,0x00545B70,0x0053A210,1,1,1,30,0,unsolvable,"table present, no slot labelled (drift past a known point)"
-CTextureContainer_RenderCallback,0x00545ECC,0x0053A30C,1,1,1,39,0,unsolvable,"table present, no slot labelled (drift past a known point)"
-CTextureContainer_Screen,0x00545DF0,0x0053A30C,1,1,1,25,0,unsolvable,"table present, no slot labelled (drift past a known point)"
-CTextureContainer_ScreenCopy,0x00545E18,0x00545DF0,1,1,1,25,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CTextureContainer_RenderCallback,0x00545ECC,0x0053A30C,1,1,1,24,6,unsolvable,18 of 24 slots unlabelled
+CTextureContainer_Screen,0x00545DF0,0x0053A30C,1,1,1,25,7,unsolvable,18 of 25 slots unlabelled
+CTextureContainer_ScreenCopy,0x00545E18,0x00545DF0,1,1,1,25,0,unsolvable,"2 override(s) against CTextureContainer_Screen, none labelled"
 CTextureContainer_ShadowDecals,0x00545DC8,0x0053A30C,1,1,1,29,0,unsolvable,"table present, no slot labelled (drift past a known point)"
 CTextureContainer_Video_XMV,0x00545B0C,0x0053A2F8,1,1,1,44,0,unsolvable,"table present, no slot labelled (drift past a known point)"
 CTextureContainer_VirtualXTC,0x00545BAC,0x0053A210,1,1,1,22,0,unsolvable,"table present, no slot labelled (drift past a known point)"
@@ -174,7 +174,7 @@ CXR_Model_ExplosionDebris,0x00546160,0x00546138,1,0,0,40,0,unsolvable,"4 overrid
 CXR_Model_Flare,0x00545E90,0x0053A210,1,1,1,34,6,unsolvable,28 of 34 slots unlabelled
 CXR_Model_FocusFrame,0x00546188,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
 CXR_Model_FogVolume,0x00545C4C,0x0053A210,1,1,1,34,30,unsolvable,4 of 34 slots unlabelled
-CXR_Model_Impact,0x0054614C,0x0053A210,1,0,0,51,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_Impact,0x0054614C,0x0053A210,1,0,0,40,4,unsolvable,36 of 40 slots unlabelled
 CXR_Model_InstantTrail2,0x0054619C,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
 CXR_Model_LaserBeam,0x00546228,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
 CXR_Model_Line,0x00546264,0x0053A210,1,1,1,34,6,unsolvable,28 of 34 slots unlabelled
@@ -184,7 +184,7 @@ CXR_Model_MuzzleRiot,0x005461C4,0x005461B0,1,0,0,40,0,unsolvable,no class defini
 CXR_Model_MuzzleRiotSingle,0x005461D8,0x005461B0,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
 CXR_Model_MuzzleShotgun,0x00546200,0x005461B0,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
 CXR_Model_None,0x00546214,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
-CXR_Model_Particles,0x0054623C,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_Particles,0x0054623C,0x0053A210,1,0,0,40,7,unsolvable,33 of 40 slots unlabelled
 CXR_Model_PhysicsPrim,0x00546250,0x0053A210,1,1,1,40,6,unsolvable,34 of 40 slots unlabelled
 CXR_Model_RocketTrail,0x00546174,0x0053A210,1,0,0,68,0,unsolvable,no class definition in the 2006 reference source
 CXR_Model_Sky,0x00545CB0,0x0053A210,1,1,0,34,0,unsolvable,multiple inheritance; declaration order not projectable

@@ -6,6 +6,8 @@
 #include <sys/stat.h>
 
 static char s_root[1024];
+static int s_mod_count;
+static int resolve_mods(const char *key, char *out, size_t out_size);
 
 int mod_overlay_init(const char *root)
 {
@@ -24,7 +26,7 @@ int mod_overlay_init(const char *root)
 
 int mod_overlay_enabled(void)
 {
-    return s_root[0] != '\0';
+    return s_root[0] != '\0' || s_mod_count > 0;
 }
 
 int mod_overlay_key(const char *relative, char *out, size_t out_size)
@@ -85,6 +87,8 @@ int mod_overlay_resolve(const char *relative, char *out, size_t out_size)
         return 0;
     if (mod_overlay_key(relative, key, sizeof key) != 0)
         return 0;
+    if (s_mod_count > 0)
+        return resolve_mods(key, out, out_size);
     if ((size_t)snprintf(out, out_size, "%s/%s", s_root, key) >= out_size)
         return 0;
     if (stat(out, &st) != 0 || !S_ISREG(st.st_mode))
@@ -164,6 +168,9 @@ int mod_overlay_asset_path(const char *guest_path, unsigned disposition,
         fprintf(stderr, "[OVERLAY?] %s disp=%u access=%08x\n", guest_path, disposition, access);
     if (!mod_overlay_enabled())
         return 0;
+    /* A directory open must stay a directory; the overlay serves files only. */
+    if ((options & 0x00000001u) != 0)
+        return 0;
     if (!read_only_open(disposition, access))
         return 0;
     if (mod_overlay_guest_key(guest_path, key, sizeof key) != 0)
@@ -190,4 +197,264 @@ int mod_overlay_asset_path(const char *guest_path, unsigned disposition,
         fflush(stderr);
     }
     return 1;
+}
+
+/* ---- multi-mod mode ---------------------------------------------------- */
+
+#include <dirent.h>
+
+#define MOD_MAX 32
+
+typedef struct {
+    char folder[128];
+    char name[128];
+    char root[1024];
+    int priority;
+    int force;
+    int enabled;
+} mod_entry;
+
+static mod_entry s_mods[MOD_MAX];
+static char s_mods_dir[1024];
+
+static int ci_equal(const char *a, const char *b)
+{
+    while (*a && *b) {
+        char x = *a++, y = *b++;
+        if (x >= 'A' && x <= 'Z') x = (char)(x - 'A' + 'a');
+        if (y >= 'A' && y <= 'Z') y = (char)(y - 'A' + 'a');
+        if (x != y) return 0;
+    }
+    return *a == '\0' && *b == '\0';
+}
+
+static void trim(char *s)
+{
+    size_t n = strlen(s), i = 0;
+    while (n > 0 && (s[n - 1] == '\r' || s[n - 1] == '\n' || s[n - 1] == ' ' || s[n - 1] == '\t'))
+        s[--n] = '\0';
+    while (s[i] == ' ' || s[i] == '\t') i++;
+    if (i) memmove(s, s + i, n - i + 1);
+}
+
+static int parse_ini(mod_entry *m)
+{
+    char path[1200], line[512];
+    FILE *f;
+
+    m->enabled = 1;
+    m->priority = 0;
+    m->force = 0;
+    snprintf(path, sizeof path, "%s/mod.ini", m->root);
+    f = fopen(path, "r");
+    if (f == NULL)
+        return -1;
+    while (fgets(line, sizeof line, f) != NULL) {
+        char *eq, *key, *value;
+        trim(line);
+        if (line[0] == '#' || line[0] == ';' || line[0] == '\0')
+            continue;
+        eq = strchr(line, '=');
+        if (eq == NULL)
+            continue;
+        *eq = '\0';
+        key = line;
+        value = eq + 1;
+        trim(key); trim(value);
+        if (ci_equal(key, "name")) snprintf(m->name, sizeof m->name, "%s", value);
+        else if (ci_equal(key, "priority")) m->priority = atoi(value);
+        else if (ci_equal(key, "enabled"))
+            m->enabled = ci_equal(value, "true") || ci_equal(value, "1");
+        else if (ci_equal(key, "force"))
+            m->force = ci_equal(value, "true") || ci_equal(value, "1");
+        else if (ci_equal(key, "version")) { /* accepted, not used yet */ }
+    }
+    fclose(f);
+    if (m->name[0] == '\0')
+        snprintf(m->name, sizeof m->name, "%s", m->folder);
+    return 0;
+}
+
+static int by_load_order(const char *order[], int order_count, const char *folder)
+{
+    int i;
+    for (i = 0; i < order_count; i++)
+        if (ci_equal(order[i], folder))
+            return i;
+    return -1;
+}
+
+static void sort_mods(const char *order[], int order_count)
+{
+    int i, j;
+    for (i = 0; i < s_mod_count; i++) {
+        for (j = i + 1; j < s_mod_count; j++) {
+            mod_entry *a = &s_mods[i], *b = &s_mods[j];
+            int oa = by_load_order(order, order_count, a->folder);
+            int ob = by_load_order(order, order_count, b->folder);
+            int swap;
+            if (oa >= 0 || ob >= 0)
+                swap = (ob >= 0 && (oa < 0 || ob < oa));       /* listed first wins */
+            else if (a->priority != b->priority)
+                swap = b->priority > a->priority;               /* higher wins */
+            else
+                swap = strcmp(a->folder, b->folder) > 0;        /* alphabetical */
+            if (swap) { mod_entry t = *a; *a = *b; *b = t; }
+        }
+    }
+}
+
+static int load_order_file(char *dir, const char **order, int max)
+{
+    char path[1200], line[256];
+    FILE *f;
+    int n = 0;
+
+    snprintf(path, sizeof path, "%s/load_order.txt", dir);
+    f = fopen(path, "r");
+    if (f == NULL)
+        return 0;
+    while (n < max && fgets(line, sizeof line, f) != NULL) {
+        trim(line);
+        if (line[0] == '#' || line[0] == '\0')
+            continue;
+        order[n++] = strdup(line);
+    }
+    fclose(f);
+    return n;
+}
+
+static void walk(const char *base, const char *prefix, char keys[][256], int *count, int max)
+{
+    DIR *d = opendir(base);
+    struct dirent *e;
+    char path[1200];
+
+    if (d == NULL)
+        return;
+    while ((e = readdir(d)) != NULL) {
+        char rel[256];
+        struct stat st;
+        if (e->d_name[0] == '.')
+            continue;
+        snprintf(path, sizeof path, "%s/%s", base, e->d_name);
+        if (stat(path, &st) != 0)
+            continue;
+        if (prefix[0] != '\0')
+            snprintf(rel, sizeof rel, "%s/%s", prefix, e->d_name);
+        else
+            snprintf(rel, sizeof rel, "%s", e->d_name);
+        if (S_ISDIR(st.st_mode)) {
+            walk(path, rel, keys, count, max);
+        } else if (*count < max) {
+            char key[256];
+            if (mod_overlay_key(rel, key, sizeof key) == 0)
+                snprintf(keys[(*count)++], 256, "%s", key);
+        }
+    }
+    closedir(d);
+}
+
+int mod_overlay_load_mods(const char *mods_dir)
+{
+    DIR *d;
+    struct dirent *e;
+    char keys[MOD_MAX * 64][256];
+    int key_mod[MOD_MAX * 64];
+    int key_count = 0;
+    const char *order[32];
+    int order_count = 0;
+    int i, total_files = 0, conflicts = 0;
+
+    if (mods_dir == NULL || mods_dir[0] == '\0')
+        return -1;
+    snprintf(s_mods_dir, sizeof s_mods_dir, "%s", mods_dir);
+    s_mod_count = 0;
+    order_count = load_order_file(s_mods_dir, order, 32);
+
+    d = opendir(s_mods_dir);
+    if (d == NULL)
+        return -1;
+    while ((e = readdir(d)) != NULL && s_mod_count < MOD_MAX) {
+        char ini[1200];
+        struct stat st;
+        mod_entry m;
+        if (e->d_name[0] == '.')
+            continue;
+        if (ci_equal(e->d_name, "load_order.txt"))
+            continue;
+        snprintf(ini, sizeof ini, "%s/%s", s_mods_dir, e->d_name);
+        if (stat(ini, &st) != 0 || !S_ISDIR(st.st_mode))
+            continue;
+        memset(&m, 0, sizeof m);
+        snprintf(m.folder, sizeof m.folder, "%s", e->d_name);
+        snprintf(m.root, sizeof m.root, "%s", ini);
+        if (parse_ini(&m) != 0)
+            continue;                       /* not a mod: no mod.ini */
+        if (!m.enabled) {
+            fprintf(stderr, "[OVERLAY] mod %s disabled\n", m.folder);
+            continue;
+        }
+        s_mods[s_mod_count++] = m;
+    }
+    closedir(d);
+    sort_mods(order, order_count);
+
+    /* Claim each key for the first mod in load order; log later claims. */
+    for (i = 0; i < s_mod_count; i++) {
+        char files_root[1200];
+        char mod_keys[MOD_MAX * 64][256];
+        int mod_count = 0, k, j;
+        struct stat st;
+        snprintf(files_root, sizeof files_root, "%s/files", s_mods[i].root);
+        if (stat(files_root, &st) != 0 || !S_ISDIR(st.st_mode))
+            snprintf(files_root, sizeof files_root, "%s", s_mods[i].root);
+        walk(files_root, "", mod_keys, &mod_count, MOD_MAX * 64);
+        for (k = 0; k < mod_count; k++) {
+            int claimed = 0;
+            for (j = 0; j < key_count; j++)
+                if (strcmp(keys[j], mod_keys[k]) == 0) { claimed = 1; break; }
+            if (!claimed) {
+                snprintf(keys[key_count], 256, "%s", mod_keys[k]);
+                key_mod[key_count++] = i;
+                total_files++;
+            } else {
+                conflicts++;
+                fprintf(stderr, "[OVERLAY] CONFLICT %s: %s vs %s", mod_keys[k],
+                        s_mods[key_mod[j]].folder, s_mods[i].folder);
+                if (s_mods[key_mod[j]].force)
+                    fprintf(stderr, " (force, %s wins)\n", s_mods[key_mod[j]].folder);
+                else
+                    fprintf(stderr, " (kept %s)\n", s_mods[key_mod[j]].folder);
+            }
+        }
+    }
+    fprintf(stderr, "[OVERLAY] loaded %d mods, %d files (%d conflicts)\n",
+            s_mod_count, total_files, conflicts);
+    for (i = 0; i < order_count; i++)
+        free((void *)order[i]);
+    return 0;
+}
+
+int mod_overlay_mod_count(void)
+{
+    return s_mod_count;
+}
+
+static int resolve_mods(const char *key, char *out, size_t out_size)
+{
+    int i;
+
+    for (i = 0; i < s_mod_count; i++) {
+        char base[1200];
+        struct stat st;
+        snprintf(base, sizeof base, "%s/files", s_mods[i].root);
+        if (stat(base, &st) != 0 || !S_ISDIR(st.st_mode))
+            snprintf(base, sizeof base, "%s", s_mods[i].root);
+        if ((size_t)snprintf(out, out_size, "%s/%s", base, key) >= out_size)
+            continue;
+        if (stat(out, &st) == 0 && S_ISREG(st.st_mode))
+            return 1;
+    }
+    return 0;
 }

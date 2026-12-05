@@ -40,3 +40,8 @@ int mod_overlay_asset_path(const char *guest_path, unsigned disposition,
                            char *out, unsigned out_size);
 
 #endif
+
+/* Multi-mod mode: a folder of mods, each with a mod.ini and either a files/
+ * tree or root-relative paths. Replaces the single root when loaded. */
+int mod_overlay_load_mods(const char *mods_dir);
+int mod_overlay_mod_count(void);

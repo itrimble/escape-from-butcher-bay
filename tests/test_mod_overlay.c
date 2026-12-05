@@ -97,6 +97,45 @@ int main(void)
                                      host, sizeof host) == 0, "create disposition not served");
         CHECK(mod_overlay_asset_path("u:\\Saves\\slot0.sav", 1, 0, access_read,
                                      host, sizeof host) == 0, "save path never served");
+        CHECK(mod_overlay_asset_path("d:\\Content\\Fonts\\TEXT.XFC", 1, 1, access_read,
+                                     host, sizeof host) == 0, "directory open never served");
+    }
+
+    /* Multi-mod: two enabled mods, one disabled, one conflict. */
+    {
+        char mods[] = "/tmp/mod-mods-test-XXXXXX";
+        char path[1200], host[1024];
+        if (mkdtemp(mods) == NULL) { perror("mkdtemp mods"); return 2; }
+        mkdir(mods, 0700);
+        snprintf(path, sizeof path, "%s/alpha", mods); mkdir(path, 0700);
+        snprintf(path, sizeof path, "%s/alpha/files", mods); mkdir(path, 0700);
+        snprintf(path, sizeof path, "%s/alpha/files/content", mods); mkdir(path, 0700);
+        snprintf(path, sizeof path, "%s/alpha/mod.ini", mods);
+        { FILE *f=fopen(path,"wb"); fputs("name = Alpha\npriority = 0\n", f); fclose(f); }
+        snprintf(path, sizeof path, "%s/alpha/files/content/pb.xrg", mods); touch(path);
+
+        snprintf(path, sizeof path, "%s/beta", mods); mkdir(path, 0700);
+        snprintf(path, sizeof path, "%s/beta/files", mods); mkdir(path, 0700);
+        snprintf(path, sizeof path, "%s/beta/files/content", mods); mkdir(path, 0700);
+        snprintf(path, sizeof path, "%s/beta/mod.ini", mods);
+        { FILE *f=fopen(path,"wb"); fputs("name = Beta\npriority = 5\nforce = true\n", f); fclose(f); }
+        snprintf(path, sizeof path, "%s/beta/files/content/pb.xrg", mods); touch(path);
+
+        snprintf(path, sizeof path, "%s/off", mods); mkdir(path, 0700);
+        snprintf(path, sizeof path, "%s/off/mod.ini", mods);
+        { FILE *f=fopen(path,"wb"); fputs("name = Off\nenabled = false\n", f); fclose(f); }
+
+        CHECK(mod_overlay_load_mods(mods) == 0, "load mods");
+        CHECK(mod_overlay_mod_count() == 2, "disabled mod skipped");
+        CHECK(mod_overlay_resolve("content/pb.xrg", host, sizeof host) == 1, "conflict resolves");
+        CHECK(strstr(host, "/beta/") != NULL, "higher priority wins the conflict");
+
+        /* load_order.txt beats priority. */
+        snprintf(path, sizeof path, "%s/load_order.txt", mods);
+        { FILE *f=fopen(path,"wb"); fputs("alpha\nbeta\n", f); fclose(f); }
+        CHECK(mod_overlay_load_mods(mods) == 0, "reload with order");
+        CHECK(mod_overlay_resolve("content/pb.xrg", host, sizeof host) == 1, "order resolves");
+        CHECK(strstr(host, "/alpha/") != NULL, "load_order beats priority");
     }
 
     printf("%s (%d failure%s)\n", failures ? "FAILED" : "OK", failures, failures == 1 ? "" : "s");

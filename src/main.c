@@ -11,11 +11,11 @@
 #include <string.h>
 #include <strings.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #ifdef __APPLE__
 #include <fcntl.h>
 #include <limits.h>
 #include <mach-o/dyld.h>
-#include <sys/stat.h>
 #endif
 
 #include <xbox/xboxrecomp.h>
@@ -480,17 +480,32 @@ int main(int argc, char **argv)
     }
     efbb_warp_init();
 
-    /* Mod overlay: an explicit directory of replacement assets. Unset means
-     * off, and the hook only ever answers read-only opens. */
+    /* Mod overlays. RECOMP_MODS_DIR names a folder of mods; a mods/ folder in
+     * the working directory is used when it exists; RECOMP_MOD_OVERLAY keeps
+     * working for a single overlay directory. */
     {
-        const char *overlay = getenv("RECOMP_MOD_OVERLAY");
-        if (overlay != NULL && overlay[0] != '\0' && mod_overlay_init(overlay) == 0) {
+        const char *mods = getenv("RECOMP_MODS_DIR");
+        const char *single = getenv("RECOMP_MOD_OVERLAY");
+        int active = 0;
+        struct stat st;
+
+        if (mods != NULL && mods[0] != '\0') {
+            active = mod_overlay_load_mods(mods) == 0 && mod_overlay_mod_count() > 0;
+            if (!active)
+                fprintf(stderr, "[OVERLAY] no usable mods in %s\n", mods);
+        } else if (stat("mods", &st) == 0 && S_ISDIR(st.st_mode)) {
+            active = mod_overlay_load_mods("mods") == 0 && mod_overlay_mod_count() > 0;
+        }
+        if (!active && single != NULL && single[0] != '\0' && mod_overlay_init(single) == 0) {
+            active = 1;
+            fprintf(stderr, "[OVERLAY] enabled at %s\n", single);
+        }
+        if (active) {
 #if !defined(_WIN32)
             extern int (*g_xbox_asset_path_hook)(const char *, unsigned, unsigned,
                                                  unsigned, char *, unsigned);
             g_xbox_asset_path_hook = mod_overlay_asset_path;
 #endif
-            fprintf(stderr, "[OVERLAY] enabled at %s\n", overlay);
         }
     }
 

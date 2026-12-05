@@ -240,3 +240,43 @@ The overlay was proved end to end by swapping the font set: every `.xfc` under
 region differs in 41% of its pixels. Six font opens were redirected, including the
 `Z:\FileCache\Content\Fonts\Text.xfc` read, so the cache-shadowing rule works on a real asset.
 Evidence, recipe and both crops: `pipeline/mod-overlay/first-visible-mod/`.
+
+### Multi-mod loader (2026-12-05)
+
+`RECOMP_MODS_DIR` names a folder of mods, and a `mods/` folder beside the executable is used when
+it exists; `RECOMP_MOD_OVERLAY` still serves one overlay directory on its own. Each mod is a
+folder with a `mod.ini` and either a `files/` tree or root-relative paths:
+
+```ini
+# mods/alpha/mod.ini
+name = Alpha HUD
+version = 0.1
+enabled = true
+priority = 10
+force = false
+```
+
+Accepted keys are `name`, `version`, `enabled`, `priority` and `force`. A missing `mod.ini` means
+the folder is not a mod. Load order is `load_order.txt` first (one folder name per line), then
+higher `priority`, then folder name. Files are walked once per mod and claimed in that order on a
+case-folded key, so the walk and the guest path share the same normalisation and traversal guards
+as the single-directory resolver. A key that a later mod also provides logs a conflict and keeps
+the earlier mod's file; `force` on the winner is recorded in the log.
+
+Smoke boot on omarchy (`build-overlay`, 45 s), `/tmp/mods-test` holding `alpha` (priority 0,
+`pb.xrg` and `fonts/text.xfc`), `beta` (priority 5, `force`, `pb.xrg`) and `off` (`enabled = false`):
+
+```
+[OVERLAY] mod off disabled
+[OVERLAY] CONFLICT content/pb.xrg: beta vs alpha (force, beta wins)
+[OVERLAY] loaded 2 mods, 2 files (1 conflicts)
+[OVERLAY] D:\Content\PB.xrg -> /tmp/mods-test/beta/files/content/pb.xrg
+[OVERLAY] D:\Content\FONTS\TEXT.XFC -> /tmp/mods-test/alpha/files/content/fonts/text.xfc
+[OVERLAY] D:\Content\Fonts\Text.xfc -> /tmp/mods-test/alpha/files/content/fonts/text.xfc
+[OVERLAY] Z:\FileCache\Content\Fonts\Text.xfc -> /tmp/mods-test/alpha/files/content/fonts/text.xfc
+```
+
+Eight present callbacks, no GL or Mesa errors, no fault lines, and no game process left running.
+The unit test covers `enabled = false`, priority ordering, `load_order.txt` overriding priority,
+the conflict decision, directory-open refusal and the single-directory environment variable:
+`tests/test_mod_overlay.c` prints `OK (0 failures)`.

@@ -331,6 +331,17 @@ def write_all():
     named = load_symbols()
     reviewed = load_reviewed()
     rows = build_dispositions(observed, named, reviewed)
+    # review_deferred.py records what each rejected body actually contains. That
+    # work must survive a rewrite, or the table falls back to the generic stamp.
+    if DISPOSITIONS.exists():
+        prior = {r["va"]: r for r in read_csv(DISPOSITIONS)}
+        for row in rows:
+            old = prior.get(row["va"])
+            if (old and row["status"] == "rejected" and old.get("basis") == "reviewed"
+                    and old.get("reason", "").strip()
+                    and "deferred: not reviewed" not in old["reason"]):
+                row["basis"] = "reviewed"
+                row["reason"] = old["reason"]
     DISPOSITIONS.parent.mkdir(parents=True, exist_ok=True)
     with open(DISPOSITIONS, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["va", "status", "basis", "reason", "symbol"],

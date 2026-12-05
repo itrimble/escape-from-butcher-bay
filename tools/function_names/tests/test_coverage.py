@@ -88,6 +88,19 @@ class RealArtifactsTest(unittest.TestCase):
                 self.assertNotIn("deferred", row["reason"])
                 self.assertEqual(row["status"], "rejected")
 
+    def test_committed_dispositions_carry_a_review(self):
+        """No row may be stamped with the generic deferral.
+
+        Every rejected row must name what its body contains (literal count,
+        constant count, callees, size) rather than saying it was not reviewed.
+        """
+        for row in coverage.load_dispositions():
+            if row["status"] != "rejected":
+                continue
+            self.assertTrue(row["reason"].strip(), row["va"])
+            self.assertNotIn("deferred: not reviewed", row["reason"], row["va"])
+            self.assertEqual(row["basis"], "reviewed", row["va"])
+
 
 class ClassStatusTest(unittest.TestCase):
     """Every registry class has a status and evidence where it is unsolvable."""

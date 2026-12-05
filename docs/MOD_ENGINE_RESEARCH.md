@@ -231,3 +231,12 @@ overlay wins over the cached copy as intended. The run presented frames (`[PB] p
 and climbed depth batches with no faults, so the overlay path does not disturb streaming.
 `RECOMP_OVERLAY_DEBUG=1` additionally logs every candidate with its disposition and access mask,
 which is how the read-only gate was confirmed.
+
+### First visible mod (2026-12-05)
+
+The overlay was proved end to end by swapping the font set: every `.xfc` under
+`Content/Fonts` replaced by a copy of `Palatino.xfc` in the mod folder. The title screen's
+"Press START" renders in serif with the overlay and in the original sans face without it; the text
+region differs in 41% of its pixels. Six font opens were redirected, including the
+`Z:\FileCache\Content\Fonts\Text.xfc` read, so the cache-shadowing rule works on a real asset.
+Evidence, recipe and both crops: `pipeline/mod-overlay/first-visible-mod/`.

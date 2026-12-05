@@ -681,7 +681,7 @@ va,status,basis,reason,symbol
 0x00146f20,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00146ff0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00147240,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00148400,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00148400,named,,,cwobject_character_on_client_message
 0x001488e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00149760,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x0014a5f0,rejected,reviewed,has 2 distinctive literal(s); candidate for string_match,

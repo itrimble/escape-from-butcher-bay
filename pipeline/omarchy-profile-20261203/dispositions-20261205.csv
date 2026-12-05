@@ -6,8 +6,8 @@ va,status,basis,reason,symbol
 0x00012240,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00012290,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000122d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x000125c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00012970,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x000125c0,named,,,cgame_context_mod_render_split_screen_gui
+0x00012970,named,,,cgame_context_mod_render_loading
 0x000137c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00013870,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00013950,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -28,9 +28,9 @@ va,status,basis,reason,symbol
 0x00015c70,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00015d50,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00015d80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00016610,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00016610,named,,,crc_console_render_render_rect
 0x000171a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x000188d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x000188d0,named,,,cxreality_app_render_stats
 0x0001a100,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0001b6f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0001b870,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -53,7 +53,7 @@ va,status,basis,reason,symbol
 0x00022660,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000226b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00022750,named,,,cgamecontext_simulate
-0x00022f10,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00022f10,named,,,cgame_context_refresh
 0x00023940,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00023970,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000239c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -64,7 +64,7 @@ va,status,basis,reason,symbol
 0x000244f0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00024880,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00024930,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00024b90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00024b90,named,,,cgame_context_render_gui
 0x00026370,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00029380,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0002a460,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -293,9 +293,9 @@ va,status,basis,reason,symbol
 0x0005c8a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0005cb80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0005cbd0,named,,,cwobject_gamecore_on_client_render_status_bar
-0x0005d9b0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0005d9b0,named,,,cwobject_game_core_on_client_refresh
 0x0005ea70,named,,,gui_triangle_draw
-0x0005f200,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x0005f200,named,,,cwobject_game_core_draw_focus_frame
 0x0005fe40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000603e0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x000604d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -311,7 +311,7 @@ va,status,basis,reason,symbol
 0x00061e60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00062630,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00062790,named,,,cwobject_gamep4_on_client_render_status_bar
-0x00064470,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00064470,named,,,cwobject_game_p4_on_client_command
 0x00064f20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00065db0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00069a40,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -665,7 +665,7 @@ va,status,basis,reason,symbol
 0x001405a0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00140800,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00140900,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001410c0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001410c0,named,,,cwobject_character_char_process_control
 0x00142b60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00142c80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00142cc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -764,7 +764,7 @@ va,status,basis,reason,symbol
 0x0016c090,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x0016c200,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00170b30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00171950,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00171950,named,,,cwobject_character_on_client_net_msg
 0x001720d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00172110,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00172120,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -824,7 +824,7 @@ va,status,basis,reason,symbol
 0x00180720,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00180850,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001808b0,rejected,reviewed,"generic vtable dispatch, nothing distinguishing",
-0x00181a90,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00181a90,named,,,cwo_clientdata_character_anim_graph_effect_message_sender
 0x00183be0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00183c80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00183d20,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
@@ -1077,7 +1077,7 @@ va,status,basis,reason,symbol
 0x001be860,named,,,cube_layout_child_grid_refresh
 0x001c0630,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001c0970,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x001c0b70,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x001c0b70,named,,,cmwnd_mod_button_evaluate_key
 0x001c5640,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001c5700,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x001c5aa0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

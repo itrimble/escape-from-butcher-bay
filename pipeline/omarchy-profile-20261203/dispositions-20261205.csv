@@ -744,7 +744,7 @@ va,status,basis,reason,symbol
 0x001636d0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00168a60,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00168dc0,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
-0x00169590,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
+0x00169590,named,,,cwobject_character_on_refresh_mechanics
 0x00169c30,rejected,deferred,deferred: not reviewed (outside the reviewed queue),
 0x00169c50,named,,,object_flag20_query
 0x00169c80,rejected,deferred,deferred: not reviewed (outside the reviewed queue),

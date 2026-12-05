@@ -1,0 +1,2 @@
+va,reference_function,reference_file,reference_line,constants,callees,evidence_kind,confidence
+0x00169590,CWObject_Character::OnRefresh_Mechanics,P5/Projects/Main/GameClasses/WObj_CharMechanics.cpp,7114,i:512;i:292;i:293,cworld_servercore_game_get_object->CWObject_Character::Game_GetObject;cworld_servercore_registry_get_client_var->CWorld_ServerCore::Registry_GetClientVar,constants+callee+unique-literals,high

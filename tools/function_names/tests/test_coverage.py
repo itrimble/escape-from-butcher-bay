@@ -205,8 +205,8 @@ class ReportConsistencyTest(unittest.TestCase):
     def test_literal_denominator_matches_the_symbol_table(self):
         total = coverage.count_total_functions()
         named = len(coverage.load_symbols())
-        self.assertIn(f"| literal, every recompiled function | {total:,} | {named} |", self.report)
-        self.assertIn(f"| named (all symbol rows) | {named} |", self.report)
+        self.assertIn(f"| literal, every recompiled function | {total:,} | {named:,} |", self.report)
+        self.assertIn(f"| named (all symbol rows) | {named:,} |", self.report)
         self.assertIn(f"| remaining | **{total - named:,}** |", self.report)
 
 

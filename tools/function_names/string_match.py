@@ -63,6 +63,7 @@ from name_from_profile import FUNC_RE, ORIG_RE  # noqa: E402  (repo helper)
 
 # .rdata is 0x4EE380-0x536CC0 and its file shift is 0xF380, which -- the section table
 # agrees -- is where the recompiled code's data addresses resolve.
+GEN_RE = re.compile(r"void sub_([0-9A-F]{8})\(void\)")
 RDATA_SHIFT = 0xF380
 MIN_LEN = 6
 GENERIC_DF = 200
@@ -396,6 +397,8 @@ def main():
     parser.add_argument("--source", type=Path, default=SOURCE)
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--show", type=int, default=10, help="strongest candidates to print")
+    parser.add_argument("--all", action="store_true",
+                        help="target every generated body, not just the observed set")
     args = parser.parse_args()
 
     if not args.source.is_dir():
@@ -410,6 +413,9 @@ def main():
     # The naming tables are only present in a checkout with the dumps, so import lazily.
     import coverage
     observed = {int(va, 16) for va in coverage.load_dumps()}
+    if args.all:
+        observed = {int(m.group(1), 16) for m in GEN_RE.finditer(''.join(
+            p.read_text(errors='replace') for p in list(GEN.glob('*.c')) + [MISSING] if p.exists()))}
     named = {int(va, 16) for va in coverage.load_symbols()}
     unnamed = sorted(observed - named)
 

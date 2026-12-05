@@ -73,6 +73,7 @@ from name_from_profile import FUNC_RE, ORIG_RE  # noqa: E402  (repo helpers)
 from string_match import (brace_pairs, definition, lis_length,  # noqa: E402
                           read_sections, read_source, strip_comments)
 
+GEN_RE = re.compile(r"void sub_([0-9A-F]{8})\(void\)")
 RDATA_SHIFT = 0xF380
 DATA_SHIFT = 0xECC0
 INT_FLOOR = 0x100      # smaller integers are counts, indices and flags, not evidence
@@ -402,6 +403,8 @@ def main():
                         help="drop constants that appear in more reference bodies than this")
     parser.add_argument("--allow-duplicates", action="store_true",
                         help="keep every claimant instead of one body per reference function")
+    parser.add_argument("--all", action="store_true",
+                        help="target every generated body, not just the observed set")
     args = parser.parse_args()
 
     if not args.source.is_dir():
@@ -415,6 +418,9 @@ def main():
     # The naming tables are only present in a checkout with the dumps, so import lazily.
     import coverage
     observed = {int(va, 16) for va in coverage.load_dumps()}
+    if args.all:
+        observed = {int(m.group(1), 16) for m in GEN_RE.finditer(''.join(
+            p.read_text(errors='replace') for p in list(GEN.glob('*.c')) + [MISSING] if p.exists()))}
     named = {int(va, 16) for va in coverage.load_symbols()}
     unnamed = sorted(observed - named)
 

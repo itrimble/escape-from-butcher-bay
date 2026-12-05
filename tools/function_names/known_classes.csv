@@ -1,109 +1,109 @@
 class,descriptor_va,base_va,has_table,has_header,chain_ok,slots,labelled_slots,status,reason
 CCExceptionLog,0x00545AA8,0x0053A210,1,1,1,13,13,solved,
-CConsole,0x00545B48,0x0053A210,1,1,0,30,0,unsolvable,multiple inheritance; declaration order not projectable
+CConsole,0x00545B48,0x0053A210,1,1,0,30,1,unsolvable,29 of 30 slots unlabelled
 CDisplayContextXbox,0x00545AD0,0x0053A210,1,0,0,42,8,unsolvable,34 of 42 slots unlabelled
 CInputContext_XTL,0x00545B84,0x0053A210,1,0,0,49,8,unsolvable,41 of 49 slots unlabelled
 CLogFile,0x00545ABC,0x0053A26C,1,1,1,13,2,unsolvable,11 of 13 slots unlabelled
 CMSound_Codec_XACM,0x00545B5C,0x0053A2E4,1,0,0,15,2,unsolvable,13 of 15 slots unlabelled
 CMWnd,0x005462DC,0x0053A210,1,1,1,71,71,solved,
-CMWnd_Border,0x00546340,0x005462DC,1,1,1,77,0,unsolvable,"11 override(s) against CMWnd, none labelled"
-CMWnd_Button,0x00546390,0x005462DC,1,1,1,72,0,unsolvable,"7 override(s) against CMWnd, none labelled"
-CMWnd_Caption,0x005462F0,0x005462DC,1,1,1,72,0,unsolvable,"9 override(s) against CMWnd, none labelled"
-CMWnd_CenterImage,0x005464F8,0x005464BC,1,1,1,73,0,unsolvable,"8 override(s) against CMWnd, none labelled"
+CMWnd_Border,0x00546340,0x005462DC,1,1,1,77,1,unsolvable,76 of 77 slots unlabelled
+CMWnd_Button,0x00546390,0x005462DC,1,1,1,72,1,unsolvable,71 of 72 slots unlabelled
+CMWnd_Caption,0x005462F0,0x005462DC,1,1,1,72,1,unsolvable,71 of 72 slots unlabelled
+CMWnd_CenterImage,0x005464F8,0x005464BC,1,1,1,73,1,unsolvable,72 of 73 slots unlabelled
 CMWnd_CharacterList,0x0054687C,0x00546854,1,1,1,83,83,solved,
-CMWnd_Client,0x00546318,0x005462DC,1,1,1,77,0,unsolvable,"17 override(s) against CMWnd, none labelled"
-CMWnd_CubeButton,0x005466B0,0x0054669C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
-CMWnd_CubeCommonLayout,0x005468CC,0x005468B8,1,1,0,76,0,unsolvable,"12 override(s) against CMWnd, none labelled"
-CMWnd_CubeIngameScreen,0x005468B8,0x00546714,1,1,0,76,0,unsolvable,"12 override(s) against CMWnd, none labelled"
-CMWnd_CubeLayout,0x00546714,0x0054678C,1,1,1,75,0,unsolvable,"10 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu,0x0054650C,0x00546714,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Chooser,0x005465D4,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_ChooserBuilder,0x005465C0,0x0054650C,1,1,1,82,0,unsolvable,"19 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Controller,0x005465E8,0x005464F8,1,1,1,73,0,unsolvable,"8 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Extra_Content,0x00546570,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Extra_Content_View,0x00546584,0x0054650C,1,1,1,83,0,unsolvable,"20 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Extra_Content_ViewText,0x005465AC,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
+CMWnd_Client,0x00546318,0x005462DC,1,1,1,77,1,unsolvable,76 of 77 slots unlabelled
+CMWnd_CubeButton,0x005466B0,0x0054669C,1,1,1,78,2,unsolvable,76 of 78 slots unlabelled
+CMWnd_CubeCommonLayout,0x005468CC,0x005468B8,1,1,0,76,1,unsolvable,75 of 76 slots unlabelled
+CMWnd_CubeIngameScreen,0x005468B8,0x00546714,1,1,0,76,1,unsolvable,75 of 76 slots unlabelled
+CMWnd_CubeLayout,0x00546714,0x0054678C,1,1,1,75,1,unsolvable,74 of 75 slots unlabelled
+CMWnd_CubeMenu,0x0054650C,0x00546714,1,1,1,78,2,unsolvable,76 of 78 slots unlabelled
+CMWnd_CubeMenu_Chooser,0x005465D4,0x0054650C,1,1,1,78,1,unsolvable,77 of 78 slots unlabelled
+CMWnd_CubeMenu_ChooserBuilder,0x005465C0,0x0054650C,1,1,1,82,1,unsolvable,81 of 82 slots unlabelled
+CMWnd_CubeMenu_Controller,0x005465E8,0x005464F8,1,1,1,73,1,unsolvable,72 of 73 slots unlabelled
+CMWnd_CubeMenu_Extra_Content,0x00546570,0x0054650C,1,1,1,78,1,unsolvable,77 of 78 slots unlabelled
+CMWnd_CubeMenu_Extra_Content_View,0x00546584,0x0054650C,1,1,1,83,1,unsolvable,82 of 83 slots unlabelled
+CMWnd_CubeMenu_Extra_Content_ViewText,0x005465AC,0x0054650C,1,1,1,78,1,unsolvable,77 of 78 slots unlabelled
 CMWnd_CubeMenu_Fork,0x00546520,0x0054650C,1,1,1,78,8,unsolvable,70 of 78 slots unlabelled
-CMWnd_CubeMenu_Friends,0x00546674,0x0054650C,1,1,1,78,0,unsolvable,"16 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Friends_TakeAction,0x00546688,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Live_Account,0x00546624,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Live_Login,0x00546638,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Live_Message,0x00546610,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Live_PassCode,0x0054664C,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Live_UpdateContentList,0x00546660,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Select_Profile,0x00546534,0x0054650C,1,1,1,78,0,unsolvable,"16 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_Select_SaveGame,0x0054655C,0x0054650C,1,1,1,80,0,unsolvable,"17 override(s) against CMWnd, none labelled"
-CMWnd_CubeMenu_TextInput,0x00546548,0x0054650C,1,1,1,78,0,unsolvable,"15 override(s) against CMWnd, none labelled"
-CMWnd_CubeMeter,0x005466EC,0x00546728,1,1,1,72,0,unsolvable,"5 override(s) against CMWnd, none labelled"
-CMWnd_CubeOptionButton,0x005466C4,0x005466B0,1,1,1,74,0,unsolvable,"11 override(s) against CMWnd, none labelled"
-CMWnd_CubeOptionMeter,0x00546700,0x00546728,1,1,1,72,0,unsolvable,"5 override(s) against CMWnd, none labelled"
-CMWnd_CubeRgn,0x00546728,0x005462DC,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
-CMWnd_CubeSecondaryRect,0x0054673C,0x00546728,1,1,1,71,0,unsolvable,"4 override(s) against CMWnd, none labelled"
-CMWnd_CubeText,0x005466D8,0x00546728,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
-CMWnd_Desktop,0x0054637C,0x005462DC,1,1,1,75,0,unsolvable,"6 override(s) against CMWnd, none labelled"
-CMWnd_DragbarX,0x005463A4,0x005462DC,1,1,1,75,0,unsolvable,"11 override(s) against CMWnd, none labelled"
-CMWnd_DragbarY,0x005463B8,0x005463A4,1,1,1,75,0,unsolvable,"11 override(s) against CMWnd, none labelled"
-CMWnd_Edit,0x00546494,0x005462DC,1,1,1,73,0,unsolvable,"7 override(s) against CMWnd, none labelled"
-CMWnd_Explorer,0x005463F4,0x005463CC,1,1,1,83,0,unsolvable,"26 override(s) against CMWnd, none labelled"
-CMWnd_FileRequester,0x00546408,0x00546368,1,1,1,74,0,unsolvable,"17 override(s) against CMWnd, none labelled"
-CMWnd_GfxButton,0x00546458,0x00546390,1,1,1,74,0,unsolvable,"10 override(s) against CMWnd, none labelled"
-CMWnd_GfxRect,0x00546480,0x00546368,1,1,1,73,0,unsolvable,"16 override(s) against CMWnd, none labelled"
-CMWnd_GfxText,0x0054646C,0x00546304,1,1,1,72,0,unsolvable,"6 override(s) against CMWnd, none labelled"
-CMWnd_GfxWindow,0x00546444,0x00546368,1,1,1,72,0,unsolvable,"14 override(s) against CMWnd, none labelled"
-CMWnd_L2Client,0x0054682C,0x005462DC,1,1,1,72,0,unsolvable,"5 override(s) against CMWnd, none labelled"
+CMWnd_CubeMenu_Friends,0x00546674,0x0054650C,1,1,1,78,1,unsolvable,77 of 78 slots unlabelled
+CMWnd_CubeMenu_Friends_TakeAction,0x00546688,0x0054650C,1,1,1,78,1,unsolvable,77 of 78 slots unlabelled
+CMWnd_CubeMenu_Live_Account,0x00546624,0x0054650C,1,1,1,78,1,unsolvable,77 of 78 slots unlabelled
+CMWnd_CubeMenu_Live_Login,0x00546638,0x0054650C,1,1,1,78,1,unsolvable,77 of 78 slots unlabelled
+CMWnd_CubeMenu_Live_Message,0x00546610,0x0054650C,1,1,1,78,1,unsolvable,77 of 78 slots unlabelled
+CMWnd_CubeMenu_Live_PassCode,0x0054664C,0x0054650C,1,1,1,78,1,unsolvable,77 of 78 slots unlabelled
+CMWnd_CubeMenu_Live_UpdateContentList,0x00546660,0x0054650C,1,1,1,78,1,unsolvable,77 of 78 slots unlabelled
+CMWnd_CubeMenu_Select_Profile,0x00546534,0x0054650C,1,1,1,78,1,unsolvable,77 of 78 slots unlabelled
+CMWnd_CubeMenu_Select_SaveGame,0x0054655C,0x0054650C,1,1,1,80,1,unsolvable,79 of 80 slots unlabelled
+CMWnd_CubeMenu_TextInput,0x00546548,0x0054650C,1,1,1,78,1,unsolvable,77 of 78 slots unlabelled
+CMWnd_CubeMeter,0x005466EC,0x00546728,1,1,1,72,1,unsolvable,71 of 72 slots unlabelled
+CMWnd_CubeOptionButton,0x005466C4,0x005466B0,1,1,1,74,2,unsolvable,72 of 74 slots unlabelled
+CMWnd_CubeOptionMeter,0x00546700,0x00546728,1,1,1,72,1,unsolvable,71 of 72 slots unlabelled
+CMWnd_CubeRgn,0x00546728,0x005462DC,1,1,1,71,1,unsolvable,70 of 71 slots unlabelled
+CMWnd_CubeSecondaryRect,0x0054673C,0x00546728,1,1,1,71,1,unsolvable,70 of 71 slots unlabelled
+CMWnd_CubeText,0x005466D8,0x00546728,1,1,1,71,1,unsolvable,70 of 71 slots unlabelled
+CMWnd_Desktop,0x0054637C,0x005462DC,1,1,1,75,1,unsolvable,74 of 75 slots unlabelled
+CMWnd_DragbarX,0x005463A4,0x005462DC,1,1,1,75,1,unsolvable,74 of 75 slots unlabelled
+CMWnd_DragbarY,0x005463B8,0x005463A4,1,1,1,75,1,unsolvable,74 of 75 slots unlabelled
+CMWnd_Edit,0x00546494,0x005462DC,1,1,1,73,1,unsolvable,72 of 73 slots unlabelled
+CMWnd_Explorer,0x005463F4,0x005463CC,1,1,1,83,1,unsolvable,82 of 83 slots unlabelled
+CMWnd_FileRequester,0x00546408,0x00546368,1,1,1,74,1,unsolvable,73 of 74 slots unlabelled
+CMWnd_GfxButton,0x00546458,0x00546390,1,1,1,74,1,unsolvable,73 of 74 slots unlabelled
+CMWnd_GfxRect,0x00546480,0x00546368,1,1,1,73,1,unsolvable,72 of 73 slots unlabelled
+CMWnd_GfxText,0x0054646C,0x00546304,1,1,1,72,1,unsolvable,71 of 72 slots unlabelled
+CMWnd_GfxWindow,0x00546444,0x00546368,1,1,1,72,1,unsolvable,71 of 72 slots unlabelled
+CMWnd_L2Client,0x0054682C,0x005462DC,1,1,1,72,1,unsolvable,71 of 72 slots unlabelled
 CMWnd_L2ClientContainer,0x00546840,0x00546318,1,1,1,79,79,solved,
-CMWnd_List,0x005463CC,0x00546318,1,1,1,79,0,unsolvable,"21 override(s) against CMWnd, none labelled"
-CMWnd_List2,0x00546854,0x005462DC,1,1,1,82,0,unsolvable,"18 override(s) against CMWnd, none labelled"
-CMWnd_Mission_Collectables,0x00546908,0x005468CC,1,0,0,76,0,unsolvable,"12 override(s) against CMWnd, none labelled"
-CMWnd_Mission_Inventory,0x005468F4,0x005468CC,1,1,0,76,0,unsolvable,"12 override(s) against CMWnd, none labelled"
-CMWnd_Mission_Map,0x0054691C,0x005468B8,1,1,0,76,0,unsolvable,"12 override(s) against CMWnd, none labelled"
-CMWnd_Mission_Objectives,0x005468E0,0x005468CC,1,1,0,76,0,unsolvable,"12 override(s) against CMWnd, none labelled"
-CMWnd_ModBitmap,0x00546818,0x005462DC,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
-CMWnd_ModBriefing,0x00546890,0x005462DC,1,1,1,71,0,unsolvable,"4 override(s) against CMWnd, none labelled"
-CMWnd_ModButton,0x0054669C,0x00546390,1,1,1,74,0,unsolvable,"12 override(s) against CMWnd, none labelled"
-CMWnd_ModChainFrame,0x005467F0,0x005462DC,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
-CMWnd_ModEdit,0x00546764,0x00546494,1,1,1,75,0,unsolvable,"11 override(s) against CMWnd, none labelled"
-CMWnd_ModFrame,0x005467DC,0x005462DC,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
-CMWnd_ModGameMenu,0x005465FC,0x005462DC,1,1,1,71,0,unsolvable,"6 override(s) against CMWnd, none labelled"
-CMWnd_ModInfoScreen,0x00546750,0x00546494,1,1,1,71,0,unsolvable,"4 override(s) against CMWnd, none labelled"
-CMWnd_ModInvObject,0x005467B4,0x0054641C,1,0,0,74,0,unsolvable,"7 override(s) against CMWnd, none labelled"
-CMWnd_ModInvSquare,0x005467C8,0x005462DC,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
-CMWnd_ModMenu,0x005464BC,0x0054678C,1,1,1,73,0,unsolvable,"8 override(s) against CMWnd, none labelled"
-CMWnd_ModMissionMap,0x00546930,0x0054678C,1,1,0,75,0,unsolvable,"10 override(s) against CMWnd, none labelled"
-CMWnd_ModOptionBox,0x005467A0,0x00546304,1,1,1,71,0,unsolvable,"6 override(s) against CMWnd, none labelled"
-CMWnd_ModPlaneFrame,0x00546804,0x005462DC,1,1,1,71,0,unsolvable,"3 override(s) against CMWnd, none labelled"
-CMWnd_ModSelectClass,0x00546868,0x005462DC,1,1,1,72,0,unsolvable,"6 override(s) against CMWnd, none labelled"
-CMWnd_ModText,0x00546778,0x00546304,1,1,1,71,0,unsolvable,"5 override(s) against CMWnd, none labelled"
-CMWnd_ModTexture,0x0054678C,0x005462DC,1,1,1,73,0,unsolvable,"7 override(s) against CMWnd, none labelled"
-CMWnd_P4Dialogue,0x005468A4,0x005462DC,1,0,0,71,0,unsolvable,"4 override(s) against CMWnd, none labelled"
-CMWnd_Random,0x005464E4,0x005464BC,1,1,1,73,0,unsolvable,"8 override(s) against CMWnd, none labelled"
-CMWnd_ResizePad,0x00546354,0x005462DC,1,1,1,72,0,unsolvable,"5 override(s) against CMWnd, none labelled"
-CMWnd_SplitWnd,0x0054632C,0x005462DC,1,1,1,72,0,unsolvable,"11 override(s) against CMWnd, none labelled"
+CMWnd_List,0x005463CC,0x00546318,1,1,1,79,1,unsolvable,78 of 79 slots unlabelled
+CMWnd_List2,0x00546854,0x005462DC,1,1,1,82,1,unsolvable,81 of 82 slots unlabelled
+CMWnd_Mission_Collectables,0x00546908,0x005468CC,1,0,0,76,1,unsolvable,75 of 76 slots unlabelled
+CMWnd_Mission_Inventory,0x005468F4,0x005468CC,1,1,0,76,1,unsolvable,75 of 76 slots unlabelled
+CMWnd_Mission_Map,0x0054691C,0x005468B8,1,1,0,76,1,unsolvable,75 of 76 slots unlabelled
+CMWnd_Mission_Objectives,0x005468E0,0x005468CC,1,1,0,76,1,unsolvable,75 of 76 slots unlabelled
+CMWnd_ModBitmap,0x00546818,0x005462DC,1,1,1,71,1,unsolvable,70 of 71 slots unlabelled
+CMWnd_ModBriefing,0x00546890,0x005462DC,1,1,1,71,2,unsolvable,69 of 71 slots unlabelled
+CMWnd_ModButton,0x0054669C,0x00546390,1,1,1,74,2,unsolvable,72 of 74 slots unlabelled
+CMWnd_ModChainFrame,0x005467F0,0x005462DC,1,1,1,71,1,unsolvable,70 of 71 slots unlabelled
+CMWnd_ModEdit,0x00546764,0x00546494,1,1,1,75,1,unsolvable,74 of 75 slots unlabelled
+CMWnd_ModFrame,0x005467DC,0x005462DC,1,1,1,71,1,unsolvable,70 of 71 slots unlabelled
+CMWnd_ModGameMenu,0x005465FC,0x005462DC,1,1,1,71,2,unsolvable,69 of 71 slots unlabelled
+CMWnd_ModInfoScreen,0x00546750,0x00546494,1,1,1,71,1,unsolvable,70 of 71 slots unlabelled
+CMWnd_ModInvObject,0x005467B4,0x0054641C,1,0,0,74,1,unsolvable,73 of 74 slots unlabelled
+CMWnd_ModInvSquare,0x005467C8,0x005462DC,1,1,1,71,1,unsolvable,70 of 71 slots unlabelled
+CMWnd_ModMenu,0x005464BC,0x0054678C,1,1,1,73,1,unsolvable,72 of 73 slots unlabelled
+CMWnd_ModMissionMap,0x00546930,0x0054678C,1,1,0,75,1,unsolvable,74 of 75 slots unlabelled
+CMWnd_ModOptionBox,0x005467A0,0x00546304,1,1,1,71,1,unsolvable,70 of 71 slots unlabelled
+CMWnd_ModPlaneFrame,0x00546804,0x005462DC,1,1,1,71,1,unsolvable,70 of 71 slots unlabelled
+CMWnd_ModSelectClass,0x00546868,0x005462DC,1,1,1,72,2,unsolvable,70 of 72 slots unlabelled
+CMWnd_ModText,0x00546778,0x00546304,1,1,1,71,1,unsolvable,70 of 71 slots unlabelled
+CMWnd_ModTexture,0x0054678C,0x005462DC,1,1,1,73,1,unsolvable,72 of 73 slots unlabelled
+CMWnd_P4Dialogue,0x005468A4,0x005462DC,1,0,0,71,2,unsolvable,69 of 71 slots unlabelled
+CMWnd_Random,0x005464E4,0x005464BC,1,1,1,73,1,unsolvable,72 of 73 slots unlabelled
+CMWnd_ResizePad,0x00546354,0x005462DC,1,1,1,72,1,unsolvable,71 of 72 slots unlabelled
+CMWnd_SplitWnd,0x0054632C,0x005462DC,1,1,1,72,1,unsolvable,71 of 72 slots unlabelled
 CMWnd_Starview,0x005463E0,0x0053A210,1,1,1,6,0,unsolvable,"table present, no slot labelled (drift past a known point)"
-CMWnd_Text,0x00546304,0x005462DC,1,1,1,71,0,unsolvable,"5 override(s) against CMWnd, none labelled"
-CMWnd_Timed,0x005464D0,0x005464BC,1,1,1,73,0,unsolvable,"9 override(s) against CMWnd, none labelled"
-CMWnd_View_Texture,0x00546598,0x0054678C,1,1,1,73,0,unsolvable,"7 override(s) against CMWnd, none labelled"
-CMWnd_Viewport,0x0054641C,0x00546368,1,0,0,76,0,unsolvable,"8 override(s) against CMWnd, none labelled"
-CMWnd_Window,0x00546368,0x005462DC,1,1,1,72,0,unsolvable,"14 override(s) against CMWnd, none labelled"
-CMWnd_XMDView,0x00546430,0x0054641C,1,0,0,72,0,unsolvable,"6 override(s) against CMWnd, none labelled"
+CMWnd_Text,0x00546304,0x005462DC,1,1,1,71,1,unsolvable,70 of 71 slots unlabelled
+CMWnd_Timed,0x005464D0,0x005464BC,1,1,1,73,1,unsolvable,72 of 73 slots unlabelled
+CMWnd_View_Texture,0x00546598,0x0054678C,1,1,1,73,1,unsolvable,72 of 73 slots unlabelled
+CMWnd_Viewport,0x0054641C,0x00546368,1,0,0,76,1,unsolvable,75 of 76 slots unlabelled
+CMWnd_Window,0x00546368,0x005462DC,1,1,1,72,1,unsolvable,71 of 72 slots unlabelled
+CMWnd_XMDView,0x00546430,0x0054641C,1,0,0,72,1,unsolvable,71 of 72 slots unlabelled
 CMapData,0x005469D0,0x0053A210,1,1,1,62,14,unsolvable,48 of 62 slots unlabelled
 CParser,0x00545B98,0x0053A210,0,0,0,0,0,unsolvable,no discoverable vtable for the registry record
 CPerfGraph,0x00545BFC,0x0053A210,1,1,1,21,10,unsolvable,11 of 21 slots unlabelled
 CRPG_Object,0x00545FE4,0x0053A210,1,1,1,25,17,unsolvable,8 of 25 slots unlabelled
 CRPG_Object_Ammo,0x005460FC,0x00545FF8,1,1,1,71,26,unsolvable,45 of 71 slots unlabelled
 CRPG_Object_Char,0x00545FD0,0x00545FE4,1,1,1,22,19,unsolvable,3 of 22 slots unlabelled
-CRPG_Object_Collectable,0x0054600C,0x00545FF8,1,0,0,56,0,unsolvable,"6 override(s) against CRPG_Object_Item, none labelled"
+CRPG_Object_Collectable,0x0054600C,0x00545FF8,1,0,0,56,1,unsolvable,55 of 56 slots unlabelled
 CRPG_Object_CreatureAttack,0x00546020,0x00545FF8,1,1,1,59,26,unsolvable,33 of 59 slots unlabelled
 CRPG_Object_Drill,0x00546070,0x0054605C,1,1,1,59,26,unsolvable,33 of 59 slots unlabelled
-CRPG_Object_Gun,0x00546048,0x005460E8,1,1,0,59,0,unsolvable,"5 override(s) against CRPG_Object_Weapon, none labelled"
+CRPG_Object_Gun,0x00546048,0x005460E8,1,1,0,59,1,unsolvable,58 of 59 slots unlabelled
 CRPG_Object_Inventory,0x00546124,0x00545FE4,1,1,1,21,18,unsolvable,3 of 21 slots unlabelled
 CRPG_Object_Item,0x00545FF8,0x00545FE4,1,1,1,60,26,unsolvable,34 of 60 slots unlabelled
-CRPG_Object_Melee,0x00546034,0x00545FF8,1,1,0,58,0,unsolvable,"7 override(s) against CRPG_Object_Item, none labelled"
+CRPG_Object_Melee,0x00546034,0x00545FF8,1,1,0,58,1,unsolvable,57 of 58 slots unlabelled
 CRPG_Object_MiniGun,0x0054605C,0x005460E8,1,1,1,59,26,unsolvable,33 of 59 slots unlabelled
-CRPG_Object_Pickup,0x00546110,0x00545FF8,1,0,0,56,0,unsolvable,"8 override(s) against CRPG_Object_Item, none labelled"
-CRPG_Object_Rifle,0x00546084,0x005460E8,1,1,0,59,0,unsolvable,"14 override(s) against CRPG_Object_Weapon, none labelled"
+CRPG_Object_Pickup,0x00546110,0x00545FF8,1,0,0,56,1,unsolvable,55 of 56 slots unlabelled
+CRPG_Object_Rifle,0x00546084,0x005460E8,1,1,0,59,1,unsolvable,58 of 59 slots unlabelled
 CRPG_Object_ShotGun,0x00546098,0x005460E8,1,1,1,59,26,unsolvable,33 of 59 slots unlabelled
-CRPG_Object_ShotGun_Pit,0x005460AC,0x00546098,1,0,0,59,0,unsolvable,"10 override(s) against CRPG_Object_ShotGun, none labelled"
+CRPG_Object_ShotGun_Pit,0x005460AC,0x00546098,1,0,0,59,1,unsolvable,58 of 59 slots unlabelled
 CRPG_Object_Summon,0x005460C0,0x00545FF8,1,1,1,59,26,unsolvable,33 of 59 slots unlabelled
 CRPG_Object_Throw,0x005460D4,0x005460C0,1,1,1,59,26,unsolvable,33 of 59 slots unlabelled
 CRPG_Object_Weapon,0x005460E8,0x005460C0,1,1,1,59,26,unsolvable,33 of 59 slots unlabelled
@@ -114,21 +114,21 @@ CSystemWin32,0x00545AF8,0x0053A210,1,0,0,59,8,unsolvable,51 of 59 slots unlabell
 CTexture,0x00545B34,0x0053A210,0,1,1,0,0,unsolvable,no discoverable vtable for the registry record
 CTextureContainer_Blur,0x00545CC4,0x0053A30C,1,0,0,29,6,unsolvable,23 of 29 slots unlabelled
 CTextureContainer_EnginePortals,0x00545E54,0x0053A210,1,1,1,24,0,unsolvable,"table present, no slot labelled (drift past a known point)"
-CTextureContainer_Plain,0x00545B70,0x0053A210,1,1,1,30,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CTextureContainer_Plain,0x00545B70,0x0053A210,1,1,1,30,1,unsolvable,29 of 30 slots unlabelled
 CTextureContainer_RenderCallback,0x00545ECC,0x0053A30C,1,1,1,24,6,unsolvable,18 of 24 slots unlabelled
 CTextureContainer_Screen,0x00545DF0,0x0053A30C,1,1,1,25,7,unsolvable,18 of 25 slots unlabelled
 CTextureContainer_ScreenCopy,0x00545E18,0x00545DF0,1,1,1,25,0,unsolvable,"2 override(s) against CTextureContainer_Screen, none labelled"
 CTextureContainer_ShadowDecals,0x00545DC8,0x0053A30C,1,1,1,29,0,unsolvable,"table present, no slot labelled (drift past a known point)"
 CTextureContainer_Video_XMV,0x00545B0C,0x0053A2F8,1,1,1,44,0,unsolvable,"table present, no slot labelled (drift past a known point)"
-CTextureContainer_VirtualXTC,0x00545BAC,0x0053A210,1,1,1,22,0,unsolvable,"table present, no slot labelled (drift past a known point)"
-CTextureContainer_VirtualXTC2,0x00545BE8,0x0053A210,1,1,1,31,0,unsolvable,"table present, no slot labelled (drift past a known point)"
-CTextureContext,0x00545BD4,0x0053A210,1,1,1,40,24,unsolvable,16 of 40 slots unlabelled
+CTextureContainer_VirtualXTC,0x00545BAC,0x0053A210,1,1,1,22,1,unsolvable,21 of 22 slots unlabelled
+CTextureContainer_VirtualXTC2,0x00545BE8,0x0053A210,1,1,1,31,2,unsolvable,29 of 31 slots unlabelled
+CTextureContext,0x00545BD4,0x0053A210,1,1,1,40,25,unsolvable,15 of 40 slots unlabelled
 CWBN_SearchResult,0x0054696C,0x0053A210,1,0,0,20,0,unsolvable,no class definition in the 2006 reference source
 CWClient_Mod,0x005462B4,0x00546C00,1,1,0,373,276,unsolvable,97 of 373 slots unlabelled
 CWFrontEnd_Mod,0x005464A8,0x0053BD70,1,1,0,65,20,unsolvable,45 of 65 slots unlabelled
 CWRes_AGAnimList,0x00546A0C,0x0053A210,1,1,1,20,19,unsolvable,1 of 20 slots unlabelled
 CWRes_Anim,0x005469E4,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabelled
-CWRes_AnimGraph,0x005469F8,0x0053A210,1,1,1,30,6,unsolvable,24 of 30 slots unlabelled
+CWRes_AnimGraph,0x005469F8,0x0053A210,1,1,1,30,7,unsolvable,23 of 30 slots unlabelled
 CWRes_Class,0x00546A5C,0x0053A210,1,1,1,22,20,unsolvable,2 of 22 slots unlabelled
 CWRes_DLL,0x00546A20,0x0053A210,1,1,1,19,17,unsolvable,2 of 19 slots unlabelled
 CWRes_Dialogue,0x00546B10,0x0053A210,1,1,1,23,17,unsolvable,6 of 23 slots unlabelled
@@ -144,7 +144,7 @@ CWRes_Registry,0x00546A34,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabe
 CWRes_Sound,0x00546AE8,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabelled
 CWRes_Surface,0x00546A84,0x0053A210,1,1,1,21,19,unsolvable,2 of 21 slots unlabelled
 CWRes_Template,0x00546A70,0x0053A210,1,1,1,19,17,unsolvable,2 of 19 slots unlabelled
-CWRes_Wave,0x00546AFC,0x0053A210,1,1,1,24,17,unsolvable,7 of 24 slots unlabelled
+CWRes_Wave,0x00546AFC,0x0053A210,1,1,1,24,18,unsolvable,6 of 24 slots unlabelled
 CWRes_XFC,0x00546A98,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabelled
 CWRes_XW,0x00546BC4,0x0053A210,1,1,1,19,17,unsolvable,2 of 19 slots unlabelled
 CWRes_XWIndex,0x00546B24,0x0053A210,1,1,1,20,18,unsolvable,2 of 20 slots unlabelled
@@ -157,15 +157,15 @@ CWorldDataCore,0x005469BC,0x0053BD5C,1,1,0,73,73,solved,
 CWorld_BlockNav_Impl,0x00546944,0x0053BC20,1,0,0,33,12,unsolvable,21 of 33 slots unlabelled
 CWorld_ClientCore,0x00546C00,0x0053BD98,1,1,0,319,265,unsolvable,54 of 319 slots unlabelled
 CWorld_NavGraph_Path,0x005469A8,0x0053A210,1,1,1,12,11,unsolvable,1 of 12 slots unlabelled
-CWorld_Navgraph_Pathfinder_AStar,0x00546994,0x0053BD48,1,1,1,22,9,unsolvable,13 of 22 slots unlabelled
+CWorld_Navgraph_Pathfinder_AStar,0x00546994,0x0053BD48,1,1,1,22,10,unsolvable,12 of 22 slots unlabelled
 CWorld_ServerCore,0x00546BEC,0x0053BD84,1,1,0,272,205,unsolvable,67 of 272 slots unlabelled
-CXR_Anim_Base,0x00545FBC,0x0053A210,1,1,1,22,0,unsolvable,"table present, no slot labelled (drift past a known point)"
+CXR_Anim_Base,0x00545FBC,0x0053A210,1,1,1,22,1,unsolvable,21 of 22 slots unlabelled
 CXR_Anim_Keyframe,0x00545D28,0x0053A210,1,1,1,6,2,unsolvable,4 of 6 slots unlabelled
 CXR_Anim_Sequence,0x00545EB8,0x0053A210,1,1,1,54,2,unsolvable,52 of 54 slots unlabelled
 CXR_Anim_SequenceTracks,0x00545E40,0x0053A210,1,1,1,59,10,unsolvable,49 of 59 slots unlabelled
-CXR_BlockNav_Grid,0x00546C50,0x0053A210,1,1,0,11,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_BlockNav_Grid,0x00546C50,0x0053A210,1,1,0,11,1,unsolvable,10 of 11 slots unlabelled
 CXR_BlockNav_GridBuilder,0x00546C64,0x0053A210,1,1,0,25,0,unsolvable,multiple inheritance; declaration order not projectable
-CXR_BlockNav_Grid_GameWorld,0x00546958,0x00546C50,1,1,0,13,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_BlockNav_Grid_GameWorld,0x00546958,0x00546C50,1,1,0,13,1,unsolvable,12 of 13 slots unlabelled
 CXR_EngineImpl,0x00545D8C,0x0053A210,1,1,0,61,60,unsolvable,1 of 61 slots unlabelled
 CXR_Model_BSP2,0x00545F80,0x0053A210,0,1,0,0,0,unsolvable,no discoverable vtable for the registry record
 CXR_Model_BSP4,0x00545F1C,0x0053A210,1,1,1,48,14,unsolvable,34 of 48 slots unlabelled
@@ -178,16 +178,16 @@ CXR_Model_Impact,0x0054614C,0x0053A210,1,0,0,40,4,unsolvable,36 of 40 slots unla
 CXR_Model_InstantTrail2,0x0054619C,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
 CXR_Model_LaserBeam,0x00546228,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
 CXR_Model_Line,0x00546264,0x0053A210,1,1,1,34,6,unsolvable,28 of 34 slots unlabelled
-CXR_Model_MuzzleAttackDroid,0x005461EC,0x005461B0,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
-CXR_Model_MuzzleFlame,0x005461B0,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
-CXR_Model_MuzzleRiot,0x005461C4,0x005461B0,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
-CXR_Model_MuzzleRiotSingle,0x005461D8,0x005461B0,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
-CXR_Model_MuzzleShotgun,0x00546200,0x005461B0,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
+CXR_Model_MuzzleAttackDroid,0x005461EC,0x005461B0,1,0,0,40,1,unsolvable,39 of 40 slots unlabelled
+CXR_Model_MuzzleFlame,0x005461B0,0x0053A210,1,0,0,40,1,unsolvable,39 of 40 slots unlabelled
+CXR_Model_MuzzleRiot,0x005461C4,0x005461B0,1,0,0,40,1,unsolvable,39 of 40 slots unlabelled
+CXR_Model_MuzzleRiotSingle,0x005461D8,0x005461B0,1,0,0,40,1,unsolvable,39 of 40 slots unlabelled
+CXR_Model_MuzzleShotgun,0x00546200,0x005461B0,1,0,0,40,1,unsolvable,39 of 40 slots unlabelled
 CXR_Model_None,0x00546214,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
 CXR_Model_Particles,0x0054623C,0x0053A210,1,0,0,40,7,unsolvable,33 of 40 slots unlabelled
 CXR_Model_PhysicsPrim,0x00546250,0x0053A210,1,1,1,40,6,unsolvable,34 of 40 slots unlabelled
 CXR_Model_RocketTrail,0x00546174,0x0053A210,1,0,0,68,0,unsolvable,no class definition in the 2006 reference source
-CXR_Model_Sky,0x00545CB0,0x0053A210,1,1,0,34,0,unsolvable,multiple inheritance; declaration order not projectable
+CXR_Model_Sky,0x00545CB0,0x0053A210,1,1,0,34,1,unsolvable,33 of 34 slots unlabelled
 CXR_Model_SpotLightVolume,0x00545CEC,0x0053A210,1,1,1,34,6,unsolvable,28 of 34 slots unlabelled
 CXR_Model_Sprite,0x00545F94,0x0053A210,1,1,1,34,6,unsolvable,28 of 34 slots unlabelled
 CXR_Model_Sprite2,0x00546278,0x0053A210,1,0,0,40,0,unsolvable,no class definition in the 2006 reference source
@@ -208,7 +208,7 @@ CXR_VBManager,0x00545C9C,0x0053A210,0,1,1,0,0,unsolvable,no discoverable vtable 
 CXR_VBOperator_Debug_Normals,0x00545DB4,0x0053A210,1,1,1,15,12,unsolvable,3 of 15 slots unlabelled
 CXR_VBOperator_Debug_Tangents,0x00545C74,0x0053A210,1,1,1,15,12,unsolvable,3 of 15 slots unlabelled
 CXR_VBOperator_GC_Bump,0x00545C10,0x0053A210,1,1,1,17,11,unsolvable,6 of 17 slots unlabelled
-CXR_VBOperator_GenAlphaLava,0x00545FA8,0x0053A210,1,0,0,17,0,unsolvable,no class definition in the 2006 reference source
+CXR_VBOperator_GenAlphaLava,0x00545FA8,0x0053A210,1,0,0,17,1,unsolvable,16 of 17 slots unlabelled
 CXR_VBOperator_GenColorViewN,0x00545E04,0x0053A210,1,1,1,25,12,unsolvable,13 of 25 slots unlabelled
 CXR_VBOperator_GenEnv,0x00545F44,0x0053A210,1,1,1,15,12,unsolvable,3 of 15 slots unlabelled
 CXR_VBOperator_GenEnv2,0x00545F30,0x0053A210,1,1,1,15,12,unsolvable,3 of 15 slots unlabelled

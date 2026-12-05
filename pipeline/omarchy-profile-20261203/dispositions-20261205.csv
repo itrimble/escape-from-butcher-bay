@@ -12,7 +12,7 @@ va,status,basis,reason,symbol
 0x00013870,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
 0x00013950,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00013ac0,named,,,cgamecontextmod_update_controller_status
-0x00014120,rejected,reviewed,has 2 distinctive literal(s); candidate for string_match,
+0x00014120,named,,,cgame_context_mod_refresh
 0x00015080,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00015090,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00015370,named,,,cstr_deleting_destructor
@@ -59,9 +59,9 @@ va,status,basis,reason,symbol
 0x000239c0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00023a20,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x000240d0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00024100,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00024100,named,,,cgame_context_process_key
 0x000242f0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000244f0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
+0x000244f0,named,,,cgame_context_render_all_clients
 0x00024880,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00024930,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00024b90,named,,,cgame_context_render_gui
@@ -287,7 +287,7 @@ va,status,basis,reason,symbol
 0x000595d0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000596f0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0005a350,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
-0x0005b4c0,rejected,reviewed,has 4 distinctive literal(s); candidate for string_match,
+0x0005b4c0,named,,,cwobject_gamecore_on_message
 0x0005c7b0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0005c840,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0005c8a0,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -419,9 +419,9 @@ va,status,basis,reason,symbol
 0x000a48e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000a4930,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000a4af0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
-0x000a5320,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000a5320,named,,,cai_path_reset
 0x000a5470,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000a55e0,rejected,reviewed,has 3 distinctive literal(s); candidate for string_match,
+0x000a55e0,named,,,cai_path_build
 0x000a56e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x000a5730,rejected,reviewed,"too large, mixes subsystems",
 0x000a6e80,rejected,reviewed,"no distinctive literal, constant or named callee",

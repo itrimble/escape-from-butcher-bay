@@ -8,6 +8,7 @@
 #include <epoxy/egl.h>
 #include <epoxy/gl.h>
 #endif
+#include "nv2a_render_config.h"
 #ifndef GL_DEPTH_CLAMP
 #define GL_DEPTH_CLAMP 0x864F
 #endif
@@ -180,7 +181,7 @@ enum { DRAW_TEXTURES, DRAW_DEPTH_FUNC, DRAW_DEPTH_WRITE, DRAW_COUNT,
        DRAW_STENCIL_ZFAIL, DRAW_STENCIL_ZPASS, DRAW_STENCIL_RESIDENT, DRAW_UNIFORMS };
 static struct DrawProgram {
     GLuint id;
-    GLint surface_size, locations[DRAW_UNIFORMS], values[DRAW_UNIFORMS];
+    GLint surface_size, ui_x, locations[DRAW_UNIFORMS], values[DRAW_UNIFORMS];
     unsigned width, height;
 } programs[5];
 static GLuint active_program;
@@ -474,6 +475,7 @@ static const char vertex_source[] =
     "layout(location=13) in vec4 stq2_in;\n"
     "layout(location=14) in vec4 stq3_in;\n"
     "uniform vec2 surface_size;\n"
+    "uniform float ui_x;\n"
     "flat out vec4 pixel;\n"
     "out highp float depth;\n"
     "out highp vec4 diffuse_rgba;\n"
@@ -486,6 +488,7 @@ static const char vertex_source[] =
     "out highp vec4 stq0, stq1, stq2, stq3;\n"
     "void main() {\n"
     "  gl_Position = vec4(2.0 * position.xy / surface_size - 1.0, 0.0, 1.0);\n"
+    "  gl_Position.x *= ui_x;\n"
     "#if defined(RESIDENT)\n"
     "#if defined(ZERO_TO_ONE)\n"
     "  gl_Position.z = position.z * (1.0 / 16777215.0);\n"
@@ -779,11 +782,18 @@ static GLuint link_program(const char *vertex_source, const char *fragment_sourc
 
 static const char *variant_prefix[5];
 
+static float gl_ui_pillarbox_scale(void)
+{
+    float aspect = nv2a_render_config_ws_aspect();
+    return aspect > 0.0f ? (4.0f / 3.0f) / aspect : 1.0f;
+}
+
 static int setup_program(struct DrawProgram *program, GLuint id)
 {
     program->id = id;
     program->width = program->height = 0;
     program->surface_size = glGetUniformLocation(id, "surface_size");
+    program->ui_x = glGetUniformLocation(id, "ui_x");
     static const char *const names[] = {
         [DRAW_TEXTURES] = "texture_count", [DRAW_DEPTH_FUNC] = "depth_func",
         [DRAW_DEPTH_WRITE] = "write_depth", [DRAW_COUNT] = "count_fragments",
@@ -986,6 +996,27 @@ static int want_finish_sync(void)
 static int cur_vao_is_vsh;
 void nv2a_gl_poll_visibility(int wait_all);
 static int cur_clip_dist_on;
+#endif
+
+/* The GL VSH path shares a few pieces of resident state with the macOS flat
+ * path.  On Linux the same state is simple: the VSH path owns the VAO and the
+ * clip-distance flag, the flat path does not need a texture barrier, and the
+ * visibility queries are optional.  Keep the names and semantics identical so
+ * the shader code can be compiled unchanged. */
+#ifndef __APPLE__
+static int need_tex_barrier;
+static unsigned barrier_targets_mask;
+static int cur_vao_is_vsh;
+static int cur_clip_dist_on;
+static int finish_sync_mode = -1;
+static int want_finish_sync(void)
+{
+    if (finish_sync_mode < 0)
+        finish_sync_mode = getenv("RECOMP_NV2A_FINISH_SYNC") != NULL;
+    return finish_sync_mode;
+}
+static void vis_query_pause(void) {}
+static void vis_query_begin(void) {}
 #endif
 
 static void gl_context_shutdown(void)
@@ -4732,6 +4763,7 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
     use_program(program->id);
     if (program->width != vp_w || program->height != vp_h) {
         glUniform2f(program->surface_size, (float)vp_w, (float)vp_h);
+        glUniform1f(program->ui_x, gl_ui_pillarbox_scale());
         program->width = vp_w;
         program->height = vp_h;
     }
@@ -5390,6 +5422,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
     use_program(program->id);
     if (program->width != vp_w || program->height != vp_h) {
         glUniform2f(program->surface_size, (float)vp_w, (float)vp_h);
+        glUniform1f(program->ui_x, gl_ui_pillarbox_scale());
         program->width = vp_w;
         program->height = vp_h;
     }
@@ -5750,7 +5783,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
 
 /* ── GPU Vertex Programs (Phase 2: DecIns -> GLSL + Transform Feedback Oracle) ── */
 
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__linux__)
 
 enum {
     VSH_CACHE_SLOTS = 128,
@@ -6507,6 +6540,17 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
     int write_color = state->color_mask != 0;
     int stencil_on = diag_no_stencil() ? 0 : (state->stencil_enable != 0);
     int depth_on = state->depth_test_enable || state->depth_write;
+    static unsigned vsh_calls;
+    static int vsh_trace = -1;
+
+    if (vsh_trace < 0)
+        vsh_trace = getenv("RECOMP_VSH_TRACE") != NULL;
+    vsh_calls++;
+    if (vsh_trace && (vsh_calls & 0x3FF) == 0)
+        fprintf(stderr, "[NV2A GL] vsh calls=%u draws=%u verified=%u fail=%u "
+                        "prog=%u sparse=%u attr=%u\n",
+                vsh_calls, vsh_draws_ok, vsh_verified_ok, vsh_verified_fail,
+                vsh_skip_prog, vsh_skip_sparse, vsh_skip_bad_attr);
 
     if (!batch || batch->index_count < 3 || texture_count > 4 ||
         (texture_count && !textures) ||
@@ -6994,6 +7038,7 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
     use_program(program->id);
     if (program->width != vp_w || program->height != vp_h) {
         glUniform2f(program->surface_size, (float)vp_w, (float)vp_h);
+        glUniform1f(program->ui_x, gl_ui_pillarbox_scale());
         program->width = vp_w;
         program->height = vp_h;
     }
@@ -7220,9 +7265,9 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
     vsh_draws_ok++;
     if (++resident_draws % 8192 == 0 && gl_stats_verbose())
         fprintf(stderr, "[NV2A GL] resident draws=%u vsh=%u cube_blend=%u declined=%u depth exports=%u seeds=%u "
-                        "(vsh ok=%u fail=%u sparse=%u attr=%u vbo=%llu/%llu)\n",
+                        "(vsh ok=%u fail=%u prog=%u sparse=%u attr=%u vbo=%llu/%llu)\n",
                 resident_draws, vsh_draws_ok, cube_blend_draws, resident_declined, depth_exports, depth_seeds,
-                vsh_verified_ok, vsh_verified_fail, vsh_skip_sparse, vsh_skip_bad_attr,
+                vsh_verified_ok, vsh_verified_fail, vsh_skip_prog, vsh_skip_sparse, vsh_skip_bad_attr,
                 (unsigned long long)vsh_vbo_hits, (unsigned long long)(vsh_vbo_hits + vsh_vbo_misses));
     return 1;
 }

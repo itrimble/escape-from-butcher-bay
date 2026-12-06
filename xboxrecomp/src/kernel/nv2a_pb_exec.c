@@ -4480,6 +4480,51 @@ static void sync_batch_vertex_ranges(uint32_t lo, uint32_t hi)
     }
 }
 
+enum {
+    VSH_SKIP_NO_DRAW,
+    VSH_SKIP_NOT_PROGRAM,
+    VSH_SKIP_FEW,
+    VSH_SKIP_BACKEND,
+    VSH_SKIP_PRIM,
+    VSH_SKIP_BPP,
+    VSH_SKIP_SWZ,
+    VSH_SKIP_MASK,
+    VSH_SKIP_BEGIN,
+    VSH_SKIP_SURFACE,
+    VSH_SKIP_STENCIL,
+    VSH_SKIP_NO_RC,
+    VSH_SKIP_NO_SHADER,
+    VSH_SKIP_GL,
+    VSH_SKIP_COUNT
+};
+static const char *const vsh_skip_names[VSH_SKIP_COUNT] = {
+    "no-draw", "not-program", "few-verts", "backend", "primitive", "bpp",
+    "swizzle", "color-mask", "batch-begin", "surface", "stencil", "no-combiner",
+    "no-shader", "gl-reject"
+};
+static unsigned vsh_skip_counts[VSH_SKIP_COUNT];
+
+static int vsh_skip(int why)
+{
+    if (why >= 0 && why < VSH_SKIP_COUNT)
+        vsh_skip_counts[why]++;
+    return 0;
+}
+
+static void vsh_skip_report(void)
+{
+    static int trace = -1;
+    if (trace < 0)
+        trace = getenv("RECOMP_VSH_TRACE") != NULL;
+    if (!trace)
+        return;
+    fprintf(stderr, "[NV2A] vsh-skip");
+    for (int i = 0; i < VSH_SKIP_COUNT; i++)
+        if (vsh_skip_counts[i])
+            fprintf(stderr, " %s=%u", vsh_skip_names[i], vsh_skip_counts[i]);
+    fprintf(stderr, "\n");
+}
+
 static int try_gpu_vsh_draw(void)
 {
     static int no_rc = -1, near_z = -1, generic_enabled = -1, gpu_stencil = -1;
@@ -4500,12 +4545,18 @@ static int try_gpu_vsh_draw(void)
     float *zb = NULL;
     uint8_t *stencil = NULL;
 
-    if (!s_vsh_draw || !batch_uses_program() || n < 3 || backend_draws())
-        return 0;
+    if (!s_vsh_draw)
+        return vsh_skip(VSH_SKIP_NO_DRAW);
+    if (!batch_uses_program())
+        return vsh_skip(VSH_SKIP_NOT_PROGRAM);
+    if (n < 3)
+        return vsh_skip(VSH_SKIP_FEW);
+    if (backend_draws())
+        return vsh_skip(VSH_SKIP_BACKEND);
     if (s_gpu.prim != NV_PRIM_TRIANGLES && s_gpu.prim != NV_PRIM_TRIANGLE_STRIP &&
         s_gpu.prim != NV_PRIM_TRIANGLE_FAN && s_gpu.prim != NV_PRIM_POLYGON &&
         s_gpu.prim != NV_PRIM_QUADS && s_gpu.prim != NV_PRIM_QUAD_STRIP)
-        return 0;
+        return vsh_skip(VSH_SKIP_PRIM);
 
     if (no_rc < 0)
         no_rc = getenv("RECOMP_NO_COMBINERS") != NULL;
@@ -4520,17 +4571,21 @@ static int try_gpu_vsh_draw(void)
     if (gpu_stencil < 0)
         gpu_stencil = getenv("RECOMP_NV2A_GPU_STENCIL") != NULL;
 
-    if (surface_bpp() != 4 || s_swz_on || (s_gpu.color_mask & ~0x01010101u))
-        return 0;
+    if (surface_bpp() != 4)
+        return vsh_skip(VSH_SKIP_BPP);
+    if (s_swz_on)
+        return vsh_skip(VSH_SKIP_SWZ);
+    if (s_gpu.color_mask & ~0x01010101u)
+        return vsh_skip(VSH_SKIP_MASK);
     if (!surface_begin_batch((const uint8_t *)xbox_GetMemoryOffset()))
-        return 0;
+        return vsh_skip(VSH_SKIP_BEGIN);
 
     current_surface(&surface);
     surface.width = s_gpu.clip_x + s_gpu.clip_w;
     surface.height = s_gpu.clip_y + s_gpu.clip_h;
     if (surface.bytes_per_pixel != 4 ||
         surface.width > NV_ZBUF_W || surface.height > NV_ZBUF_H)
-        return 0;
+        return vsh_skip(VSH_SKIP_SURFACE);
 
     if (s_gpu.depth_test || s_gpu.depth_mask || s_reg[0x032C / 4]) {
         struct ZetaBuffer *buffer = zeta_current();
@@ -4550,7 +4605,7 @@ static int try_gpu_vsh_draw(void)
                      (!always && s_reg[0x0370 / 4] != 0x1E00));
         int gpu_ok = stencil && (gpu_stencil || !changes_depth || !s_gpu.alpha_test);
         if ((!always || writes) && !gpu_ok)
-            return 0;
+            return vsh_skip(VSH_SKIP_STENCIL);
         stencil_test = !always || writes;
         stencil_writes = writes;
     }
@@ -4564,7 +4619,7 @@ static int try_gpu_vsh_draw(void)
 
     if (shade) {
         if (!s_gpu.rc_seen || no_rc)
-            return 0;
+            return vsh_skip(VSH_SKIP_NO_RC);
         uint8_t rc_fast = (uint8_t)xf_combiner_fast_path(&s_gpu.rc);
         for (unsigned st = 0; st < 4; st++) {
             uint32_t mode = (s_gpu.rc.stage_program >> (st * 5)) & 0x1F;
@@ -4670,7 +4725,7 @@ static int try_gpu_vsh_draw(void)
                 textured = 4;
         }
         if (!textured && !generic)
-            return 0;
+            return vsh_skip(VSH_SKIP_NO_SHADER);
     }
 
     for (uint32_t i = 0; i < n; i++) {
@@ -4805,7 +4860,7 @@ static int try_gpu_vsh_draw(void)
     if (start)
         s_flat_batches.draw_ns += xbox_HostNowNs() - start;
     if (!drawn)
-        return 0;
+        return vsh_skip(VSH_SKIP_GL);
 
     if (shade) {
         for (unsigned st = 0; st < 4; st++) {
@@ -7027,6 +7082,7 @@ void nv2a_pb_exec_report(void)
                 s_flat_batches.drawn_depth, s_flat_batches.drawn_triple,
                 s_flat_batches.drawn_cube, s_flat_batches.drawn_stencil,
                 s_flat_batches.written_stencil, s_flat_batches.drawn_generic);
+    vsh_skip_report();
     if (s_flat_draw && (s_flat_batches.combiners || getenv("RECOMP_NV2A_DIAG"))) {
         fprintf(stderr, "[NV2A] combiner rejects aniso=%u cube_mis=%u multi_cube=%u "
                         "size=%u cube_fmt=%u palette=%u border=%u disabled=%u\n",

@@ -1,6 +1,6 @@
 # X drafts: Escape from Butcher Bay
 
-Drafts only. Nothing here has been posted or queued. Publishing goes through the product-diary X pipeline after review.
+Drafts and the publication log. Publishing goes through the product-diary X pipeline after review.
 
 ## 2026-12-04: Linux crash fixed, 60 fps baseline was a stale frame
 
@@ -28,9 +28,9 @@ Fact check: numbers from the game's present log, the renderer commit and the fin
 
 ## 2026-12-05: strict Hor+ 16:10, no stretched HUD
 
-Status: draft, pending review (not queued)
-Blog draft: `content/blog/2026-12-05-wider-cell-block/wider-cell-block.md` (blog-check PASS; the draft also covers the shoulder camera, the Omarchy profile and the release pipeline).
-Live link: none yet; add the URL to the reply only after the post is merged, signed and deployed.
+Status: posted 2026-12-05; root https://x.com/itrimble/status/2129424622277808549
+Blog: https://blog.remnantsecurity.com/wider-cell-block/2026-12-05/ (live)
+Draft: `content/blog/2026-12-05-wider-cell-block/wider-cell-block.md` (blog-check PASS; the post also covers the shoulder camera, the Omarchy profile and the release pipeline).
 Media:
 - `content/x/media/2026-12-05/remotion/wider-cell-block-x-landscape.mp4` (1920x1080, 8 s, Remotion BeforeAfter, edited comparison, no audio) with poster `content/x/media/2026-12-05/remotion/wider-cell-block-x-landscape-poster.png`
 - `content/blog/2026-12-05-wider-cell-block/assets/wider-cell-block-blog-square.mp4` (1080x1080 blog cut)
@@ -44,7 +44,7 @@ The fix keeps the vertical framing: set the 16:10 aspect on the last viewport re
 Post 3:
 A wider camera is only half the fix; the interface needs its own projection or it stretches with the world.
 
-Reply (after deploy):
-Full breakdown, the profile and the measurements: <blog URL once live>
+Reply (posted):
+Full breakdown, the profile and the measurements: https://blog.remnantsecurity.com/wider-cell-block/2026-12-05/
 
 Fact check: before/after frames from one boot at Pa1_TheDream, 5 Dec 2026, Mac Metal build; HUD bbox x 107..156 and y0 345 in both; 60.44 fps after the flip. The Linux profile is separate: Pa1_TheDream at 6.0 fps, 20 s per-thread sample, RX 6600 XT, Mesa 26.2.2. The 4:3 interface correction is Metal-only today. No long hand-played session and no second Mac.

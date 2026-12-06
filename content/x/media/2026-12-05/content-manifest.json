@@ -4,7 +4,9 @@
   "slug": "wider-cell-block",
   "render_manifest": "/Users/ian/projects/escape-from-butcher-bay/content/x/media/2026-12-05/remotion/render-manifest.json",
   "x_draft": "/Users/ian/projects/escape-from-butcher-bay/content/x/media/2026-12-05/x-draft.json",
-  "x_validation": "pending-publication",
+  "x_validation": "passed",
   "blog_check": "pass",
-  "published": false
+  "published": true,
+  "blog_url": "https://blog.remnantsecurity.com/wider-cell-block/2026-12-05/",
+  "x_thread": "https://x.com/itrimble/status/2129424622277808549"
 }

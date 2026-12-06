@@ -18,6 +18,15 @@ same-boot pair at `Pa1_TheDream` is in `pipeline/mod-widescreen-horplus/`:
 the new side bands, HUD bbox width and y identical, 60.44 fps after the flip,
 0 faults, 0 strays, ctest 10/10.
 
+The third external plugin, `mods/shoulder-cam`, replaces
+`cwclient_mod_render_get_camera` (`0x00188870`) and translates the
+camera-to-world matrix by `right 0.75, up 0.25` world units
+(`RECOMP_CAM_RIGHT/UP/FORWARD`).  Its isolated Mac pair is in
+`pipeline/mod-shoulder-cam/`: 9.18% pixel change, the 2D HUD unchanged,
+60.13 fps after the flip, 0 faults, 0 strays.  The first version checked its
+gate with `access(2)` on every camera call and held the guest at 44.9 fps;
+re-reading the gate every 64 calls restored 60 fps.
+
 ## Current Status — Linux desktop GL, function map and mod overlay (2026-12-05)
 
 The Mac path below is unchanged. This section is the state of the second front: the

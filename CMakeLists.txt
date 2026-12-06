@@ -227,6 +227,19 @@ else()
     set_target_properties(widescreen_16x10 PROPERTIES SUFFIX ".so")
 endif()
 
+add_library(shoulder_cam MODULE mods/shoulder-cam/shoulder_cam.c)
+target_include_directories(shoulder_cam PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(shoulder_cam PRIVATE m)
+set_target_properties(shoulder_cam PROPERTIES
+    PREFIX ""
+    OUTPUT_NAME "shoulder_cam"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mods/shoulder-cam")
+if(APPLE)
+    set_target_properties(shoulder_cam PROPERTIES SUFFIX ".dylib")
+else()
+    set_target_properties(shoulder_cam PROPERTIES SUFFIX ".so")
+endif()
+
 target_link_libraries(EscapeFromButcherBay PRIVATE xboxrecomp m)
 target_include_directories(EscapeFromButcherBay PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src

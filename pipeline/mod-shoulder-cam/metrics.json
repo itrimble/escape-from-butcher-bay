@@ -1,0 +1,24 @@
+{
+  "width": 640,
+  "height": 480,
+  "pixels": 307200,
+  "changed_pixels": 28194,
+  "changed_percent": 9.1777,
+  "mean_abs_diff": 3.1244,
+  "max_abs_diff": 219,
+  "mse": 28.8317,
+  "psnr_db": 33.5321,
+  "diff_threshold": 8,
+  "before_mean_rgb": [
+    19.693,
+    17.643,
+    12.367
+  ],
+  "after_mean_rgb": [
+    18.03,
+    16.276,
+    11.832
+  ],
+  "before_source": "/tmp/efbb-cap-shoulder4-20261205-205242/shot_scan_00020.bmp",
+  "after_source": "/tmp/efbb-cap-shoulder4-20261205-205242/shot_scan_00021.bmp"
+}

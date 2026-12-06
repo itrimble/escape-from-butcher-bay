@@ -42,6 +42,20 @@ proprietary XBE and generated guest C, so it is the manual/tag
 `EFBB_GAME_FILES` and `EFBB_GEN_DIR` repository variables. Do not weaken a
 check to make a PR pass; fix the code or the check in a separate PR.
 
+## Release content
+
+The release workflow has a content stage, not just a build.  On a manual run it
+captures fresh gameplay evidence (`tools/content/capture_evidence.sh`), renders
+the promotion clips from the post's `promo-facts.json`, checks the post with the
+product-diary `blog-check.sh`, and produces the X draft
+(`tools/content/build_content.sh`).  Artifacts are the post folder, the X media
+and `content/x/posts.md`; nothing publishes, deploys, signs or posts.
+
+The post and X draft are reviewed before the product-diary PR.  A post's
+stated numbers must match the captured metrics; the capture script fails when
+they drift.  Keep the visual evidence under `pipeline/` and the publishable
+assets under `content/`, and never invent a frame or a number.
+
 ## Module Ownership
 
 One owner per subsystem. When a change needs another subsystem, call it through that

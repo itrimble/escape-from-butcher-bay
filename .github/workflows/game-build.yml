@@ -6,6 +6,15 @@ name: game build
 # both inputs; it is the CD half of the pipeline.
 on:
   workflow_dispatch:
+    inputs:
+      capture:
+        description: "Capture fresh gameplay evidence before rendering the post"
+        type: boolean
+        default: true
+      content:
+        description: "Render the blog and X content artifacts"
+        type: boolean
+        default: true
   push:
     tags: ["v*"]
 
@@ -41,10 +50,27 @@ jobs:
         run: cmake --build build-ci --parallel 1
       - name: Test
         run: ctest --test-dir build-ci --output-on-failure
+      - name: Capture fresh gameplay evidence
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.capture }}
+        run: tools/content/capture_evidence.sh content/blog/2026-12-05-wider-cell-block/wider-cell-block.md
+      - name: Build the release content
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.content) || startsWith(github.ref, 'refs/tags/') }}
+        env:
+          PRODUCT_DIARY_DIR: ${{ vars.PRODUCT_DIARY_DIR }}
+        run: tools/content/build_content.sh content/blog/2026-12-05-wider-cell-block/wider-cell-block.md 2026-12-05 wider-cell-block
       - uses: actions/upload-artifact@v4
         with:
           name: efbb-macos-${{ github.sha }}
           path: |
             build-ci/EscapeFromButcherBay
             mods/*/*.dylib
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.content) || startsWith(github.ref, 'refs/tags/') }}
+        with:
+          name: efbb-content-${{ github.sha }}
+          path: |
+            content/blog/2026-12-05-wider-cell-block
+            content/x/media/2026-12-05
+            content/x/posts.md
           if-no-files-found: error

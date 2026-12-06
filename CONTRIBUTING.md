@@ -34,6 +34,27 @@ The hosted `linux-checks` job skips the repo-map check when
 it with the generated tree present, so drift is still caught before an
 artifact is produced.
 
+## Release content
+
+The release workflow also builds the content that ships with a milestone.  It
+is part of `game-build.yml`, runs on the same self-hosted Mac, and uploads
+artifacts instead of publishing anything:
+
+- `tools/content/capture_evidence.sh` captures a fresh same-boot widescreen
+  pair from the game, writes the proof images into the post's assets, and
+  refuses to continue when the post's stated pixel difference no longer matches
+  the fresh frames.
+- `tools/content/build_content.sh` renders the Remotion promotion clips from
+  the post's `promo-facts.json`, copies the blog cut and poster, runs
+  `blog-check.sh`, and validates the X draft once the live blog URL exists.
+- The artifacts are the post folder (`content/blog/<date>-<slug>/`), the X media
+  and `x-draft.json` (`content/x/media/<date>/`), and `content/x/posts.md`.
+
+A post is a draft until its day is signed and merged in
+`~/projects/product-diary`; an X draft is queued only after the blog URL is
+live.  The pipeline never pushes, deploys, signs or posts.  The editorial rules
+and the checker live in the `product-diary-blog` skill.
+
 The recompiled game itself cannot be built on a hosted runner: it needs the
 proprietary `default.xbe` for `game_files/` and the generated guest C in
 `src/recomp/gen/`, and both are gitignored.  The full build is

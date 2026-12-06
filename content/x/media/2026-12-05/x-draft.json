@@ -1,0 +1,27 @@
+{
+  "id": "2026-12-05-wider-cell-block",
+  "lane": "tools",
+  "date": "2026-12-05",
+  "slug": "wider-cell-block",
+  "project": "Escape from Butcher Bay",
+  "blog_url": "https://blog.remnantsecurity.com/wider-cell-block/2026-12-05/",
+  "link_reply": "Full breakdown, the profile and the measurements: https://blog.remnantsecurity.com/wider-cell-block/2026-12-05/",
+  "takeaway": "A wider camera is only half the fix; the interface needs its own projection or it stretches with the world.",
+  "posts": [
+    {
+      "text": "Butcher Bay's 4:3 box wasn't the window. The game asked for a 4:3 camera, and the interface shared the same aspect value. Raising the aspect alone stretched the HUD with the world.",
+      "media": [
+        {
+          "path": "/Users/ian/projects/escape-from-butcher-bay/content/x/media/2026-12-05/remotion/wider-cell-block-x-landscape.mp4",
+          "alt": "Animated 16:10 comparison from Escape from Butcher Bay, 5 December 2026"
+        }
+      ]
+    },
+    {
+      "text": "The fix keeps the vertical framing: set the 16:10 aspect on the last viewport record, solve the FOV from the tangents, then scale the 2D layer by (4/3)/aspect. Central 4:3 differs 5.58%; side bands 82.7/69.7%; HUD bbox unchanged; 60.44 fps."
+    },
+    {
+      "text": "A wider camera is only half the fix; the interface needs its own projection or it stretches with the world."
+    }
+  ]
+}

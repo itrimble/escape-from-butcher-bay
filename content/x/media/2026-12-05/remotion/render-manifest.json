@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "template": "BeforeAfter",
+  "slug": "wider-cell-block",
+  "rendered_at": "2026-12-06T03:30:26.964Z",
+  "poster_only": false,
+  "outputs": [
+    {
+      "format": "blog-square",
+      "width": 1080,
+      "height": 1080,
+      "fps": 30,
+      "durationInFrames": 240,
+      "durationSeconds": 8,
+      "poster": "wider-cell-block-blog-square-poster.png",
+      "midFrame": "wider-cell-block-blog-square-mid.png",
+      "video": "wider-cell-block-blog-square.mp4"
+    },
+    {
+      "format": "x-landscape",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "durationInFrames": 240,
+      "durationSeconds": 8,
+      "poster": "wider-cell-block-x-landscape-poster.png",
+      "midFrame": "wider-cell-block-x-landscape-mid.png",
+      "video": "wider-cell-block-x-landscape.mp4"
+    }
+  ],
+  "blog_embed_template": "<video controls preload=\"none\" poster=\"/assets/2026-12-06/wider-cell-block-blog-square-poster.png\" width=\"1080\">\n<source src=\"/assets/2026-12-06/wider-cell-block-blog-square.mp4\" type=\"video/mp4\">\n</video>\n\n*A wider camera without a stretched interface, rendered 2026-12-06. Same boot, Pa1_TheDream, 5 Dec 2026 · edited comparison, not gameplay*"
+}

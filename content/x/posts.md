@@ -25,3 +25,26 @@ Reply (after deploy):
 Write-up with the logs, the chart and a correction to yesterday's 50 fps figure: <blog URL once live>
 
 Fact check: numbers from the game's present log, the renderer commit and the final 170-second run on 4 Dec 2026, RX 6600 XT, Mesa 26.2.2. No Steam Deck run. The 59.94 Mac figure is a present rate from the 27 Nov level sweep, not a content-change count.
+
+## 2026-12-05: strict Hor+ 16:10, no stretched HUD
+
+Status: draft, pending review (not queued)
+Blog draft: `content/blog/2026-12-05-wider-cell-block/wider-cell-block.md` (blog-check PASS; the draft also covers the shoulder camera, the Omarchy profile and the release pipeline).
+Live link: none yet; add the URL to the reply only after the post is merged, signed and deployed.
+Media:
+- `content/x/media/2026-12-05/remotion/wider-cell-block-x-landscape.mp4` (1920x1080, 8 s, Remotion BeforeAfter, edited comparison, no audio) with poster `content/x/media/2026-12-05/remotion/wider-cell-block-x-landscape-poster.png`
+- `content/blog/2026-12-05-wider-cell-block/assets/wider-cell-block-blog-square.mp4` (1080x1080 blog cut)
+
+Post 1:
+Butcher Bay's 4:3 box wasn't the window. The game asked for a 4:3 camera, and the interface shared the same aspect value. Raising the aspect alone stretched the HUD with the world.
+
+Post 2:
+The fix keeps the vertical framing: set the 16:10 aspect on the last viewport record, solve the FOV from the tangents, then scale the 2D layer by (4/3)/aspect. Central 4:3 differs 5.58%; side bands 82.7/69.7%; HUD bbox unchanged; 60.44 fps.
+
+Post 3:
+A wider camera is only half the fix; the interface needs its own projection or it stretches with the world.
+
+Reply (after deploy):
+Full breakdown, the profile and the measurements: <blog URL once live>
+
+Fact check: before/after frames from one boot at Pa1_TheDream, 5 Dec 2026, Mac Metal build; HUD bbox x 107..156 and y0 345 in both; 60.44 fps after the flip. The Linux profile is separate: Pa1_TheDream at 6.0 fps, 20 s per-thread sample, RX 6600 XT, Mesa 26.2.2. The 4:3 interface correction is Metal-only today. No long hand-played session and no second Mac.

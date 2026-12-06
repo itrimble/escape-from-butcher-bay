@@ -1,0 +1,13 @@
+{
+  "template": "BeforeAfter",
+  "slug": "wider-cell-block",
+  "durationSeconds": 8,
+  "kicker": "Escape from Butcher Bay · strict Hor+",
+  "title": "A wider camera without a stretched interface",
+  "subtitle": "FOV 90 to 100.39 · central 4:3 changed 5.58% · side bands 82.7% and 69.7%",
+  "beforeLabel": "4:3 original",
+  "afterLabel": "16:10 Hor+",
+  "beforeImage": "assets/before-4x3.png",
+  "afterImage": "assets/after-16x10.png",
+  "footer": "Same boot, Pa1_TheDream, 5 Dec 2026 · edited comparison, not gameplay"
+}

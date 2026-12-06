@@ -1,15 +1,18 @@
 /* Built-in hook implementations and the [hooks] manifest parser. */
 #include "recomp_mod_hooks.h"
 
-#include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "recomp_types.h"     /* g_esp, g_xbox_mem_offset, recomp_lookup* */
 #include "warp_guest_mem.h"   /* range-checked guest reads */
+#include "mod_plugin.h"       /* dlopen loader for shared-object mods */
 
-#define CAMERA_ROLL_DEGREES 14.0f
-#define CAMERA_MATRIX_BYTES 64u
+#define VIEWPORT_BYTES 0x13Cu
+#define VIEWPORT_FOV_OFFSET 0x04u
+#define VIEWPORT_ASPECT_OFFSET 0x08u
 
 /* ---- guest helpers ------------------------------------------------------ */
 
@@ -34,9 +37,11 @@ static float *guest_float_ptr(uint32_t va, size_t size)
     return (float *)((uintptr_t)g_xbox_mem_offset + va);
 }
 
-/* Thiscall Render_GetCamera(this, CMat4Dfp32 *camera): the one argument is at
- * [esp+4] on entry to a replace hook, before the callee pops it. */
-static int camera_argument(uint32_t *out)
+/* Render_ModifyViewport(this, CRC_Viewport *viewport): the argument is at
+ * [esp+4] on entry to a replace hook, before the callee pops it.  The record
+ * is 0x13C bytes and the engine copies it into the render context immediately
+ * after this call returns. */
+static int viewport_argument(uint32_t *out)
 {
     uint32_t ptr = 0;
 
@@ -48,80 +53,100 @@ static int camera_argument(uint32_t *out)
     return 1;
 }
 
-static void log_matrix(const char *tag, uint32_t ptr, const float *m)
-{
-    fprintf(stderr, "[MOD] %s camera=0x%08X\n", tag, ptr);
-    fprintf(stderr, "  row0 %.5f %.5f %.5f %.5f\n", m[0], m[1], m[2], m[3]);
-    fprintf(stderr, "  row1 %.5f %.5f %.5f %.5f\n", m[4], m[5], m[6], m[7]);
-    fprintf(stderr, "  row2 %.5f %.5f %.5f %.5f\n", m[8], m[9], m[10], m[11]);
-    fprintf(stderr, "  row3 %.5f %.5f %.5f %.5f\n", m[12], m[13], m[14], m[15]);
-    fflush(stderr);
-}
-
-/* ---- camera_roll: the proof-of-concept code mod -------------------------
- *
- * Render_GetCamera fills a CMat4Dfp32 whose first three rows are the camera
- * basis.  The observed in-level basis is row0 = right, row1 = forward
- * (0,0,-1), row2 = up (0,1,0), with the translation in row3.  Rotating the
- * right and up rows about the forward row is an orthonormal roll: the world
- * leans, the 2D HUD stays level, and geometry, winding and depth are
- * untouched.  A replace hook reads the argument before the original pops it,
- * chains to the untouched implementation, then edits the matrix it produced. */
-void recomp_mod_hook_camera_roll(void)
+/* Diagnostic: dump the 0x13C-byte viewport on the first two calls.  On the
+ * record the renderer consumes, FOV is at +0x04 (90.0), aspect at +0x08
+ * (1.3333), and the frustum plane block starts at +0xA0.  Run this before
+ * changing a new level's projection so the offsets are checked, not guessed. */
+void recomp_mod_hook_viewport_dump(void)
 {
     uint32_t va = recomp_hook_current_va();
     uint32_t ptr = 0;
-    int have_arg = camera_argument(&ptr);
+    int have_arg = viewport_argument(&ptr);
+    static int count;
+
+    recomp_hook_call_original(va);
+    if (!have_arg || count >= 2)
+        return;
+    {
+        float *vp = guest_float_ptr(ptr, VIEWPORT_BYTES);
+        int i;
+
+        if (vp == NULL)
+            return;
+        count++;
+        fprintf(stderr, "[MOD] viewport_dump %d ptr=0x%08X\n", count, ptr);
+        for (i = 0; i < (int)(VIEWPORT_BYTES / 4u); i += 8) {
+            int k;
+            fprintf(stderr, "  %02X:", i * 4);
+            for (k = 0; k < 8 && i + k < (int)(VIEWPORT_BYTES / 4u); k++)
+                fprintf(stderr, " %11.5g", (double)vp[i + k]);
+            fputc('\n', stderr);
+        }
+        fflush(stderr);
+    }
+}
+
+/* ---- widescreen_16x10: a wider FOV for a 16:10 display ----------------
+ *
+ * Render_ModifyViewport receives the CRC_Viewport the engine is about to copy
+ * into the render context.  The live record (see viewport_dump) carries the
+ * vertical FOV 90.0 at +0x04 and the 4:3 aspect 1.3333 at +0x08.  Raising the
+ * FOV to 100.3889 widens the view; the aspect is deliberately left alone so
+ * the 2D HUD keeps its screen-space anchors.  RECOMP_WS_FOV overrides the
+ * angle and RECOMP_WS_TOGGLE names a file that enables the change, which lets
+ * the proof capture baseline and modded frames from one boot. */
+static float widescreen_target_fov(void)
+{
+    const char *env = getenv("RECOMP_WS_FOV");
+    float fov = (env && *env) ? (float)atof(env) : 100.3889f;
+
+    if (fov < 10.0f || fov > 170.0f)
+        fov = 100.3889f;
+    return fov;
+}
+
+void recomp_mod_hook_widescreen_16x10(void)
+{
+    uint32_t va = recomp_hook_current_va();
+    uint32_t ptr = 0;
+    int have_arg = viewport_argument(&ptr);
     static int logged;
+    const char *toggle = getenv("RECOMP_WS_TOGGLE");
 
     recomp_hook_call_original(va);
     if (!have_arg)
         return;
-
+    if (toggle != NULL && toggle[0] != '\0' && access(toggle, F_OK) != 0)
+        return;
     {
-        float *m = guest_float_ptr(ptr, CAMERA_MATRIX_BYTES);
-        const float angle = CAMERA_ROLL_DEGREES * 3.14159265358979f / 180.0f;
-        float c, s;
-        int col;
+        float *vp = guest_float_ptr(ptr, VIEWPORT_BYTES);
+        float *fov;
 
-        if (m == NULL)
+        if (vp == NULL)
             return;
-        if (!logged) {
-            logged = 1;
-            log_matrix("camera_roll input", ptr, m);
-            fprintf(stderr, "[MOD] camera_roll: applying %.1f degrees\n",
-                    (double)CAMERA_ROLL_DEGREES);
-            fflush(stderr);
-        }
-        c = cosf(angle);
-        s = sinf(angle);
-        for (col = 0; col < 4; col++) {
-            float a = m[col];          /* right, row0 */
-            float b = m[8 + col];      /* up,    row2 */
-            m[col] = c * a + s * b;
-            m[8 + col] = -s * a + c * b;
+        fov = &vp[VIEWPORT_FOV_OFFSET / 4u];
+        if (*fov > 10.0f && *fov < 170.0f) {
+            float old_value = *fov;
+            float new_value = widescreen_target_fov();
+
+            *fov = new_value;
+            if (!logged) {
+                logged = 1;
+                fprintf(stderr,
+                        "[MOD] widescreen_16x10: viewport 0x%08X "
+                        "FOV %.4f -> %.4f (aspect %.4f unchanged)\n",
+                        ptr, (double)old_value, (double)new_value,
+                        (double)vp[VIEWPORT_ASPECT_OFFSET / 4u]);
+                fflush(stderr);
+            }
         }
     }
 }
 
-/* Diagnostic: dump the matrix once per call for the first three calls. */
-void recomp_mod_hook_camera_dump(void)
+int recomp_mod_plugin_apply(const char *mod_dir, const char *plugin,
+                            const char *mod_name, int force)
 {
-    uint32_t va = recomp_hook_current_va();
-    uint32_t ptr = 0;
-    int have_arg = camera_argument(&ptr);
-    static int count;
-
-    recomp_hook_call_original(va);
-    if (!have_arg || count >= 3)
-        return;
-    {
-        float *m = guest_float_ptr(ptr, CAMERA_MATRIX_BYTES);
-        if (m == NULL)
-            return;
-        count++;
-        log_matrix("camera_dump", ptr, m);
-    }
+    return mod_plugin_load(mod_dir, plugin, mod_name, efbb_mod_api(), force);
 }
 
 /* ---- manifest ----------------------------------------------------------- */
@@ -133,8 +158,9 @@ typedef struct {
 } recomp_builtin_hook;
 
 static const recomp_builtin_hook k_builtins[] = {
-    { "camera_roll", RECOMP_HOOK_REPLACE, recomp_mod_hook_camera_roll },
-    { "camera_dump", RECOMP_HOOK_REPLACE, recomp_mod_hook_camera_dump }
+    { "viewport_dump", RECOMP_HOOK_REPLACE, recomp_mod_hook_viewport_dump },
+    { "widescreen_16x10", RECOMP_HOOK_REPLACE,
+      recomp_mod_hook_widescreen_16x10 }
 };
 
 static int kind_from_text(const char *text)

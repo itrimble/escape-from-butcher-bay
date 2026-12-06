@@ -26,6 +26,7 @@
 #include "warp_hotkeys.h"
 #include "mod_overlay.h"
 #include "recomp_mod_hooks.h"
+#include "mod_plugin.h"
 
 #ifdef HAVE_NV2A_METAL
 #include <SDL_keycode.h>
@@ -505,14 +506,17 @@ int main(int argc, char **argv)
         /* The resolver must exist before any hook can dispatch, and the
          * manifest handler must be installed before the loader reads one. */
         recomp_mod_hooks_install();
+        atexit(mod_plugin_unload_all);
 
         if (mods != NULL && mods[0] != '\0') {
-            active = mod_overlay_load_mods_with_hooks(mods, recomp_mod_hooks_manifest) == 0
+            active = mod_overlay_load_mods_with_hooks(mods, recomp_mod_hooks_manifest,
+                                                      recomp_mod_plugin_apply) == 0
                      && mod_overlay_mod_count() > 0;
             if (!active)
                 fprintf(stderr, "[OVERLAY] no usable mods in %s\n", mods);
         } else if (stat("mods", &st) == 0 && S_ISDIR(st.st_mode)) {
-            active = mod_overlay_load_mods_with_hooks("mods", recomp_mod_hooks_manifest) == 0
+            active = mod_overlay_load_mods_with_hooks("mods", recomp_mod_hooks_manifest,
+                                                      recomp_mod_plugin_apply) == 0
                      && mod_overlay_mod_count() > 0;
         }
         if (!active && single != NULL && single[0] != '\0' && mod_overlay_init(single) == 0) {

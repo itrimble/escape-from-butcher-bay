@@ -26,6 +26,28 @@ if(BUILD_TESTING)
     add_executable(test_recomp_hook tests/test_recomp_hook.c ${CMAKE_CURRENT_SOURCE_DIR}/src/recomp_hook.c)
     target_include_directories(test_recomp_hook PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME recomp_hook COMMAND test_recomp_hook)
+
+    add_library(test_plugin_mod MODULE tests/test_plugin_mod.c)
+    target_include_directories(test_plugin_mod PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    set_target_properties(test_plugin_mod PROPERTIES
+        PREFIX "" OUTPUT_NAME "test_plugin_mod"
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/testmods")
+    add_library(test_plugin_bad MODULE tests/test_plugin_bad.c)
+    set_target_properties(test_plugin_bad PROPERTIES
+        PREFIX "" OUTPUT_NAME "test_plugin_bad"
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/testmods")
+    if(APPLE)
+        set_target_properties(test_plugin_mod test_plugin_bad PROPERTIES SUFFIX ".dylib")
+    else()
+        set_target_properties(test_plugin_mod test_plugin_bad PROPERTIES SUFFIX ".so")
+    endif()
+
+    add_executable(test_mod_plugin tests/test_mod_plugin.c src/mod_plugin.c)
+    target_include_directories(test_mod_plugin PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(test_mod_plugin PRIVATE ${CMAKE_DL_LIBS})
+    target_compile_definitions(test_mod_plugin PRIVATE
+        TEST_PLUGIN_DIR="${CMAKE_CURRENT_BINARY_DIR}/testmods")
+    add_test(NAME mod_plugin COMMAND test_mod_plugin)
     if(APPLE)
         add_executable(test_rt_visibility tests/test_rt_visibility.mm)
         target_compile_options(test_rt_visibility PRIVATE -fobjc-arc)
@@ -167,6 +189,8 @@ add_executable(EscapeFromButcherBay
     src/nv2a_render_config.c
     src/recomp_hook.c
     src/recomp_mod_hooks.c
+    src/efbb_mod_api.c
+    src/mod_plugin.c
     src/recomp_manual.c
     src/warp_hotkeys.c
     src/warp_probe.c
@@ -174,6 +198,21 @@ add_executable(EscapeFromButcherBay
     src/recomp_missing_entries.c
     ${RECOMP_GEN_SOURCES}
 )
+
+# Out-of-tree code mods: a MODULE with no link against the game.  It includes
+# only efbb_mod_api.h and talks to the host through the struct it is handed.
+add_library(dutch_angle MODULE mods/dutch-angle/dutch_angle.c)
+target_include_directories(dutch_angle PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(dutch_angle PRIVATE m)
+set_target_properties(dutch_angle PROPERTIES
+    PREFIX ""
+    OUTPUT_NAME "dutch_angle"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mods/dutch-angle")
+if(APPLE)
+    set_target_properties(dutch_angle PROPERTIES SUFFIX ".dylib")
+else()
+    set_target_properties(dutch_angle PROPERTIES SUFFIX ".so")
+endif()
 
 target_link_libraries(EscapeFromButcherBay PRIVATE xboxrecomp m)
 target_include_directories(EscapeFromButcherBay PRIVATE

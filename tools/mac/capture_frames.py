@@ -206,6 +206,9 @@ def main() -> int:
                     help="keep diagnostic tracing active through at least this many draws")
     ap.add_argument("--performance", action="store_true",
                     help="disable diagnostic readbacks and per-frame tracing during timing")
+    ap.add_argument("--ws-pair", action="store_true",
+                    help="dump the engine framebuffer before and after touching "
+                         "/tmp/ws-mac-on, for a matched widescreen pair")
     ap.add_argument("overrides", nargs="*", help="KEY=VAL environment overrides")
     args = ap.parse_args()
     if args.performance and args.draw_trace_step > 0:
@@ -295,6 +298,32 @@ def main() -> int:
             press(pad, f"lup:{int(args.walk * 1000)}")
             time.sleep(args.walk + 0.5)
         time.sleep(args.settle)
+
+        if args.ws_pair:
+            toggle = Path("/tmp/ws-mac-on")
+            toggle.unlink(missing_ok=True)
+            before = set(run.glob("shot_scan_*.bmp"))
+            trigger.write_text("1\n")
+            time.sleep(0.5)
+            trigger.unlink(missing_ok=True)
+            baseline = [f for f in sorted(run.glob("shot_scan_*.bmp"))
+                        if f not in before and complete_bmp(f)]
+            toggle.touch()
+            time.sleep(0.5)
+            before_mod = set(run.glob("shot_*.bmp"))
+            trigger.write_text("1\n")
+            time.sleep(0.5)
+            trigger.unlink(missing_ok=True)
+            modded = [f for f in sorted(run.glob("shot_*.bmp"))
+                      if f not in before_mod and complete_bmp(f)]
+            toggle.unlink(missing_ok=True)
+            print(f"[cap] widescreen baseline frames: {len(baseline)}", flush=True)
+            print(f"[cap] widescreen modded frames: {len(modded)}", flush=True)
+            if baseline:
+                print(f"[cap] baseline: {baseline[0]}", flush=True)
+            if modded:
+                print(f"[cap] modded: {modded[0]}", flush=True)
+            return 0
 
         if args.draw_trace_step > 0:
             trace_trigger.write_text("1\n")

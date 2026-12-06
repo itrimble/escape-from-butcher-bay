@@ -213,6 +213,7 @@ typedef struct {
     int priority;
     int force;
     int enabled;
+    char plugin[128];
     int hook_count;
     char hook_target[MOD_MAX_HOOKS][96];
     char hook_spec[MOD_MAX_HOOKS][80];
@@ -230,6 +231,21 @@ static int ci_equal(const char *a, const char *b)
         if (x != y) return 0;
     }
     return *a == '\0' && *b == '\0';
+}
+
+static int ends_with_ci(const char *text, const char *suffix)
+{
+    size_t n = strlen(text), m = strlen(suffix);
+    return n >= m && ci_equal(text + n - m, suffix);
+}
+
+/* Files that belong to a code mod, not to the guest asset tree. */
+static int is_code_artifact(const char *name)
+{
+    return ci_equal(name, "mod.ini") || ci_equal(name, "load_order.txt")
+           || ends_with_ci(name, ".dylib") || ends_with_ci(name, ".so")
+           || ends_with_ci(name, ".c") || ends_with_ci(name, ".h")
+           || ends_with_ci(name, ".md");
 }
 
 static void trim(char *s)
@@ -250,6 +266,7 @@ static int parse_ini(mod_entry *m)
     m->enabled = 1;
     m->priority = 0;
     m->force = 0;
+    m->plugin[0] = '\0';
     m->hook_count = 0;
     snprintf(path, sizeof path, "%s/mod.ini", m->root);
     f = fopen(path, "r");
@@ -288,6 +305,8 @@ static int parse_ini(mod_entry *m)
             m->enabled = ci_equal(value, "true") || ci_equal(value, "1");
         else if (ci_equal(key, "force"))
             m->force = ci_equal(value, "true") || ci_equal(value, "1");
+        else if (ci_equal(key, "plugin"))
+            snprintf(m->plugin, sizeof m->plugin, "%s", value);
         else if (ci_equal(key, "version")) { /* accepted, not used yet */ }
     }
     fclose(f);
@@ -365,6 +384,8 @@ static void walk(const char *base, const char *prefix, char keys[][256], int *co
             snprintf(rel, sizeof rel, "%s/%s", prefix, e->d_name);
         else
             snprintf(rel, sizeof rel, "%s", e->d_name);
+        if (!S_ISDIR(st.st_mode) && is_code_artifact(e->d_name))
+            continue;
         if (S_ISDIR(st.st_mode)) {
             walk(path, rel, keys, count, max);
         } else if (*count < max) {
@@ -377,7 +398,8 @@ static void walk(const char *base, const char *prefix, char keys[][256], int *co
 }
 
 int mod_overlay_load_mods_with_hooks(const char *mods_dir,
-                                     recomp_hook_manifest_fn apply)
+                                     recomp_hook_manifest_fn apply,
+                                     mod_plugin_manifest_fn plugin_apply)
 {
     DIR *d;
     struct dirent *e;
@@ -388,6 +410,7 @@ int mod_overlay_load_mods_with_hooks(const char *mods_dir,
     int order_count = 0;
     int i, total_files = 0, conflicts = 0;
     int hooks_ok = 0, hooks_bad = 0;
+    int plugins_ok = 0, plugins_bad = 0;
 
     if (mods_dir == NULL || mods_dir[0] == '\0')
         return -1;
@@ -471,6 +494,22 @@ int mod_overlay_load_mods_with_hooks(const char *mods_dir,
             fprintf(stderr, "[OVERLAY] code hooks: %d applied, %d rejected\n",
                     hooks_ok, hooks_bad);
     }
+    /* dlopen mods last, in the same load order.  A failed plugin only logs;
+     * the asset overlay and the rest of the boot continue. */
+    if (plugin_apply != NULL) {
+        for (i = 0; i < s_mod_count; i++) {
+            if (s_mods[i].plugin[0] == '\0')
+                continue;
+            if (plugin_apply(s_mods[i].root, s_mods[i].plugin,
+                             s_mods[i].folder, s_mods[i].force) == 0)
+                plugins_ok++;
+            else
+                plugins_bad++;
+        }
+        if (plugins_ok || plugins_bad)
+            fprintf(stderr, "[OVERLAY] code plugins: %d loaded, %d failed\n",
+                    plugins_ok, plugins_bad);
+    }
     fprintf(stderr, "[OVERLAY] loaded %d mods, %d files (%d conflicts)\n",
             s_mod_count, total_files, conflicts);
     for (i = 0; i < order_count; i++)
@@ -480,7 +519,7 @@ int mod_overlay_load_mods_with_hooks(const char *mods_dir,
 
 int mod_overlay_load_mods(const char *mods_dir)
 {
-    return mod_overlay_load_mods_with_hooks(mods_dir, NULL);
+    return mod_overlay_load_mods_with_hooks(mods_dir, NULL, NULL);
 }
 
 int mod_overlay_mod_count(void)

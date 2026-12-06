@@ -26,3 +26,7 @@ snap_*.stamp
 !pipeline/*.log
 # macOS Finder metadata
 .DS_Store
+
+# Built code-mod shared objects (the source is committed, the binary is not).
+mods/**/*.dylib
+mods/**/*.so

@@ -47,8 +47,13 @@ int mod_overlay_asset_path(const char *guest_path, unsigned disposition,
  * tree or root-relative paths. Replaces the single root when loaded. */
 int mod_overlay_load_mods(const char *mods_dir);
 
-/* As above, and apply every [hooks] entry in load order through apply.  A
- * NULL apply loads assets only (the standalone test uses that). */
+/* As above, and apply every [hooks] entry and plugin = entry in load order.
+ * A NULL callback skips that class of code mod; the standalone test uses
+ * NULL for both. */
+typedef int (*mod_plugin_manifest_fn)(const char *mod_dir, const char *plugin,
+                                      const char *mod_name, int force);
+
 int mod_overlay_load_mods_with_hooks(const char *mods_dir,
-                                     recomp_hook_manifest_fn apply);
+                                     recomp_hook_manifest_fn hooks_apply,
+                                     mod_plugin_manifest_fn plugin_apply);
 int mod_overlay_mod_count(void);

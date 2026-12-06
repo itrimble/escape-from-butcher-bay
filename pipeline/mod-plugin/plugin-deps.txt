@@ -1,0 +1,2 @@
+___stack_chk_fail
+___stack_chk_guard

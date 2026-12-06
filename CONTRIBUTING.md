@@ -13,8 +13,8 @@ The rules apply to agents as well as people.  "It was a one-line fix" is not an
 exception.
 
 `main` should have GitHub branch protection enabled with *Require a pull
-request before merging* and the `repo + toolkit + mods` and
-`mods on Apple clang` status checks required.  This file cannot set
+request before merging* and the `repo + toolkit + mods` status check
+required.  This file cannot set
 that protection; the repository owner does it once in Settings -> Branches.
 
 ## What CI covers
@@ -28,6 +28,11 @@ Every PR and every push to `main` runs `.github/workflows/ci.yml`:
   rejects a `[hooks]` section in an external plugin manifest.
 - `python -m pytest tools/ -q` from `xboxrecomp/` - the toolkit Python suite
   (needs `pytest capstone pefile numpy`).
+
+The hosted plan has no macOS runner for this repository, so the Apple-clang
+pass is not a separate hosted job.  It runs in the self-hosted game build
+(`tools/ci/check_mods.sh`), which is the same manual/tag job that compiles the
+`.dylib`s.
 
 The hosted `linux-checks` job skips the repo-map check when
 `src/recomp/gen` is absent (it is gitignored); the self-hosted game build runs

@@ -34,10 +34,3 @@ jobs:
         working-directory: xboxrecomp
         run: python -m pytest tools/ -q
 
-  macos-mods:
-    name: mods on Apple clang
-    runs-on: macos-14
-    steps:
-      - uses: actions/checkout@v4
-      - name: External mods link no game symbols
-        run: tools/ci/check_mods.sh

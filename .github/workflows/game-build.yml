@@ -44,6 +44,8 @@ jobs:
           ln -sfn "$EFBB_GEN_DIR" src/recomp/gen
       - name: Repo map is current
         run: python scripts/gen_repo_map.py --check
+      - name: Mod contract (Apple clang)
+        run: tools/ci/check_mods.sh
       - name: Configure
         run: cmake -S . -B build-ci -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build

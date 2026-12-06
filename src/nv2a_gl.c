@@ -4763,7 +4763,7 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
     use_program(program->id);
     if (program->width != vp_w || program->height != vp_h) {
         glUniform2f(program->surface_size, (float)vp_w, (float)vp_h);
-        glUniform1f(program->ui_x, gl_ui_pillarbox_scale());
+        glUniform1f(program->ui_x, 1.0f);
         program->width = vp_w;
         program->height = vp_h;
     }
@@ -7038,7 +7038,7 @@ int nv2a_gl_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
     use_program(program->id);
     if (program->width != vp_w || program->height != vp_h) {
         glUniform2f(program->surface_size, (float)vp_w, (float)vp_h);
-        glUniform1f(program->ui_x, gl_ui_pillarbox_scale());
+        glUniform1f(program->ui_x, 1.0f);
         program->width = vp_w;
         program->height = vp_h;
     }

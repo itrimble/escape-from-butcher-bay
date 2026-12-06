@@ -1,0 +1,50 @@
+name: game build
+
+# The recompiled game needs the proprietary default.xbe and the generated
+# guest C, neither of which is in this repository.  This job therefore only
+# runs on a trusted maintainer trigger on a self-hosted macOS runner that has
+# both inputs; it is the CD half of the pipeline.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: build, test and stage the macOS binary
+    runs-on: [self-hosted, macOS, efbb]
+    timeout-minutes: 60
+    env:
+      EFBB_GAME_FILES: ${{ vars.EFBB_GAME_FILES }}
+      EFBB_GEN_DIR: ${{ vars.EFBB_GEN_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Link the proprietary inputs
+        run: |
+          set -eu
+          : "${EFBB_GAME_FILES:?set the EFBB_GAME_FILES repository variable}"
+          : "${EFBB_GEN_DIR:?set the EFBB_GEN_DIR repository variable}"
+          test -f "$EFBB_GAME_FILES/default.xbe"
+          test -d "$EFBB_GEN_DIR"
+          rm -rf game_files
+          ln -sfn "$EFBB_GAME_FILES" game_files
+          rm -rf src/recomp/gen
+          ln -sfn "$EFBB_GEN_DIR" src/recomp/gen
+      - name: Repo map is current
+        run: python scripts/gen_repo_map.py --check
+      - name: Configure
+        run: cmake -S . -B build-ci -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build-ci --parallel 1
+      - name: Test
+        run: ctest --test-dir build-ci --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: efbb-macos-${{ github.sha }}
+          path: |
+            build-ci/EscapeFromButcherBay
+            mods/*/*.dylib
+          if-no-files-found: error

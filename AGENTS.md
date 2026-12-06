@@ -26,6 +26,22 @@ Build and smoke-test game changes from the project root. Record how far the gues
 
 Follow the handover's local-only workflow. When sharing a patch for review, identify the affected subsystem, describe the guest-visible change, and include the build and smoke-test results. Link a relevant issue when available. Keep disc images, extracted game files, generated guest C, and certificate material out of shared patches.
 
+## Bug-fix workflow
+
+Bug fixes go through a pull request, never a direct push to `main`. Branch as
+`fix/<slug>`, use `.github/pull_request_template.md`, and include the
+reproduction, root cause, narrow fix and verification. Merge only when the
+`checks` workflow is green; `CONTRIBUTING.md` has the exact commands and the
+branch-protection settings the repository owner applies.
+
+CI (`.github/workflows/ci.yml`) checks the repo map, every external mod with
+`tools/ci/check_mods.sh` (compiles against `EfbbModApi`, rejects game symbols
+and `[hooks]`), and the toolkit Python suite. The full game build needs the
+proprietary XBE and generated guest C, so it is the manual/tag
+`.github/workflows/game-build.yml` on a self-hosted macOS runner with the
+`EFBB_GAME_FILES` and `EFBB_GEN_DIR` repository variables. Do not weaken a
+check to make a PR pass; fix the code or the check in a separate PR.
+
 ## Module Ownership
 
 One owner per subsystem. When a change needs another subsystem, call it through that

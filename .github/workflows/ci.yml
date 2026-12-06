@@ -1,0 +1,43 @@
+name: checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-checks:
+    name: repo + toolkit + mods
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip pytest capstone pefile numpy
+      - name: Repo map is current
+        run: |
+          if [ -d src/recomp/gen ]; then
+            python scripts/gen_repo_map.py --check
+          else
+            echo "skipping: src/recomp/gen is not in this checkout"
+          fi
+      - name: External mods link no game symbols
+        run: tools/ci/check_mods.sh
+      - name: Toolkit Python suite
+        working-directory: xboxrecomp
+        run: python -m pytest tools/ -q
+
+  macos-mods:
+    name: mods on Apple clang
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: External mods link no game symbols
+        run: tools/ci/check_mods.sh

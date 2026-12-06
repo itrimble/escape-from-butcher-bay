@@ -27,6 +27,7 @@ import ast
 import json
 import os
 import re
+import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -597,8 +598,25 @@ def parse_py(text: str, path: str) -> tuple[list[Symbol], list[str], bool]:
 # scanning
 # --------------------------------------------------------------------------
 
+def git_tracked_files(root: Path = REPO_ROOT):
+    """The index's paths, or None when the tree is not a git checkout.
+
+    The map must describe what a clean clone contains, so untracked local
+    experiments and evidence dumps cannot make `--check` fail in CI.
+    """
+    try:
+        data = subprocess.check_output(
+            ["git", "-C", str(root), "ls-files", "-z"],
+            stderr=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return {p for p in data.decode("utf-8", "replace").split("\0") if p}
+
+
 def iter_source_files(root: Path = REPO_ROOT):
     """Yield (rel_path, abs_path, lang) for every non-generated mapped file."""
+    tracked = git_tracked_files(root)
     for rel_root in MAP_ROOTS:
         base = root / rel_root
         if not base.is_dir():
@@ -608,6 +626,8 @@ def iter_source_files(root: Path = REPO_ROOT):
             for fn in sorted(filenames):
                 abs_path = Path(dirpath) / fn
                 rel = abs_path.relative_to(root).as_posix()
+                if tracked is not None and rel not in tracked:
+                    continue
                 if is_generated(rel):
                     continue
                 ext = abs_path.suffix.lower()
@@ -745,7 +765,7 @@ def render(files: list[FileInfo], generated: list[dict], max_exports: int = 8,
     )
     out.append("")
     out.append(
-        "**Scope.** Hand-written sources under `src/`, `tools/`, `tests/` and `xboxrecomp/`. "
+        "**Scope.** Tracked, hand-written sources under `src/`, `tools/`, `tests/` and `xboxrecomp/`. "
         "Excluded: build trees, `game_files/`, `pipeline/` evidence, vendored deps, caches. "
         "Generated guest C is summarised at the end, never parsed."
     )

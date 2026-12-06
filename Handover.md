@@ -1,5 +1,72 @@
 # Handover: Escape from Butcher Bay (native aarch64)
 
+## Current Status — gallery, HUD, and the scene gate (2026-12-06)
+
+The sections below are the 2026-12-05 record; this one supersedes their
+current-status numbers. The Linux 16:10 HUD and the Mac 4K both-plugin frame
+are now the latest evidence.
+
+**16:10 HUD (Linux, `Pa1_PrisonArea`).** `ui_x = (4/3) / ws_aspect` is
+0.8333 at 1.6 and is applied only to the 2D flat program; the 3D VSH
+programs stay at 1.0. The first attempt applied it to both and produced the
+striped frame; the stripes that remained are the prison's corrugated-metal
+texture, visible identically in the CPU baseline. At 1600x1000 the run
+holds 59.4-59.6 fps with `declined=0`, `gpu_vsh=516123/516123`,
+`vsh ok=42 fail=0`; the CPU baseline is 25.5 fps and the VSH path 59.2.
+TheDream moves 41.6-59.4 fps; texture decode is 445.3/503.6 ms cumulative,
+a level-load cost.
+
+**Mac 4K both.** `pipeline/mod-gallery/mac4k-both.png` is the complete
+`shot_scan_00008`, not the truncated 00009: 3,998,298 GPU VSH batches,
+60.00 guest fps, `declined=0`, 0 faults, 0 strays. The capture is offscreen,
+so `[FBWIN] presented` is 0.00; the guest/vblank rate is the valid number.
+
+**Dutch Angle, current build.** The latest Mac 4K-target pair is
+`pipeline/mod-gallery/dutch-latest-before.png` / `dutch-latest-after.png`:
+`[PLUGIN] loaded dutch-angle`, 3,714,700 GPU VSH, `declined=0`, present
+59.89-60.10 fps (one 49.48 sample during the run). The older 960x720
+`dutch-before/after.jpg` from `mod-phase2` is historical.
+
+**Gallery.** `pipeline/mod-gallery/index.html` is local and uncommitted:
+four before/after sliders (shoulder, Dutch, CPU/VSH, font), a four-image
+same-level quad (4:3 shipped, 100.4° wide, 16:10, 4K both) with a click
+lightbox, and 19 images. Headless check: 0 broken, 4 sliders, 4 quad
+frames, 0 page errors. The page uses only Escape from Butcher Bay frames.
+The old `hud-16x9.png` was a desktop capture with Meridian on the left and
+`thedream.png` was the same desktop; neither is referenced now.
+`thedream-clean.png` is the Butcher Bay crop; `hud-16x10.png` and
+`cpu-baseline.png` are the same prison frame on the two raster paths.
+
+**Function mapping.** The first observed `CRenderContextCapture` tranche is
+mapped: 19 slots in `known_render_context_slots.csv` (the 19 observed slots;
+the class table covers 19 of 37, the other 18 slots are unobserved). Vtable
+labels are 8,067 of 11,629 (69.37%); 12 classes remain solved and 218
+unsolvable (200 with unlabelled slots, 8 without a class definition, 4
+drifted, 5 without a table, 1 multiple inheritance). The 40 observed
+`CXR_Model_*` slots are still unlabelled: their base `CXR_Model` is not a
+registry record, so the base rows were removed rather than forced into the
+class table. `coverage.py --check` passes; 22 naming tests pass; the citation
+audit is unchanged at 3 unresolved and 340 uncited.
+
+**The scene gate fails 1/2.** Running
+`python3 tools/mac/verify_scene_ready.py --levels Pa1_PrisonArea Pa1_TheDream`
+gave:
+
+- `Pa1_PrisonArea` — captured; 60.0 fps; mean 36.58; diff 21.1.
+- `Pa1_TheDream` — `same-level skipped`; the boot was already in
+  `pa1_thedream` at about 51.6 s, so the warp is refused and no after frame
+  is captured.
+- Result: **1/2 transitions captured; the tool exits 1.**
+
+`Pa1_TheDream` is not in `DEFAULT_LEVELS` for the same reason: it is the boot
+level, and a warp to the level the guest is already in is refused. The
+gallery's TheDream stills are capture-level evidence, not gate-verified
+scene stamps; do not present them as the gate. The open work is a boot-level
+capture path that writes a scene stamp without a warp. The 13-level picture
+set has still not been re-run with the stamp. The gallery's "60 fps" numbers
+are capture numbers, not the Playability gate (`tools/benchmark_gameplay.py`:
+30 samples >= 59.5 fps, live audio and pad); that gate has not been run.
+
 ## Current Status — strict Hor+ 16:10 as an external plugin (2026-12-05)
 
 `widescreen_16x10` left the host binary.  It is now
@@ -48,7 +115,7 @@ Linux desktop OpenGL renderer, the function-naming pipeline and the mod overlay.
 | Linux speed | Deferred colour and visibility are the desktop-GL default (`16a710a`). `Pa1_TheDream` moved from about 2 to about 7.5 scene updates per second on the RX 6600 XT. The target is 60; that work is open |
 | Display correctness | The first deferral default was wired wrong: the surface-sync hook was registered only when the environment variable was set, so the window showed stale guest RAM (2,112 scanout requests, 0 published frames). `16a710a` seeds the variables before registration. The level now renders correctly |
 | Gameplay verification | The captures show the level's opening sequence (corridor, Riddick, two guards). Player control has not been demonstrated, so the frame rate is a render rate, not a gameplay measurement |
-| Function naming | 688 of 2,871 observed functions named (23.96%); 1,206 rows in the table; 8,049 of 11,629 class entries labelled (69.21%); 12 classes solved; all 2,183 unnamed observed functions reviewed with written reasons |
+| Function naming | 688 of 2,871 observed functions named (23.96%); 1,206 rows in the table; 8,067 of 11,629 class entries labelled (69.37%); 12 classes solved; 218 unsolvable; all 2,183 unnamed observed functions reviewed with written reasons |
 | Mod overlay | Single-folder mode and a multi-mod loader with `mod.ini` manifests, priority, `load_order.txt` and conflict logging. The first visible mod (font swap on the title screen) is proven by two screenshots |
 | Tests | 22 naming tests pass; the standalone mod overlay test prints `OK (0 failures)` |
 

@@ -107,7 +107,7 @@ CRPG_Object_ShotGun_Pit,0x005460AC,0x00546098,1,0,0,59,26,unsolvable,33 of 59 sl
 CRPG_Object_Summon,0x005460C0,0x00545FF8,1,1,1,59,26,unsolvable,33 of 59 slots unlabelled
 CRPG_Object_Throw,0x005460D4,0x005460C0,1,1,1,59,26,unsolvable,33 of 59 slots unlabelled
 CRPG_Object_Weapon,0x005460E8,0x005460C0,1,1,1,59,26,unsolvable,33 of 59 slots unlabelled
-CRenderContextCapture,0x00545A94,0x0053A210,1,1,0,37,0,unsolvable,multiple inheritance; declaration order not projectable
+CRenderContextCapture,0x00545A94,0x0053A210,1,1,0,37,19,unsolvable,18 of 37 slots unlabelled
 CRenderContextXbox,0x00545AE4,0x0053A210,1,0,0,8,0,unsolvable,no class definition in the 2006 reference source
 CSoundContext_Xbox,0x00545BC0,0x0053A210,1,0,0,79,31,unsolvable,48 of 79 slots unlabelled
 CSystemWin32,0x00545AF8,0x0053A210,1,0,0,59,8,unsolvable,51 of 59 slots unlabelled

@@ -27,6 +27,16 @@ camera-to-world matrix by `right 0.75, up 0.25` world units
 gate with `access(2)` on every camera call and held the guest at 44.9 fps;
 re-reading the gate every 64 calls restored 60 fps.
 
+On omarchy, the latest tree builds as `build-default` and reaches the
+`Pa1_PrisonArea` tutorial with the player view and the "Info" HUD
+(`pipeline/omarchy-gameplay/gameplay.png`).  The simulated rate is 30-33 fps
+windowed, 18-19 fps at 1600x1000, and 6.0 fps in the `Pa1_TheDream` opening.
+The 20 s per-thread profile in `pipeline/omarchy-gameplay/cpu-profile.md` is
+`nv2a` 87% of one core, `guest` 14%, and 16 `raster` threads 19%; the CPU vertex
+transform is 1.15-1.23 s of every 2 s and texture decode 0.67 s, while
+`gpu_vsh=0`.  The highest-leverage fix is to make the GPU vertex-shader path
+actually draw; the fullscreen CPU raster decline is the next.
+
 ## Current Status — Linux desktop GL, function map and mod overlay (2026-12-05)
 
 The Mac path below is unchanged. This section is the state of the second front: the

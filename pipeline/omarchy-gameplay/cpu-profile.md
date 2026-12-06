@@ -121,3 +121,46 @@ The harness launches with `HOME=/tmp/efbb-home`, `XDG_RUNTIME_DIR=/run/user/1000
 `RECOMP_PB_TIMING=1`.  It warps with a `warp:<level>` hotkey, walks once, grabs
 the window, samples the 20 s profile and sends SIGINT.  No stray process was
 left after any run.
+
+## Update 2026-12-06: GPU VSH unblocked
+
+`gpu_vsh=0` was not a runtime rejection. The whole GL VSH implementation sat
+behind `#ifdef __APPLE__` at `src/nv2a_gl.c:5753`; Linux linked the `#else`
+stub at 7232, so `try_gpu_vsh_draw()` called a function that always returned 0
+and every programmable batch took the CPU vertex transform. Compiling the same
+GL 4.1 path on Linux, with no-op stubs for the macOS-only visibility/barrier
+state, changes the result immediately.
+
+| run | before | after |
+|---|---:|---:|
+| Pa1_TheDream, windowed | 6.0 fps | 41.6-59.4 fps |
+| Pa1_PrisonArea, windowed | 30-33 fps | 42.9-59.2 fps |
+| Pa1_PrisonArea, 1600x1000 | 18-19 fps | 59.4-59.6 fps |
+
+`[NV2A] GPU batches` now has `gpu_vsh == drawn` (1.5M at TheDream, 516k at the
+1600 prison run), `declined=0`, and `vsh ok=42 fail=0 prog=0 sparse=0 attr=0`.
+The 22-24k fullscreen CPU-raster declines are gone. The CPU baseline for
+`Pa1_PrisonArea` at 1600x1000 is 25.5 fps against the VSH 59.2-59.6 fps. The
+prison's corrugated wall texture is striped in both the CPU and VSH frames;
+that is the level art, not a VSH difference. `ctest` is 6/6 with no faults or
+strays.
+
+The texture numbers in the old profile were cumulative, not per 2 s.
+`uploads=467/516` and `decode=445.3/503.6 ms` stay flat while `hits` climbs,
+and `lookup` grows about 0.3 ms per interval. The 445-503 ms is a one-time
+level-load decode, not a steady-state cost. The cache reaches roughly 4.1M
+hits, 174 live entries and 640 MB hashed; there is no per-frame decode left,
+so the `glCompressedTexImage2D`/`glTexStorage2D` rewrite is not on the
+critical path. The old "667 ms/2 s" line is a misread of the cumulative
+counter.
+
+The 16:10 HUD scale is now in the GL flat shader: `ui_x = (4/3)/ws_aspect` is
+applied only to the 2D flat path. The first attempt applied it to the 3D VSH
+programs as well; that is why the 16:10 frame looked striped. The 3D programs
+keep `ui_x=1.0`. At 16:10 the 1600x1000 run is 59.5 fps with `declined=0`.
+
+Remaining: the 1600x1000 present is 59.4-59.6, not a locked 60; the windowed
+run still varies 42.9-59.2 during level load and UI. The player-control claim
+still needs a live input session. Screenshots: `gpu-vsh-prisonarea-16x10.png`,
+`gpu-vsh-prisonarea-16x9.png`, `cpu-baseline-prisonarea.png` and
+`gpu-vsh-thedream.png`.

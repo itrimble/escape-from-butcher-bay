@@ -64,8 +64,10 @@ struct alignas(16) TestUniforms {
     int32_t cube_stage2, shadow_volume;
     simd_float2 tex_scale[4];
     TestAttr attrs[16];
+    simd_float4 ui_params;
 };
-static_assert(offsetof(TestUniforms, attrs) == 3152 && sizeof(TestUniforms) == 3664,
+static_assert(offsetof(TestUniforms, attrs) == 3152 &&
+              offsetof(TestUniforms, ui_params) == 3664 && sizeof(TestUniforms) == 3680,
               "shader test uniform layout mismatch");
 
 /* The eight instructions were observed on Diner alpha-test draw candidates.
@@ -89,6 +91,7 @@ static bool test_diner_alpha_varyings(id<MTLDevice> device, id<MTLCommandQueue> 
     }
     u.surface_size = simd_make_float2(640, 480);
     u.aa_scale = simd_make_float2(1, 1);
+    u.ui_params = simd_make_float4(1, 0, 0, 0);
     u.tex_scale[0] = simd_make_float2(0.25f, 0.125f);
     const float vertices[3][8] = {
         {1,2,3,1, 0.2f,0.4f,0.6f,1},
@@ -729,6 +732,7 @@ int main()
         memcpy(uniforms.c, constants, sizeof uniforms.c);
         uniforms.surface_size = simd_make_float2(640, 480);
         uniforms.aa_scale = simd_make_float2(1, 1);
+        uniforms.ui_params = simd_make_float4(1, 0, 0, 0);
         uniforms.attrs[0].stride = 16; uniforms.attrs[0].size = 4; uniforms.attrs[0].type = 2;
         uniforms.attrs[4].immediate = simd_make_float4(300, 600, 0, 0);
         id<MTLBuffer> probe_input = [device newBufferWithBytes:clip_vertices length:sizeof clip_vertices

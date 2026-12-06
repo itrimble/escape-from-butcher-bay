@@ -1,0 +1,46 @@
+{
+  "canvas_width": 768,
+  "canvas_height": 480,
+  "display_aspect": 1.6,
+  "changed_pixels": 63954,
+  "changed_percent": 17.3486,
+  "mean_abs_diff": 4.3479,
+  "max_abs_diff": 166,
+  "mse": 77.0408,
+  "psnr_db": 29.2636,
+  "diff_threshold": 8,
+  "central_4x3_changed_percent": 5.5833,
+  "left_band_changed_percent": 82.6628,
+  "right_band_changed_percent": 69.6875,
+  "before_pillarbox_px": 64,
+  "after_stretch_x": 1.2,
+  "before_mean_rgb": [
+    16.343,
+    14.648,
+    10.282
+  ],
+  "after_mean_rgb": [
+    17.714,
+    16.003,
+    11.657
+  ],
+  "hud_probe": {
+    "before": {
+      "x0": 107,
+      "x1": 156,
+      "y0": 345,
+      "y1": 352
+    },
+    "after": {
+      "x0": 107,
+      "x1": 156,
+      "y0": 345,
+      "y1": 355
+    },
+    "y_delta": 0,
+    "width_delta": 0
+  },
+  "target_aspect": 1.6,
+  "before_source": "/tmp/efbb-cap-ws1610final-20261205-204122/shot_scan_00018.bmp",
+  "after_source": "/tmp/efbb-cap-ws1610final-20261205-204122/shot_scan_00019.bmp"
+}

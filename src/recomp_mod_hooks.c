@@ -4,15 +4,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 #include "recomp_types.h"     /* g_esp, g_xbox_mem_offset, recomp_lookup* */
 #include "warp_guest_mem.h"   /* range-checked guest reads */
 #include "mod_plugin.h"       /* dlopen loader for shared-object mods */
 
 #define VIEWPORT_BYTES 0x13Cu
-#define VIEWPORT_FOV_OFFSET 0x04u
-#define VIEWPORT_ASPECT_OFFSET 0x08u
 
 /* ---- guest helpers ------------------------------------------------------ */
 
@@ -86,63 +83,6 @@ void recomp_mod_hook_viewport_dump(void)
     }
 }
 
-/* ---- widescreen_16x10: a wider FOV for a 16:10 display ----------------
- *
- * Render_ModifyViewport receives the CRC_Viewport the engine is about to copy
- * into the render context.  The live record (see viewport_dump) carries the
- * vertical FOV 90.0 at +0x04 and the 4:3 aspect 1.3333 at +0x08.  Raising the
- * FOV to 100.3889 widens the view; the aspect is deliberately left alone so
- * the 2D HUD keeps its screen-space anchors.  RECOMP_WS_FOV overrides the
- * angle and RECOMP_WS_TOGGLE names a file that enables the change, which lets
- * the proof capture baseline and modded frames from one boot. */
-static float widescreen_target_fov(void)
-{
-    const char *env = getenv("RECOMP_WS_FOV");
-    float fov = (env && *env) ? (float)atof(env) : 100.3889f;
-
-    if (fov < 10.0f || fov > 170.0f)
-        fov = 100.3889f;
-    return fov;
-}
-
-void recomp_mod_hook_widescreen_16x10(void)
-{
-    uint32_t va = recomp_hook_current_va();
-    uint32_t ptr = 0;
-    int have_arg = viewport_argument(&ptr);
-    static int logged;
-    const char *toggle = getenv("RECOMP_WS_TOGGLE");
-
-    recomp_hook_call_original(va);
-    if (!have_arg)
-        return;
-    if (toggle != NULL && toggle[0] != '\0' && access(toggle, F_OK) != 0)
-        return;
-    {
-        float *vp = guest_float_ptr(ptr, VIEWPORT_BYTES);
-        float *fov;
-
-        if (vp == NULL)
-            return;
-        fov = &vp[VIEWPORT_FOV_OFFSET / 4u];
-        if (*fov > 10.0f && *fov < 170.0f) {
-            float old_value = *fov;
-            float new_value = widescreen_target_fov();
-
-            *fov = new_value;
-            if (!logged) {
-                logged = 1;
-                fprintf(stderr,
-                        "[MOD] widescreen_16x10: viewport 0x%08X "
-                        "FOV %.4f -> %.4f (aspect %.4f unchanged)\n",
-                        ptr, (double)old_value, (double)new_value,
-                        (double)vp[VIEWPORT_ASPECT_OFFSET / 4u]);
-                fflush(stderr);
-            }
-        }
-    }
-}
-
 int recomp_mod_plugin_apply(const char *mod_dir, const char *plugin,
                             const char *mod_name, int force)
 {
@@ -158,9 +98,7 @@ typedef struct {
 } recomp_builtin_hook;
 
 static const recomp_builtin_hook k_builtins[] = {
-    { "viewport_dump", RECOMP_HOOK_REPLACE, recomp_mod_hook_viewport_dump },
-    { "widescreen_16x10", RECOMP_HOOK_REPLACE,
-      recomp_mod_hook_widescreen_16x10 }
+    { "viewport_dump", RECOMP_HOOK_REPLACE, recomp_mod_hook_viewport_dump }
 };
 
 static int kind_from_text(const char *text)

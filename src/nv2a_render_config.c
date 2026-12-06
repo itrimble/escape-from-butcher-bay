@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 static int env_bool(const char *name, int def_val)
 {
@@ -30,6 +31,22 @@ static float env_float(const char *name, float def_val, float lo, float hi)
     if (v < lo) v = lo;
     if (v > hi) v = hi;
     return v;
+}
+
+float nv2a_render_config_ws_aspect(void)
+{
+    const char *env = getenv("RECOMP_WS_ASPECT");
+    const char *toggle = getenv("RECOMP_WS_TOGGLE");
+    float aspect;
+
+    if (env == NULL || env[0] == '\0')
+        return 0.0f;
+    if (toggle != NULL && toggle[0] != '\0' && access(toggle, F_OK) != 0)
+        return 0.0f;
+    aspect = (float)atof(env);
+    if (!(aspect >= 1.0f && aspect <= 3.0f))
+        return 0.0f;
+    return aspect;
 }
 
 static void load_from_ini(Nv2aRenderConfig *c)
@@ -297,6 +314,13 @@ void nv2a_render_config_save(const Nv2aRenderConfig *cfg)
 void nv2a_render_config_log(const Nv2aRenderConfig *cfg)
 {
     uint32_t iw = 0, ih = 0, ow = 0, oh = 0;
+    char aspect_text[16] = "4:3";
+    float ws_aspect = nv2a_render_config_ws_aspect();
+
+    if (ws_aspect > 0.0f)
+        snprintf(aspect_text, sizeof aspect_text, "%.3g:1", (double)ws_aspect);
+    else if (cfg->widescreen)
+        snprintf(aspect_text, sizeof aspect_text, "16:9");
     nv2a_render_config_target_size(cfg, 640, 480, &iw, &ih);
     nv2a_render_config_output_4k_size(cfg, &ow, &oh);
     fprintf(stderr,
@@ -304,7 +328,7 @@ void nv2a_render_config_log(const Nv2aRenderConfig *cfg)
             "msaa=%dx aniso=%dx lod_bias=%.2f hdr=%d metalfx=%d cas=%d(%.2f) "
             "detail=%d(%.3f) rt=%d(%.2f) drawables=%d shadow_bias=(%.1f,%.1f)\n",
             cfg->use_metal ? "metal" : "gl",
-            cfg->widescreen ? "16:9" : "4:3",
+            aspect_text,
             iw, ih, cfg->internal_scale, ow, oh,
             cfg->msaa_sample_count, cfg->max_anisotropy, cfg->lod_bias,
             cfg->hdr_offscreen, cfg->enable_metalfx_spatial,
@@ -322,12 +346,20 @@ void nv2a_render_config_target_size(const Nv2aRenderConfig *cfg,
     uint32_t scale = (cfg && cfg->internal_scale >= 1) ? (uint32_t)cfg->internal_scale : 1u;
     uint32_t w = guest_w * scale;
     uint32_t h = guest_h * scale;
+    float ws_aspect = nv2a_render_config_ws_aspect();
 
-    /* For 16:9 Hor+ widescreen with 640x480 anamorphic Xbox output, map
-     * 3x 640x480 -> 1920x1080 (exact 16:9 square pixels, width <= 2048px cap)
-     * and scale proportional auxiliary surfaces (e.g. 320x240 bloom -> 960x540). */
-    if (cfg && cfg->widescreen && scale > 1u &&
+    /* A widescreen code mod names its display aspect.  The guest still emits
+     * 640x480, but 3x 640x480 -> 1920x1200 at 1.6 gives square pixels at the
+     * 2.5x vertical scale, exactly undoing the anamorphic projection. */
+    if (ws_aspect > 0.0f && scale > 1u && guest_w * 3u == guest_h * 4u) {
+        h = (uint32_t)((double)w / (double)ws_aspect + 0.5);
+        if (h < guest_h)
+            h = guest_h;
+    } else if (cfg && cfg->widescreen && scale > 1u &&
         guest_w * 3u == guest_h * 4u) {
+        /* For 16:9 Hor+ widescreen with 640x480 anamorphic Xbox output, map
+         * 3x 640x480 -> 1920x1080 (exact 16:9 square pixels, width <= 2048px cap)
+         * and scale proportional auxiliary surfaces (e.g. 320x240 bloom -> 960x540). */
         h = (w * 9u + 8u) / 16u;
         if (h < guest_h)
             h = guest_h;
@@ -347,7 +379,14 @@ void nv2a_render_config_target_size(const Nv2aRenderConfig *cfg,
 void nv2a_render_config_output_4k_size(const Nv2aRenderConfig *cfg,
                                        uint32_t *out_w, uint32_t *out_h)
 {
-    if (cfg && cfg->widescreen) {
+    float ws_aspect = nv2a_render_config_ws_aspect();
+
+    if (ws_aspect > 0.0f) {
+        *out_w = 3840u;
+        *out_h = (uint32_t)(3840.0 / (double)ws_aspect + 0.5);
+        if (*out_h < 1u)
+            *out_h = 1u;
+    } else if (cfg && cfg->widescreen) {
         *out_w = 3840u;
         *out_h = 2160u;
     } else {

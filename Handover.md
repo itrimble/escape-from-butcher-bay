@@ -1,5 +1,23 @@
 # Handover: Escape from Butcher Bay (native aarch64)
 
+## Current Status — strict Hor+ 16:10 as an external plugin (2026-12-05)
+
+`widescreen_16x10` left the host binary.  It is now
+`mods/widescreen-16x10/widescreen_16x10.c`, a CMake `MODULE` that links no game
+symbols and replaces `wclient_render_modify_viewport` (`0x0022A6D0`) through
+`EfbbModApi` v1.  The hook keeps the shipped vertical framing and writes the
+horizontal FOV from the old and new aspect
+(`tan(new/2) = tan(old/2) * new_aspect / old_aspect`), with the aspect
+configurable through `RECOMP_WS_ASPECT` (default 1.6).
+
+The host renderer uses the same variable: `1920x1200` internal at 1.6, a 1.6
+presenter aspect, and an NDC-x scale of `(4/3)/aspect` in the shared Metal
+vertex shaders so the 2D HUD sits unstretched in a centred 4:3 safe area.  A
+same-boot pair at `Pa1_TheDream` is in `pipeline/mod-widescreen-horplus/`:
+17.35% total pixel change, 5.58% inside the central 4:3 window, 82.7%/69.7% in
+the new side bands, HUD bbox width and y identical, 60.44 fps after the flip,
+0 faults, 0 strays, ctest 10/10.
+
 ## Current Status — Linux desktop GL, function map and mod overlay (2026-12-05)
 
 The Mac path below is unchanged. This section is the state of the second front: the

@@ -80,10 +80,12 @@ struct alignas(16) VshUniformsHost {
     int32_t     vsh_shadow_volume;
     simd_float2 vsh_tex_scale[4];
     VshAttrDescHost attrs[16];
+    simd_float4 ui_params;      /* x: 2D HUD x scale about screen centre */
 };
 static_assert(offsetof(VshUniformsHost, surface_size) == 3072, "VshUniformsHost offset mismatch");
 static_assert(offsetof(VshUniformsHost, attrs) == 3152, "VshUniformsHost attrs offset mismatch");
-static_assert(sizeof(VshUniformsHost) == 3664, "VshUniformsHost size mismatch");
+static_assert(offsetof(VshUniformsHost, ui_params) == 3664, "VshUniformsHost ui_params offset mismatch");
+static_assert(sizeof(VshUniformsHost) == 3680, "VshUniformsHost size mismatch");
 
 struct alignas(16) FragUniformsHost {
     simd_float4 rc_c0[8];
@@ -3249,6 +3251,10 @@ static uint32_t vsh_attr_elem_bytes(const Nv2aVshAttr *a)
     }
 }
 
+/* Defined beside the flat path; declared here so both draw paths can apply
+ * the 2D HUD pillarbox through the shared vertex-shader uniform. */
+static float ui_pillarbox_scale(void);
+
 /* ── nv2a_metal_draw_vsh (Programmable Kelvin Vertex Program Path) ── */
 
 extern "C" int nv2a_metal_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshBatch *batch,
@@ -3636,8 +3642,13 @@ extern "C" int nv2a_metal_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshB
 
         /* Pack vertex & fragment uniforms into 256-byte-aligned uniform ring. */
         VshUniformsHost vu;
+        memset(&vu, 0, sizeof vu);
         memcpy(vu.c, nv2a_vsh_constants_ptr(), sizeof vu.c);
         vu.surface_size = simd_make_float2((float)target->guest_w, (float)target->guest_h);
+        if (!depth_on && !stencil_on)
+            vu.ui_params = simd_make_float4(ui_pillarbox_scale(), 0.0f, 0.0f, 0.0f);
+        else
+            vu.ui_params = simd_make_float4(1.0f, 0.0f, 0.0f, 0.0f);
         vu.vsh_aa_scale = simd_make_float2(batch->aa_sx, batch->aa_sy);
         vu.vsh_clip_z_offset = batch->clip_near_z;
         vu.vsh_clip_near_z = batch->clip_near_z_enable ? 1 : 0;
@@ -4027,6 +4038,32 @@ extern "C" int nv2a_metal_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshB
 
 /* ── nv2a_metal_draw_flat (Pre-transformed 2D UI, XMV video, FFP fallback) ── */
 
+/* A widescreen code mod renders 3D wide but keeps the shipped 4:3 HUD.  The
+ * presenter stretches the 640x480 anamorphic buffer to the mod's aspect, so
+ * the 2D draws must be compressed by (4:3)/aspect about the screen centre;
+ * after the stretch they land in a centred 4:3 pillarbox with their original
+ * proportions.  Both the flat and VSH paths apply it to NDC x through the
+ * shared uniform.  The gate is the same RECOMP_WS_TOGGLE file the plugin uses,
+ * re-read a few times a frame so one boot can capture both states. */
+static float ui_pillarbox_scale(void)
+{
+    static float cached = 1.0f;
+    static unsigned tick;
+    static int logged;
+
+    if ((tick++ & 63u) == 0u) {
+        float aspect = nv2a_render_config_ws_aspect();
+        cached = aspect > 0.0f ? (4.0f / 3.0f) / aspect : 1.0f;
+        if (!logged && cached < 0.999f) {
+            logged = 1;
+            fprintf(stderr, "[MOD] 2D HUD pillarbox: x scale %.4f for aspect %.4f\n",
+                    (double)cached, (double)aspect);
+            fflush(stderr);
+        }
+    }
+    return cached;
+}
+
 extern "C" int nv2a_metal_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertices,
                                     uint32_t count, const Nv2aAccelTexture *textures,
                                     unsigned texture_count, const Nv2aRenderState *state,
@@ -4103,6 +4140,14 @@ extern "C" int nv2a_metal_draw_flat(const Nv2aSurface *surface, const Nv2aAccelV
 
         ColorTarget *target = use_color_target(surface);
 
+        /* Only 2D draws that do not fill the frame: a full-screen wash is the
+         * scene (or a fade), not the HUD. */
+        float ui_scale = 1.0f;
+        if (!depth_on && !stencil_on
+            && (uint64_t)draw_w * 10u < (uint64_t)width * 9u
+            && (uint64_t)draw_h * 10u < (uint64_t)height * 9u)
+            ui_scale = ui_pillarbox_scale();
+
         BoundStageTex bound[4] = {};
         id<MTLTexture> cube_tex = s_dummy_cube;
         id<MTLSamplerState> cube_samp = s_util_linear_samp;
@@ -4174,6 +4219,7 @@ extern "C" int nv2a_metal_draw_flat(const Nv2aSurface *surface, const Nv2aAccelV
         VshUniformsHost vu;
         memset(&vu, 0, sizeof vu);
         vu.surface_size = simd_make_float2((float)target->guest_w, (float)target->guest_h);
+        vu.ui_params = simd_make_float4(ui_scale, 0.0f, 0.0f, 0.0f);
 
         FragUniformsHost fu;
         fill_frag_uniforms(&fu, state, combiner, texture_count, 0, 0, 0, 1.0f);
@@ -4264,9 +4310,16 @@ extern "C" int nv2a_metal_draw_flat(const Nv2aSurface *surface, const Nv2aAccelV
             target->serial++;
             if (target->guest_w >= 512 && target->guest_h >= 384) {
                 s_last_scene_target = target;
-                if (!depth_on && !stencil_on)
-                    record_ui_rect(target, (float)x, (float)y, (float)(x + draw_w), (float)(y + draw_h),
+                if (!depth_on && !stencil_on) {
+                    float ui_x0 = (float)x, ui_x1 = (float)(x + draw_w);
+                    if (ui_scale < 0.999f) {
+                        float cx = (float)target->guest_w * 0.5f;
+                        ui_x0 = cx + (ui_x0 - cx) * ui_scale;
+                        ui_x1 = cx + (ui_x1 - cx) * ui_scale;
+                    }
+                    record_ui_rect(target, ui_x0, (float)y, ui_x1, (float)(y + draw_h),
                                    (float)target->guest_w, (float)target->guest_h);
+                }
             }
         }
         if (dt && (state->depth_write || (stencil_on && (state->stencil_write_mask & 255u)))) {

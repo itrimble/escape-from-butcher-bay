@@ -1014,8 +1014,13 @@ static void *metal_present_thread_main(void *arg)
             uint32_t out_w = (uint32_t)drawable.texture.width;
             uint32_t out_h = (uint32_t)drawable.texture.height;
 
-            /* Compute aspect-fitted target rect matching 16:9 or 4:3. */
-            double want_aspect = cfg->widescreen ? (16.0 / 9.0) : (4.0 / 3.0);
+            /* Compute aspect-fitted target rect.  A widescreen code mod names
+             * its own aspect (16:10 by default) and gates it with the same
+             * toggle file the guest hook uses. */
+            float ws_aspect = nv2a_render_config_ws_aspect();
+            double want_aspect = ws_aspect > 0.0f
+                ? (double)ws_aspect
+                : (cfg->widescreen ? (16.0 / 9.0) : (4.0 / 3.0));
             double dst_aspect = (double)out_w / (double)out_h;
             float dst_scale_x = 1.0f, dst_scale_y = 1.0f;
             float dst_off_x = 0.0f, dst_off_y = 0.0f;

@@ -214,6 +214,19 @@ else()
     set_target_properties(dutch_angle PROPERTIES SUFFIX ".so")
 endif()
 
+add_library(widescreen_16x10 MODULE mods/widescreen-16x10/widescreen_16x10.c)
+target_include_directories(widescreen_16x10 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(widescreen_16x10 PRIVATE m)
+set_target_properties(widescreen_16x10 PROPERTIES
+    PREFIX ""
+    OUTPUT_NAME "widescreen_16x10"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mods/widescreen-16x10")
+if(APPLE)
+    set_target_properties(widescreen_16x10 PROPERTIES SUFFIX ".dylib")
+else()
+    set_target_properties(widescreen_16x10 PROPERTIES SUFFIX ".so")
+endif()
+
 target_link_libraries(EscapeFromButcherBay PRIVATE xboxrecomp m)
 target_include_directories(EscapeFromButcherBay PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src

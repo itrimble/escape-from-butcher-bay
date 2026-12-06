@@ -51,6 +51,12 @@ Nv2aRenderConfig       *nv2a_render_config_mut(void);
 void nv2a_render_config_save(const Nv2aRenderConfig *cfg);
 void nv2a_render_config_log(const Nv2aRenderConfig *cfg);
 
+/* Render aspect requested by a widescreen code mod through RECOMP_WS_ASPECT,
+ * or 0 when none is active.  RECOMP_WS_TOGGLE, when set, names a file that
+ * must exist; the plugin uses the same gate, so the host and the guest change
+ * together and one boot can prove a before/after pair. */
+float nv2a_render_config_ws_aspect(void);
+
 /* Compute the host internal render resolution for a guest surface, enforcing
  * Starbreeze's 2048px width ceiling while scaling 640x480 to 1920x1080 (16:9)
  * or 1920x1440 (4:3). */

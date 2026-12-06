@@ -28,6 +28,5 @@ int recomp_mod_hooks_manifest(const char *target, const char *spec,
 recomp_hook_fn recomp_lookup_manual_original(uint32_t va);
 
 void recomp_mod_hook_viewport_dump(void);
-void recomp_mod_hook_widescreen_16x10(void);
 
 #endif /* RECOMP_MOD_HOOKS_H */

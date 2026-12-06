@@ -182,6 +182,40 @@ def bottom_band(path: Path, thresh: int = 4) -> int:
     return int(a.shape[0] - nz[-1] - 1)
 
 
+def drive_to_courtyard(log: Path, proc, pad: Path, timeout: float) -> bool:
+    """Reach live Pa1_TheDream gameplay without opening the pause menu.
+
+    The title fades from its intro movie into the main menu at an unpredictable
+    time.  Press A on a slow cadence: it skips the movie, picks the default
+    menu entry, and advances the level intro.  Start is never sent, because a
+    slow boot can land it in-game and open the pause menu.
+    """
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < 20.0:
+        if proc.poll() is not None:
+            return False
+        time.sleep(0.5)
+    reached = False
+    deadline = time.monotonic() + max(timeout, 200.0)
+    rx = re.compile(r"pa1_thedream_(?:Server|Precache)\.XDF", re.IGNORECASE)
+    while time.monotonic() < deadline and proc.poll() is None:
+        if log.exists() and rx.search(log.read_text(errors="ignore")):
+            reached = True
+            break
+        press(pad, "a:500")
+        time.sleep(3.5)
+    if not reached:
+        return False
+    time.sleep(4.0)
+    press(pad, "a:500")               # advance the arrival dialogue
+    time.sleep(3.0)
+    press(pad, "a:500")
+    time.sleep(2.0)
+    press(pad, "lup:1200")            # walk in, then stand still
+    time.sleep(2.5)
+    return True
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("tag")
@@ -206,9 +240,23 @@ def main() -> int:
                     help="keep diagnostic tracing active through at least this many draws")
     ap.add_argument("--performance", action="store_true",
                     help="disable diagnostic readbacks and per-frame tracing during timing")
+    ap.add_argument("--drive", choices=("timeline", "courtyard"),
+                    default="timeline",
+                    help="gameplay drive: the fixed timeline, or slow A presses "
+                         "until the level package opens (courtyard)")
+    ap.add_argument("--metal-pair", action="store_true",
+                    help="capture the final Metal drawable instead of the guest "
+                         "framebuffer; uses the same toggle sequence")
     ap.add_argument("--ws-pair", action="store_true",
                     help="dump the engine framebuffer before and after touching "
-                         "/tmp/ws-mac-on, for a matched widescreen pair")
+                         "the toggle file, for a matched before/after pair")
+    ap.add_argument("--toggle-file", default="/tmp/ws-mac-on",
+                    help="gate file for --ws-pair (default /tmp/ws-mac-on)")
+    ap.add_argument("--ws-pair-press", default="a:400",
+                    help="pad press after enabling the mod, so a paused dialogue "
+                         "renders a fresh frame (default a:400)")
+    ap.add_argument("--ws-pair-wait", type=float, default=2.5,
+                    help="seconds to wait after enabling the mod (default 2.5)")
     ap.add_argument("overrides", nargs="*", help="KEY=VAL environment overrides")
     args = ap.parse_args()
     if args.performance and args.draw_trace_step > 0:
@@ -263,6 +311,12 @@ def main() -> int:
         env["RECOMP_FRAME_TRACE_DUMP_STEP"] = str(args.draw_trace_step)
         env["RECOMP_FRAME_TRACE_MIN_DRAWS"] = str(args.draw_trace_min_draws)
 
+    if args.metal_pair:
+        snaps = run / "snaps"
+        snaps.mkdir(parents=True, exist_ok=True)
+        env["RECOMP_METAL_SNAP_DIR"] = str(snaps)
+        env["RECOMP_METAL_SNAP_TRIGGER"] = str(run / "snap.trigger")
+        env["RECOMP_METAL_SNAP_STRIDE"] = "1"
     remove_credentials(env)
     write_run_manifest(run, env, args)
     print(f"[cap] {BIN} -> {run}", flush=True)
@@ -283,24 +337,61 @@ def main() -> int:
             if args.menu_a:
                 press(pad, "a:400")
                 time.sleep(10)
+        elif args.drive == "courtyard":
+            if not drive_to_courtyard(log, proc, pad, args.gameplay_timeout):
+                print(f"[cap] FAILED to reach courtyard gameplay "
+                      f"(process exit: {proc.poll()})", flush=True)
+                return 2
         elif not drive_to_gameplay(log, proc, pad, args.gameplay_timeout):
             print(f"[cap] FAILED to reach gameplay (process exit: {proc.poll()})", flush=True)
             return 2
         print("[cap] settled; letting the scene run", flush=True)
-        if not args.menu and not args.no_menu_fix:
+        if not args.menu and args.drive == "timeline" and not args.no_menu_fix:
             # The drive-in leaves the pause menu open (a B press that found no
             # popup opens it). Close it, then walk so the scene is animating.
             press(pad, "b:400")
             time.sleep(1.2)
             press(pad, "a:400")
             time.sleep(1.5)
-        if not args.menu and args.walk > 0:
+        if not args.menu and args.drive == "timeline" and args.walk > 0:
             press(pad, f"lup:{int(args.walk * 1000)}")
             time.sleep(args.walk + 0.5)
         time.sleep(args.settle)
 
+        if args.metal_pair:
+            toggle = Path(args.toggle_file)
+            snap_trigger = run / "snap.trigger"
+            snaps = run / "snaps"
+            toggle.unlink(missing_ok=True)
+            snap_trigger.unlink(missing_ok=True)
+            time.sleep(0.4)
+            before = set(snaps.glob("snap_*.bmp"))
+            snap_trigger.touch()
+            time.sleep(0.8)
+            snap_trigger.unlink(missing_ok=True)
+            baseline = [f for f in sorted(snaps.glob("snap_*.bmp"))
+                        if f not in before]
+            toggle.touch()
+            if args.ws_pair_press:
+                press(pad, args.ws_pair_press)
+            time.sleep(args.ws_pair_wait)
+            before_mod = set(snaps.glob("snap_*.bmp"))
+            snap_trigger.touch()
+            time.sleep(0.8)
+            snap_trigger.unlink(missing_ok=True)
+            modded = [f for f in sorted(snaps.glob("snap_*.bmp"))
+                      if f not in before_mod]
+            toggle.unlink(missing_ok=True)
+            print(f"[cap] metal baseline frames: {len(baseline)}", flush=True)
+            print(f"[cap] metal modded frames: {len(modded)}", flush=True)
+            if baseline:
+                print(f"[cap] baseline: {baseline[-1]}", flush=True)
+            if modded:
+                print(f"[cap] modded: {modded[-1]}", flush=True)
+            return 0
+
         if args.ws_pair:
-            toggle = Path("/tmp/ws-mac-on")
+            toggle = Path(args.toggle_file)
             toggle.unlink(missing_ok=True)
             before = set(run.glob("shot_scan_*.bmp"))
             trigger.write_text("1\n")
@@ -309,7 +400,12 @@ def main() -> int:
             baseline = [f for f in sorted(run.glob("shot_scan_*.bmp"))
                         if f not in before and complete_bmp(f)]
             toggle.touch()
-            time.sleep(0.5)
+            # A dialogue checkpoint can keep presenting the last buffer while
+            # the guest is paused.  Advance it once so the first frame with the
+            # new viewport is actually rendered before the dump.
+            if args.ws_pair_press:
+                press(pad, args.ws_pair_press)
+            time.sleep(args.ws_pair_wait)
             before_mod = set(run.glob("shot_*.bmp"))
             trigger.write_text("1\n")
             time.sleep(0.5)

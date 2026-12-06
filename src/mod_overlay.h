@@ -13,6 +13,8 @@
 
 #include <stddef.h>
 
+#include "recomp_hook.h"
+
 /* Set the overlay root. Returns 0 on success, -1 if root is NULL or empty. */
 int mod_overlay_init(const char *root);
 
@@ -44,4 +46,9 @@ int mod_overlay_asset_path(const char *guest_path, unsigned disposition,
 /* Multi-mod mode: a folder of mods, each with a mod.ini and either a files/
  * tree or root-relative paths. Replaces the single root when loaded. */
 int mod_overlay_load_mods(const char *mods_dir);
+
+/* As above, and apply every [hooks] entry in load order through apply.  A
+ * NULL apply loads assets only (the standalone test uses that). */
+int mod_overlay_load_mods_with_hooks(const char *mods_dir,
+                                     recomp_hook_manifest_fn apply);
 int mod_overlay_mod_count(void);

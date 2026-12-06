@@ -23,6 +23,9 @@ if(BUILD_TESTING)
     add_executable(test_warp_scene_signal tests/test_warp_scene_signal.c)
     target_include_directories(test_warp_scene_signal PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME warp_scene_signal COMMAND test_warp_scene_signal)
+    add_executable(test_recomp_hook tests/test_recomp_hook.c ${CMAKE_CURRENT_SOURCE_DIR}/src/recomp_hook.c)
+    target_include_directories(test_recomp_hook PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    add_test(NAME recomp_hook COMMAND test_recomp_hook)
     if(APPLE)
         add_executable(test_rt_visibility tests/test_rt_visibility.mm)
         target_compile_options(test_rt_visibility PRIVATE -fobjc-arc)
@@ -162,6 +165,8 @@ add_executable(EscapeFromButcherBay
     src/main.c
     src/mod_overlay.c
     src/nv2a_render_config.c
+    src/recomp_hook.c
+    src/recomp_mod_hooks.c
     src/recomp_manual.c
     src/warp_hotkeys.c
     src/warp_probe.c

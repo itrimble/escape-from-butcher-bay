@@ -25,6 +25,7 @@
 #include "mkb_input.h"
 #include "warp_hotkeys.h"
 #include "mod_overlay.h"
+#include "recomp_mod_hooks.h"
 
 #ifdef HAVE_NV2A_METAL
 #include <SDL_keycode.h>
@@ -501,17 +502,25 @@ int main(int argc, char **argv)
         int active = 0;
         struct stat st;
 
+        /* The resolver must exist before any hook can dispatch, and the
+         * manifest handler must be installed before the loader reads one. */
+        recomp_mod_hooks_install();
+
         if (mods != NULL && mods[0] != '\0') {
-            active = mod_overlay_load_mods(mods) == 0 && mod_overlay_mod_count() > 0;
+            active = mod_overlay_load_mods_with_hooks(mods, recomp_mod_hooks_manifest) == 0
+                     && mod_overlay_mod_count() > 0;
             if (!active)
                 fprintf(stderr, "[OVERLAY] no usable mods in %s\n", mods);
         } else if (stat("mods", &st) == 0 && S_ISDIR(st.st_mode)) {
-            active = mod_overlay_load_mods("mods") == 0 && mod_overlay_mod_count() > 0;
+            active = mod_overlay_load_mods_with_hooks("mods", recomp_mod_hooks_manifest) == 0
+                     && mod_overlay_mod_count() > 0;
         }
         if (!active && single != NULL && single[0] != '\0' && mod_overlay_init(single) == 0) {
             active = 1;
             fprintf(stderr, "[OVERLAY] enabled at %s\n", single);
         }
+        if (g_recomp_hook_count > 0)
+            recomp_hook_dump();
         if (active) {
 #if !defined(_WIN32)
             extern int (*g_xbox_asset_path_hook)(const char *, unsigned, unsigned,

@@ -29,6 +29,7 @@
 #include "warp_hotkeys.h"
 #include "warp_guest_mem.h"
 #include "warp_probe.h"
+#include "recomp_hook.h"
 
 /* ── ICALL trace ring buffer ───────────────────────────────── */
 
@@ -51,6 +52,12 @@ extern volatile uint32_t g_icall_trace_idx;
 extern volatile uint64_t g_icall_count;
 
 typedef void (*recomp_func_t)(void);
+
+/* The generated dispatch table and the kernel bridge, both defined outside
+ * this file.  Declared here so recomp_lookup_manual_original can express the
+ * full fallback chain without pulling recomp_types.h into every edit. */
+recomp_func_t recomp_lookup(uint32_t xbox_va);
+recomp_func_t recomp_lookup_kernel(uint32_t xbox_va);
 
 /* ── Register state (defined in xbox_memory_layout.c) ──────── */
 
@@ -834,7 +841,10 @@ static void present_enqueue(void)
     pthread_mutex_unlock(&present_queue_lock);
 }
 
-recomp_func_t recomp_lookup_manual(uint32_t xbox_va)
+/* The hand-written overrides, unchanged.  Hooks wrap this, not replace it:
+ * manual_builtin is also the first arm of recomp_lookup_manual_original, so a
+ * mod hook on an address that already has an override still chains to it. */
+static recomp_func_t manual_builtin(uint32_t xbox_va)
 {
     /*
      * TODO: Add your overrides here. Examples:
@@ -888,6 +898,32 @@ recomp_func_t recomp_lookup_manual(uint32_t xbox_va)
 
     (void)xbox_va;
     return (recomp_func_t)0;
+}
+
+/* ICALL dispatch entry.  With no mod hooks registered this is exactly the old
+ * function: one global load and a not-taken branch, then manual_builtin. */
+recomp_func_t recomp_lookup_manual(uint32_t xbox_va)
+{
+    if (g_recomp_hook_count != 0) {
+        recomp_func_t hooked = (recomp_func_t)recomp_hook_lookup(xbox_va);
+        if (hooked != NULL)
+            return hooked;
+    }
+    return manual_builtin(xbox_va);
+}
+
+/* The unhooked chain, for a replace hook that wants to run the original:
+ * hand-written override, then generated dispatch, then the kernel bridge.
+ * This mirrors what RECOMP_ICALL does after recomp_lookup_manual. */
+recomp_func_t recomp_lookup_manual_original(uint32_t xbox_va)
+{
+    recomp_func_t fn = manual_builtin(xbox_va);
+
+    if (fn == NULL)
+        fn = recomp_lookup(xbox_va);
+    if (fn == NULL)
+        fn = recomp_lookup_kernel(xbox_va);
+    return fn;
 }
 
 /* ── ICALL failure logging ─────────────────────────────────── */

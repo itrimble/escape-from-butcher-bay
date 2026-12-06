@@ -204,6 +204,7 @@ int mod_overlay_asset_path(const char *guest_path, unsigned disposition,
 #include <dirent.h>
 
 #define MOD_MAX 32
+#define MOD_MAX_HOOKS 8
 
 typedef struct {
     char folder[128];
@@ -212,6 +213,9 @@ typedef struct {
     int priority;
     int force;
     int enabled;
+    int hook_count;
+    char hook_target[MOD_MAX_HOOKS][96];
+    char hook_spec[MOD_MAX_HOOKS][80];
 } mod_entry;
 
 static mod_entry s_mods[MOD_MAX];
@@ -241,10 +245,12 @@ static int parse_ini(mod_entry *m)
 {
     char path[1200], line[512];
     FILE *f;
+    int in_hooks = 0;
 
     m->enabled = 1;
     m->priority = 0;
     m->force = 0;
+    m->hook_count = 0;
     snprintf(path, sizeof path, "%s/mod.ini", m->root);
     f = fopen(path, "r");
     if (f == NULL)
@@ -254,6 +260,10 @@ static int parse_ini(mod_entry *m)
         trim(line);
         if (line[0] == '#' || line[0] == ';' || line[0] == '\0')
             continue;
+        if (line[0] == '[') {
+            in_hooks = ci_equal(line, "[hooks]");
+            continue;
+        }
         eq = strchr(line, '=');
         if (eq == NULL)
             continue;
@@ -261,6 +271,17 @@ static int parse_ini(mod_entry *m)
         key = line;
         value = eq + 1;
         trim(key); trim(value);
+        if (in_hooks) {
+            if (m->hook_count < MOD_MAX_HOOKS) {
+                snprintf(m->hook_target[m->hook_count], 96, "%s", key);
+                snprintf(m->hook_spec[m->hook_count], 80, "%s", value);
+                m->hook_count++;
+            } else {
+                fprintf(stderr, "[OVERLAY] %s: more than %d hooks, ignoring %s\n",
+                        m->folder, MOD_MAX_HOOKS, key);
+            }
+            continue;
+        }
         if (ci_equal(key, "name")) snprintf(m->name, sizeof m->name, "%s", value);
         else if (ci_equal(key, "priority")) m->priority = atoi(value);
         else if (ci_equal(key, "enabled"))
@@ -355,7 +376,8 @@ static void walk(const char *base, const char *prefix, char keys[][256], int *co
     closedir(d);
 }
 
-int mod_overlay_load_mods(const char *mods_dir)
+int mod_overlay_load_mods_with_hooks(const char *mods_dir,
+                                     recomp_hook_manifest_fn apply)
 {
     DIR *d;
     struct dirent *e;
@@ -365,6 +387,7 @@ int mod_overlay_load_mods(const char *mods_dir)
     const char *order[32];
     int order_count = 0;
     int i, total_files = 0, conflicts = 0;
+    int hooks_ok = 0, hooks_bad = 0;
 
     if (mods_dir == NULL || mods_dir[0] == '\0')
         return -1;
@@ -429,11 +452,35 @@ int mod_overlay_load_mods(const char *mods_dir)
             }
         }
     }
+    /* Code hooks are applied after the sort, so before/after run in the same
+     * load order the asset layer uses.  A replace conflict is counted here,
+     * not silently dropped by the registry. */
+    if (apply != NULL) {
+        int k;
+        for (i = 0; i < s_mod_count; i++) {
+            for (k = 0; k < s_mods[i].hook_count; k++) {
+                int rc = apply(s_mods[i].hook_target[k], s_mods[i].hook_spec[k],
+                               s_mods[i].folder, s_mods[i].force);
+                if (rc == RECOMP_HOOK_OK)
+                    hooks_ok++;
+                else
+                    hooks_bad++;
+            }
+        }
+        if (hooks_ok || hooks_bad)
+            fprintf(stderr, "[OVERLAY] code hooks: %d applied, %d rejected\n",
+                    hooks_ok, hooks_bad);
+    }
     fprintf(stderr, "[OVERLAY] loaded %d mods, %d files (%d conflicts)\n",
             s_mod_count, total_files, conflicts);
     for (i = 0; i < order_count; i++)
         free((void *)order[i]);
     return 0;
+}
+
+int mod_overlay_load_mods(const char *mods_dir)
+{
+    return mod_overlay_load_mods_with_hooks(mods_dir, NULL);
 }
 
 int mod_overlay_mod_count(void)

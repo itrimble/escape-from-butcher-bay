@@ -1,0 +1,24 @@
+{
+  "width": 640,
+  "height": 480,
+  "pixels": 307200,
+  "changed_pixels": 144447,
+  "changed_percent": 47.0205,
+  "mean_abs_diff": 8.7742,
+  "max_abs_diff": 253,
+  "mse": 199.1476,
+  "psnr_db": 25.1391,
+  "diff_threshold": 8,
+  "before_mean_rgb": [
+    15.861,
+    13.681,
+    8.84
+  ],
+  "after_mean_rgb": [
+    18.489,
+    15.671,
+    10.135
+  ],
+  "before_source": "pipeline/mod-phase2/capture-before.bmp",
+  "after_source": "pipeline/mod-phase2/capture-after.bmp"
+}

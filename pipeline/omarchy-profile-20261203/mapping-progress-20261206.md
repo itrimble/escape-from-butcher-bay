@@ -127,10 +127,11 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 21:02 | 10,798 / 11,580 | 93.25% | 705 / 2,871 | 24.56% | unique reference literals name five slots; engine class complete |
 | 21:04 | 10,799 / 11,580 | 93.26% | 705 / 2,871 | 24.56% | display context registers its console settings; one slot |
 | 21:06 | 10,800 / 11,580 | 93.26% | 705 / 2,871 | 24.56% | application render slot from the overbright literal |
+| 21:09 | 10,799 / 11,580 | 93.26% | 705 / 2,871 | 24.56% | OnRender retracted after the signature check; Create downgraded |
 
 ## What is left for 100%
 
-- **780 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **781 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

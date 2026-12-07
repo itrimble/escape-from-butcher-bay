@@ -224,7 +224,7 @@ CXR_VBOperator_Scale,0x00545D50,0x0053A210,1,1,1,17,17,solved,
 CXR_VBOperator_Scroll,0x00545F08,0x0053A210,1,1,1,17,17,solved,
 CXR_VBOperator_TextureAnim,0x00545C38,0x0053A210,1,1,1,17,17,solved,
 CXR_VBOperator_Wave,0x00545D3C,0x0053A210,1,1,1,15,15,solved,
-CXRealityApp,0x00545A80,0x0053A210,1,0,0,14,11,unsolvable,3 of 14 slots unlabelled
+CXRealityApp,0x00545A80,0x0053A210,1,0,0,14,10,unsolvable,4 of 14 slots unlabelled
 CXTL_Device_Joystick,0x00545B20,0x0053A210,1,0,0,17,13,unsolvable,4 of 17 slots unlabelled
 CXW_Surface,0x00545D64,0x0053A210,1,1,1,21,10,unsolvable,11 of 21 slots unlabelled
 CXW_SurfaceKeyFrame,0x00545E68,0x0053A210,1,1,1,20,9,unsolvable,11 of 20 slots unlabelled

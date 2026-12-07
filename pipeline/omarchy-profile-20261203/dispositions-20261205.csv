@@ -1981,7 +1981,7 @@ va,status,basis,reason,symbol
 0x0035db40,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0035dbb0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0035dc30,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x0035ea10,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
+0x0035ea10,named,,,cxr_model_bsp2_prerender
 0x0035f0f0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003601d0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003602d0,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2160,16 +2160,16 @@ va,status,basis,reason,symbol
 0x003a87a0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003a8b90,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x003a9100,named,,,cxr_model_bsp4_phys_get_bound_box
-0x003a9270,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003a9270,named,,,cxr_model_bsp2_phys_init
 0x003a92a0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x003a9ff0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003aa2f0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003aa2f0,named,,,cxr_model_bsp2_phys_intersect_line
 0x003aa6d0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003aa8e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003aaae0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003aacb0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
-0x003aca30,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x003ace70,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003aca30,named,,,cxr_model_bsp2_phys_intersect_box
+0x003ace70,named,,,cxr_model_bsp2_phys_get_medium
 0x003aced0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003b5150,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003b5350,rejected,reviewed,"no distinctive literal, constant or named callee",

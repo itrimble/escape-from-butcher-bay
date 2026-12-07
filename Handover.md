@@ -37,24 +37,22 @@ The old `hud-16x9.png` was a desktop capture with Meridian on the left and
 `thedream-clean.png` is the Butcher Bay crop; `hud-16x10.png` and
 `cpu-baseline.png` are the same prison frame on the two raster paths.
 
-**Function mapping.** Vtable labels are 9,523 of 11,584 (82.21%); 36 classes
-are solved and 194 unsolvable, all with unlabelled slots. Five batches landed: the 621-row
+**Function mapping.** Vtable labels are 9,528 of 11,584 (82.25%); 36 classes
+are solved and 194 unsolvable, all with unlabelled slots. Six batches landed: the 621-row
 `known_model_slots.csv` labels the `CXR_Model_*` subclasses, the 769-row
 `known_slot_labels.csv` labels 601 observed and 168 unobserved slots whose
 target already had a settled symbol, a table-end correction removed 152
 phantom rows from 20 classes, the override pass added 47 aligned
 subclass overrides, and five missing tables were recovered (`CXR_Model_BSP2`
 87 slots, plus four 5-slot interfaces) for 107 slots. The vtable total is now
-11,584. The share moved from 82.62% to 82.21% because the recovered tables
-are real structure with 66 of their slots still unread; the denominator is now
-truer, not flattering. `CXR_Model_FogVolume` is 34 of 34 and the `CWRes_*` family
-is complete. `coverage.py` now credits a label only when the vtable table has
+11,584, and five BSP2 overrides were named from the aligned BSP4 table.
+Observed names are now 693 (24.14%) and labels 9,528 (82.25%).
+`CXR_Model_FogVolume` is 34 of 34 and the `CWRes_*` family is complete. `coverage.py` now credits a label only when the vtable table has
 the matching row; 22 labels on classes without tables no longer count.
 `pipeline/omarchy-profile-20261203/mapping-progress-20261206.md` records the
 ten-minute progress table. The work is on branch `naming/model-subclass-slots`
 and merges through a pull request; `coverage.py --check` passes, 22 naming
-tests pass, and the citation audit is unchanged at 3 unresolved and 340
-uncited.
+tests pass, and the citation audit stands at 3 unresolved and 345 uncited.
 
 **The scene gate fails 1/2.** Running
 `python3 tools/mac/verify_scene_ready.py --levels Pa1_PrisonArea Pa1_TheDream`
@@ -123,7 +121,7 @@ Linux desktop OpenGL renderer, the function-naming pipeline and the mod overlay.
 | Linux speed | Deferred colour and visibility are the desktop-GL default (`16a710a`). `Pa1_TheDream` moved from about 2 to about 7.5 scene updates per second on the RX 6600 XT. The target is 60; that work is open |
 | Display correctness | The first deferral default was wired wrong: the surface-sync hook was registered only when the environment variable was set, so the window showed stale guest RAM (2,112 scanout requests, 0 published frames). `16a710a` seeds the variables before registration. The level now renders correctly |
 | Gameplay verification | The captures show the level's opening sequence (corridor, Riddick, two guards). Player control has not been demonstrated, so the frame rate is a render rate, not a gameplay measurement |
-| Function naming | 688 of 2,871 observed functions named (23.96%); 1,206 rows in the table; 9,435 of 11,477 class entries labelled (82.21%); 36 classes solved; 194 unsolvable; all 2,183 unnamed observed functions reviewed with written reasons |
+| Function naming | 693 of 2,871 observed functions named (24.14%); 1,211 rows in the table; 9,528 of 11,584 class entries labelled (82.25%); 36 classes solved; 194 unsolvable; all 2,178 unnamed observed functions reviewed with written reasons |
 | Mod overlay | Single-folder mode and a multi-mod loader with `mod.ini` manifests, priority, `load_order.txt` and conflict logging. The first visible mod (font swap on the title screen) is proven by two screenshots |
 | Tests | 22 naming tests pass; the standalone mod overlay test prints `OK (0 failures)` |
 

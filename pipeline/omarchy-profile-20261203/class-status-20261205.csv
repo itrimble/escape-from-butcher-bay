@@ -167,7 +167,7 @@ CXR_BlockNav_Grid,0x00546C50,0x0053A210,1,1,0,11,5,unsolvable,6 of 11 slots unla
 CXR_BlockNav_GridBuilder,0x00546C64,0x0053A210,1,1,0,25,4,unsolvable,21 of 25 slots unlabelled
 CXR_BlockNav_Grid_GameWorld,0x00546958,0x00546C50,1,1,0,13,6,unsolvable,7 of 13 slots unlabelled
 CXR_EngineImpl,0x00545D8C,0x0053A210,1,1,0,61,60,unsolvable,1 of 61 slots unlabelled
-CXR_Model_BSP2,0x00545F80,0x0053A210,1,1,0,87,29,unsolvable,58 of 87 slots unlabelled
+CXR_Model_BSP2,0x00545F80,0x0053A210,1,1,0,87,34,unsolvable,53 of 87 slots unlabelled
 CXR_Model_BSP4,0x00545F1C,0x0053A210,1,1,1,48,29,unsolvable,19 of 48 slots unlabelled
 CXR_Model_Debris,0x00546138,0x0053A210,1,1,1,40,32,unsolvable,8 of 40 slots unlabelled
 CXR_Model_ExplosionDebris,0x00546160,0x00546138,1,0,0,40,32,unsolvable,8 of 40 slots unlabelled

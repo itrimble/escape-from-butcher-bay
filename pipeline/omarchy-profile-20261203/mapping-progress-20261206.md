@@ -19,6 +19,7 @@ Rows are added at least every ten minutes while the mapping session runs. The wo
 | 18:20 | 9,435 / 11,477 | 82.21% | 688 / 2,871 | 23.96% | 152 phantom rows cut from 20 classes; `CWRes_Wave` complete; 22 labels with no table row no longer counted |
 | 18:24 | 9,482 / 11,477 | 82.62% | 688 / 2,871 | 23.96% | 47 CMWnd override slots from now-labelled bases; inheritance/override passes now read the new tables |
 | 18:27 | 9,523 / 11,584 | 82.21% | 688 / 2,871 | 23.96% | five missing class tables recovered (107 slots); 41 labelled; the share dips because the denominator is now truer |
+| 18:30 | 9,528 / 11,584 | 82.25% | 693 / 2,871 | 24.14% | five BSP2 overrides named from the aligned BSP4 table; adjustor thunk refused |
 
 ## What is left for 100%
 

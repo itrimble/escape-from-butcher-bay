@@ -2,7 +2,7 @@ class,descriptor_va,base_va,has_table,has_header,chain_ok,slots,labelled_slots,s
 CCExceptionLog,0x00545AA8,0x0053A210,1,1,1,13,13,solved,
 CConsole,0x00545B48,0x0053A210,1,1,0,10,10,solved,
 CDisplayContextXbox,0x00545AD0,0x0053A210,1,0,0,42,21,unsolvable,21 of 42 slots unlabelled
-CInputContext_XTL,0x00545B84,0x0053A210,1,0,0,49,23,unsolvable,26 of 49 slots unlabelled
+CInputContext_XTL,0x00545B84,0x0053A210,1,0,0,49,24,unsolvable,25 of 49 slots unlabelled
 CLogFile,0x00545ABC,0x0053A26C,1,1,1,13,6,unsolvable,7 of 13 slots unlabelled
 CMSound_Codec_XACM,0x00545B5C,0x0053A2E4,1,0,0,15,7,unsolvable,8 of 15 slots unlabelled
 CMWnd,0x005462DC,0x0053A210,1,1,1,71,71,solved,
@@ -110,7 +110,7 @@ CRPG_Object_Weapon,0x005460E8,0x005460C0,1,1,1,59,54,unsolvable,5 of 59 slots un
 CRenderContextCapture,0x00545A94,0x0053A210,1,1,0,37,25,unsolvable,12 of 37 slots unlabelled
 CRenderContextXbox,0x00545AE4,0x0053A210,1,0,0,8,8,solved,
 CSoundContext_Xbox,0x00545BC0,0x0053A210,1,0,0,79,41,unsolvable,38 of 79 slots unlabelled
-CSystemWin32,0x00545AF8,0x0053A210,1,0,0,59,28,unsolvable,31 of 59 slots unlabelled
+CSystemWin32,0x00545AF8,0x0053A210,1,0,0,59,30,unsolvable,29 of 59 slots unlabelled
 CTexture,0x00545B34,0x0053A210,1,1,1,5,5,solved,
 CTextureContainer_Blur,0x00545CC4,0x0053A30C,1,0,0,29,22,unsolvable,7 of 29 slots unlabelled
 CTextureContainer_EnginePortals,0x00545E54,0x0053A210,1,1,1,24,22,unsolvable,2 of 24 slots unlabelled
@@ -166,7 +166,7 @@ CXR_Anim_SequenceTracks,0x00545E40,0x0053A210,1,1,1,59,15,unsolvable,44 of 59 sl
 CXR_BlockNav_Grid,0x00546C50,0x0053A210,1,1,0,11,7,unsolvable,4 of 11 slots unlabelled
 CXR_BlockNav_GridBuilder,0x00546C64,0x0053A210,1,1,0,25,21,unsolvable,4 of 25 slots unlabelled
 CXR_BlockNav_Grid_GameWorld,0x00546958,0x00546C50,1,1,0,13,8,unsolvable,5 of 13 slots unlabelled
-CXR_EngineImpl,0x00545D8C,0x0053A210,1,1,0,61,60,unsolvable,1 of 61 slots unlabelled
+CXR_EngineImpl,0x00545D8C,0x0053A210,1,1,0,61,61,solved,
 CXR_Model_BSP2,0x00545F80,0x0053A210,1,1,0,87,50,unsolvable,37 of 87 slots unlabelled
 CXR_Model_BSP4,0x00545F1C,0x0053A210,1,1,1,48,44,unsolvable,4 of 48 slots unlabelled
 CXR_Model_Debris,0x00546138,0x0053A210,1,1,1,40,40,solved,
@@ -201,7 +201,7 @@ CXR_ParticleContainer,0x00545D00,0x0053A210,1,1,1,36,32,unsolvable,4 of 36 slots
 CXR_Shader,0x00546C14,0x0053A210,1,1,0,22,11,unsolvable,11 of 22 slots unlabelled
 CXR_Skeleton,0x00545E7C,0x0053A210,1,1,1,5,5,solved,
 CXR_SkeletonInstance,0x00545C60,0x0053A210,1,1,1,5,5,solved,
-CXR_SurfaceContext,0x00545E2C,0x0053A210,1,1,1,28,13,unsolvable,15 of 28 slots unlabelled
+CXR_SurfaceContext,0x00545E2C,0x0053A210,1,1,1,28,14,unsolvable,14 of 28 slots unlabelled
 CXR_TriangleMeshDecalContainer,0x00545EE0,0x0053A210,1,1,1,7,7,solved,
 CXR_VBContext,0x00545C88,0x0053A210,1,1,1,25,15,unsolvable,10 of 25 slots unlabelled
 CXR_VBManager,0x00545C9C,0x0053A210,1,1,1,5,5,solved,

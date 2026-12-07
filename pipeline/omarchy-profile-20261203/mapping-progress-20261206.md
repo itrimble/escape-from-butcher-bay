@@ -40,6 +40,8 @@ labelled as such. The table is the running record, so a row is never edited afte
 
 
 
+
+
 | 18:07 | 8,067 / 11,629 | 69.37% | 688 / 2,871 | 23.96% | session start; `CRenderContextCapture` batch was already committed on the branch |
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
@@ -121,10 +123,12 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:55 | 10,783 / 11,580 | 93.12% | 705 / 2,871 | 24.56% | no new labels; all local checks and the audit rerun green |
 | 20:56 | 10,793 / 11,580 | 93.20% | 705 / 2,871 | 24.56% | texture containers' GetName, read from the base table |
 | 20:58 | 10,793 / 11,580 | 93.20% | 705 / 2,871 | 24.56% | GetName confirmed by its format literal; ten labels raised to high |
+| 21:00 | 10,793 / 11,580 | 93.20% | 705 / 2,871 | 24.56% | automatic checkpoint; no new batch since the previous row |
+| 21:02 | 10,798 / 11,580 | 93.25% | 705 / 2,871 | 24.56% | unique reference literals name five slots; engine class complete |
 
 ## What is left for 100%
 
-- **787 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **782 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

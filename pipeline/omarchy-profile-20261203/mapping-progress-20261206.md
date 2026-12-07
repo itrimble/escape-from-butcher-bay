@@ -32,6 +32,8 @@ labelled as such. The table is the running record, so a row is never edited afte
 
 
 
+
+
 | 18:07 | 8,067 / 11,629 | 69.37% | 688 / 2,871 | 23.96% | session start; `CRenderContextCapture` batch was already committed on the branch |
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
@@ -93,13 +95,13 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:15 | 10,659 / 11,580 | 92.05% | 702 / 2,871 | 24.45% | map-data resource getters; map crosses ninety-two percent |
 | 20:17 | 10,666 / 11,580 | 92.11% | 702 / 2,871 | 24.45% | pathfinder runs and one client sound slot |
 | 20:18 | 10,676 / 11,580 | 92.19% | 702 / 2,871 | 24.45% | eight weapon overrides and one core sound slot |
-| 20:20 | 10,680 / 11,580 | 92.23% | 702 / 2,871 | 24.45% | medium-description wrapper named in four classes |
-
 | 20:20 | 10,680 / 11,580 | 92.23% | 702 / 2,871 | 24.45% | automatic checkpoint; no new batch since the previous row |
+| 20:20 | 10,680 / 11,580 | 92.23% | 702 / 2,871 | 24.45% | medium-description wrapper named in four classes |
+| 20:21 | 10,688 / 11,580 | 92.30% | 702 / 2,871 | 24.45% | world vis-box and selection slots by signature |
 
 ## What is left for 100%
 
-- **900 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **892 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

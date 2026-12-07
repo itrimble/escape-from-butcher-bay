@@ -5167,6 +5167,7 @@ CWClient_Mod,+0x08C,Object_HeapSize,P5/Shared/MOS/Classes/GameWorld/WPhysState.h
 CWClient_Mod,+0x090,Object_GetCD,P5/Shared/MOS/Classes/GameWorld/WPhysState.h,412,high,inherits CWorld_ClientCore +0x090: identical function address 0x00226540 at the identical offset
 CWClient_Mod,+0x094,Object_GetWorldspawnIndex,P5/Shared/MOS/Classes/GameWorld/WPhysState.h,413,high,inherits CWorld_ClientCore +0x094: identical function address 0x0020d150 at the identical offset
 CWClient_Mod,+0x0A0,Game_GetObjectIndex,P5/Shared/MOS/Classes/GameWorld/WPhysState.h,417,high,inherits CWorld_ClientCore +0x0A0: identical function address 0x00220ed0 at the identical offset
+CWClient_Mod,+0x0DC,Object_SetVisBox,P5/Shared/MOS/Classes/GameWorld/WServer.h,0,high,inherits CWorld_ClientCore +0x0DC: identical function address 0x0020d780 at the identical offset
 CWClient_Mod,+0x0E8,Object_AddVelocity,P5/Shared/MOS/Classes/GameWorld/WPhysState.h,450,high,inherits CWorld_ClientCore +0x0E8: identical function address 0x0020d850 at the identical offset
 CWClient_Mod,+0x0F0,Object_AddRotVelocity,P5/Shared/MOS/Classes/GameWorld/WPhysState.h,452,high,inherits CWorld_ClientCore +0x0F0: identical function address 0x0020d8e0 at the identical offset
 CWClient_Mod,+0x0F4,Object_AccelerateTo,P5/Shared/MOS/Classes/GameWorld/WPhysState.h,453,high,inherits CWorld_ClientCore +0x0F4: identical function address 0x0020da10 at the identical offset
@@ -5179,6 +5180,7 @@ CWClient_Mod,+0x110,Object_MovePhysical,P5/Shared/MOS/Classes/GameWorld/WPhysSta
 CWClient_Mod,+0x118,Object_MoveTo,P5/Shared/MOS/Classes/GameWorld/WPhysState_Move.cpp,1493,high,inherits CWorld_ClientCore +0x118: identical function address 0x0020ce60 at the identical offset
 CWClient_Mod,+0x11C,Object_MoveTo_World,P5/Shared/MOS/Classes/GameWorld/WPhysState_Move.cpp,1537,high,inherits CWorld_ClientCore +0x11C: identical function address 0x0020d0a0 at the identical offset
 CWClient_Mod,+0x138,Phys_IntersectLine,P5/Shared/MOS/Classes/GameWorld/WPhysState.h,472,high,inherits CWorld_ClientCore +0x138: identical function address 0x00209030 at the identical offset
+CWClient_Mod,+0x1BC,Selection_IntersectLine,P5/Shared/MOS/Classes/GameWorld/WServer.h,0,high,inherits CWorld_ClientCore +0x1BC: identical function address 0x0020f0d0 at the identical offset
 CWClient_Mod,+0x1CC,Debug_GetRender,P5/Shared/MOS/Classes/GameWorld/WPhysState.h,533,high,inherits CWorld_ClientCore +0x1CC: identical function address 0x0022bb50 at the identical offset
 CWClient_Mod,+0x2AC,ClientObject_Create,P5/Shared/MOS/Classes/GameWorld/Client/WClient_Core.h,496,high,inherits CWorld_ClientCore +0x2AC: identical function address 0x00226750 at the identical offset
 CWClient_Mod,+0x2B0,Object_Destroy,P5/Shared/MOS/Classes/GameWorld/Client/WClient_Core.h,498,high,inherits CWorld_ClientCore +0x2B0: identical function address 0x00226a40 at the identical offset
@@ -5199,6 +5201,8 @@ CWClient_Mod,+0x3B0,Demo_Get,P5/Shared/MOS/Classes/GameWorld/Client/WClient_Core
 CWClient_Mod,+0x3D0,Object_Unlink,P5/Shared/MOS/Classes/GameWorld/Client/WClient_Core.h,502,high,inherits CWorld_ClientCore +0x3D0: identical function address 0x00226ba0 at the identical offset
 CWClient_Mod,+0x46C,Demo_ReadMsgStream,P5/Shared/MOS/Classes/GameWorld/Client/WClient_Core.h,690,high,inherits CWorld_ClientCore +0x46C: identical function address 0x002242b0 at the identical offset
 CWClient_Mod,+0x470,Demo_StoreMessage,P5/Shared/MOS/Classes/GameWorld/Client/WClient_Core.h,691,high,inherits CWorld_ClientCore +0x470: identical function address 0x002242d0 at the identical offset
+CWServer_Mod,+0x0DC,Object_SetVisBox,P5/Shared/MOS/Classes/GameWorld/WServer.h,0,high,inherits CWorld_ServerCore +0x0DC: identical function address 0x0020d780 at the identical offset
+CWServer_Mod,+0x1BC,Selection_IntersectLine,P5/Shared/MOS/Classes/GameWorld/WServer.h,0,high,inherits CWorld_ServerCore +0x1BC: identical function address 0x0020f0d0 at the identical offset
 CXR_Model_ExplosionDebris,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CXR_Model_Debris +0x004: identical function address 0x00015560 at the identical offset
 CXR_Model_ExplosionDebris,+0x008,~CReferenceCount,P5/Shared/MCC/Mrtc.h,1934,high,inherits CXR_Model_Debris +0x008: identical function address 0x001104f0 at the identical offset
 CXR_Model_ExplosionDebris,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CXR_Model_Debris +0x00C: identical function address 0x002ec2a0 at the identical offset

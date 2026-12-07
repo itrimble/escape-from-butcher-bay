@@ -45,7 +45,7 @@ CMWnd_DragbarX,0x005463A4,0x005462DC,1,1,1,75,75,solved,
 CMWnd_DragbarY,0x005463B8,0x005463A4,1,1,1,75,75,solved,
 CMWnd_Edit,0x00546494,0x005462DC,1,1,1,73,73,solved,
 CMWnd_Explorer,0x005463F4,0x005463CC,1,1,1,83,83,solved,
-CMWnd_FileRequester,0x00546408,0x00546368,1,1,1,74,73,unsolvable,1 of 74 slots unlabelled
+CMWnd_FileRequester,0x00546408,0x00546368,1,1,1,74,74,solved,
 CMWnd_GfxButton,0x00546458,0x00546390,1,1,1,74,74,solved,
 CMWnd_GfxRect,0x00546480,0x00546368,1,1,1,73,73,solved,
 CMWnd_GfxText,0x0054646C,0x00546304,1,1,1,72,72,solved,

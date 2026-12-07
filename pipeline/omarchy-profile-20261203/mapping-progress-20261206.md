@@ -27,6 +27,9 @@ labelled as such. The table is the running record, so a row is never edited afte
 
 
 
+
+
+
 | 18:07 | 8,067 / 11,629 | 69.37% | 688 / 2,871 | 23.96% | session start; `CRenderContextCapture` batch was already committed on the branch |
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
@@ -73,16 +76,17 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:41 | 10,477 / 11,580 | 90.47% | 702 / 2,871 | 24.45% | six weapon Summon overrides labelled |
 | 19:45 | 10,479 / 11,580 | 90.49% | 702 / 2,871 | 24.45% | edit EvaluateKey overloads labelled from the TEXT key; two classes complete |
 | 19:47 | 10,489 / 11,580 | 90.58% | 702 / 2,871 | 24.45% | near-common family offsets: ten texture and animation slots |
-
 | 19:50 | 10,489 / 11,580 | 90.58% | 702 / 2,871 | 24.45% | automatic checkpoint; no new batch since the previous row |
 | 19:53 | 10,505 / 11,580 | 90.72% | 702 / 2,871 | 24.45% | inherited GetMedium defaults labelled; eleven classes complete |
 | 19:55 | 10,514 / 11,580 | 90.79% | 702 / 2,871 | 24.45% | model medium query named from the caller's offset; five classes complete |
 | 19:57 | 10,529 / 11,580 | 90.92% | 702 / 2,871 | 24.45% | wire container's fifteen virtuals named from its callers; one class complete |
 | 19:59 | 10,532 / 11,580 | 90.95% | 702 / 2,871 | 24.45% | three inherited particle-container slots |
+| 20:00 | 10,532 / 11,580 | 90.95% | 702 / 2,871 | 24.45% | automatic checkpoint; no new batch since the previous row |
+| 20:02 | 10,533 / 11,580 | 90.96% | 702 / 2,871 | 24.45% | file requester's key evaluator; one class complete |
 
 ## What is left for 100%
 
-- **1,048 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **1,047 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

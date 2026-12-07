@@ -613,6 +613,13 @@ int main(int argc, char **argv)
         setenv("RECOMP_WIDESCREEN", "1", 0);
     else
         setenv("RECOMP_WIDESCREEN", "0", 1);
+    /* The resident depth-stencil path is built from the fixed-depth programs.
+     * Without RECOMP_NV2A_FIXED_DEPTH the GL initialiser returns before
+     * programs 3/4 exist, resident_on() stays false and every GPU VSH draw is
+     * rejected as gl-reject.  Seed it on every platform, not only macOS;
+     * overwrite=0 keeps an explicit user value authoritative. */
+    setenv("RECOMP_NV2A_FIXED_DEPTH", "1", 0);
+    setenv("RECOMP_NV2A_GPU_STENCIL", "1", 0);
 #ifdef __APPLE__
     {
         const char *hud = getenv("EFBB_METAL_HUD");
@@ -623,8 +630,6 @@ int main(int argc, char **argv)
     setenv("RECOMP_AUDIO_BUF_COUNT", "6", 0);
     setenv("RECOMP_NV2A_DEFER_COLOR", "1", 0);
     setenv("RECOMP_NV2A_DEFER_VISIBILITY", "1", 0);
-    setenv("RECOMP_NV2A_FIXED_DEPTH", "1", 0);
-    setenv("RECOMP_NV2A_GPU_STENCIL", "1", 0);
 #endif
     int metal_registered = 0;
 #ifdef HAVE_NV2A_METAL

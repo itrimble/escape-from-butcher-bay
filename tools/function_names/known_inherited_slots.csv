@@ -3015,6 +3015,7 @@ CMWnd_Mission_Inventory,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,47
 CMWnd_Mission_Inventory,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_Mission_Inventory,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_Mission_Inventory,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_Mission_Inventory,+0x12C,SetDynamicLocalKey,P5/Projects/Main/GameWorld/WFrontEndMod_Menus.h,121,high,inherits CMWnd_CubeCommonLayout +0x12C: identical function address 0x001c7880 at the identical offset
 CMWnd_Mission_Map,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_Mission_Map,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_Mission_Map,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -3079,6 +3080,7 @@ CMWnd_Mission_Map,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,in
 CMWnd_Mission_Map,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_Mission_Map,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
 CMWnd_Mission_Map,+0x120,GetListItem,P5/Projects/Main/GameWorld/MWinCtrlMod.h,177,high,inherits CMWnd_CubeLayout +0x120: identical function address 0x000fa2b0 at the identical offset
+CMWnd_Mission_Map,+0x12C,SetDynamicLocalKey,P5/Projects/Main/GameWorld/WFrontEndMod_Menus.h,121,high,inherits CMWnd_CubeIngameScreen +0x12C: identical function address 0x001c7880 at the identical offset
 CMWnd_Mission_Objectives,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_Mission_Objectives,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_Mission_Objectives,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -3142,6 +3144,7 @@ CMWnd_Mission_Objectives,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,4
 CMWnd_Mission_Objectives,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_Mission_Objectives,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_Mission_Objectives,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_Mission_Objectives,+0x12C,SetDynamicLocalKey,P5/Projects/Main/GameWorld/WFrontEndMod_Menus.h,121,high,inherits CMWnd_CubeCommonLayout +0x12C: identical function address 0x001c7880 at the identical offset
 CMWnd_ModBitmap,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_ModBitmap,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_ModBitmap,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset

@@ -156,7 +156,7 @@ CWireContainer,0x00546BD8,0x0053A210,1,1,1,20,4,unsolvable,16 of 20 slots unlabe
 CWorldDataCore,0x005469BC,0x0053BD5C,1,1,0,73,73,solved,
 CWorld_BlockNav_Impl,0x00546944,0x0053BC20,1,0,0,33,17,unsolvable,16 of 33 slots unlabelled
 CWorld_ClientCore,0x00546C00,0x0053BD98,1,1,0,319,268,unsolvable,51 of 319 slots unlabelled
-CWorld_NavGraph_Path,0x005469A8,0x0053A210,1,1,1,12,11,unsolvable,1 of 12 slots unlabelled
+CWorld_NavGraph_Path,0x005469A8,0x0053A210,1,1,1,12,12,solved,
 CWorld_Navgraph_Pathfinder_AStar,0x00546994,0x0053BD48,1,1,1,22,10,unsolvable,12 of 22 slots unlabelled
 CWorld_ServerCore,0x00546BEC,0x0053BD84,1,1,0,272,213,unsolvable,59 of 272 slots unlabelled
 CXR_Anim_Base,0x00545FBC,0x0053A210,1,1,1,13,6,unsolvable,7 of 13 slots unlabelled
@@ -210,9 +210,9 @@ CXR_VBOperator_Debug_Tangents,0x00545C74,0x0053A210,1,1,1,15,13,unsolvable,2 of 
 CXR_VBOperator_GC_Bump,0x00545C10,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled
 CXR_VBOperator_GenAlphaLava,0x00545FA8,0x0053A210,1,0,0,17,9,unsolvable,8 of 17 slots unlabelled
 CXR_VBOperator_GenColorViewN,0x00545E04,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled
-CXR_VBOperator_GenEnv,0x00545F44,0x0053A210,1,1,1,15,14,unsolvable,1 of 15 slots unlabelled
-CXR_VBOperator_GenEnv2,0x00545F30,0x0053A210,1,1,1,15,14,unsolvable,1 of 15 slots unlabelled
-CXR_VBOperator_GenReflection,0x00545C24,0x0053A210,1,1,1,15,14,unsolvable,1 of 15 slots unlabelled
+CXR_VBOperator_GenEnv,0x00545F44,0x0053A210,1,1,1,15,15,solved,
+CXR_VBOperator_GenEnv2,0x00545F30,0x0053A210,1,1,1,15,15,solved,
+CXR_VBOperator_GenReflection,0x00545C24,0x0053A210,1,1,1,15,15,solved,
 CXR_VBOperator_MultiTxt,0x00545D78,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled
 CXR_VBOperator_NV20_Fresnel,0x00545EF4,0x0053A210,1,1,1,19,16,unsolvable,3 of 19 slots unlabelled
 CXR_VBOperator_NV20_GenEnv,0x00545D14,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled

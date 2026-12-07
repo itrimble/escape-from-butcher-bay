@@ -46,6 +46,8 @@ OVERRIDE_SLOTS = TOOLS / "known_override_slots.csv"
 VBOP_SLOTS = TOOLS / "known_vbop_slots.csv"
 DATACORE_SLOTS = TOOLS / "known_datacore_slots.csv"
 MWIN_LIST_SLOTS = TOOLS / "known_mwin_list_slots.csv"
+RENDER_CONTEXT_SLOTS = TOOLS / "known_render_context_slots.csv"
+SLOT_LABELS = TOOLS / "known_slot_labels.csv"
 CLASSES = TOOLS / "known_classes.csv"
 
 DISPOSITIONS = PIPE / "dispositions-20261205.csv"
@@ -61,7 +63,8 @@ REPORTS = (
 
 SLOT_TABLES = (SOURCE_SLOTS, CMWND_SLOTS, WORLD_SLOTS, CWCLIENT_SLOTS, CWSERVER_SLOTS,
                FAMILY_SLOTS, PHYS_SLOTS, SOUND_SLOTS, FRONTEND_SLOTS, MODEL_SLOTS,
-               VBOP_SLOTS, DATACORE_SLOTS, MWIN_LIST_SLOTS, INHERITED_SLOTS, OVERRIDE_SLOTS)
+               VBOP_SLOTS, DATACORE_SLOTS, MWIN_LIST_SLOTS, RENDER_CONTEXT_SLOTS,
+               SLOT_LABELS, INHERITED_SLOTS, OVERRIDE_SLOTS)
 
 REVIEWED = re.compile(r"\*\*([^*]+?)\s*\((\d+)\)\.\*\*")
 VA = re.compile(r"0x[0-9A-Fa-f]{8}")
@@ -156,12 +159,21 @@ def reconcile(dispositions, observed):
 
 
 def load_slot_coverage():
-    """Labelled slots per class from the committed slot tables."""
+    """Labelled slots per class from the committed slot tables.
+
+    A label only counts when the vtable table carries the matching row. Some
+    families (CStr, CReferenceCount, the CAI_Action set) were labelled before
+    their tables were trimmed away or found not to exist; counting those rows
+    would raise the labelled share for slots no class owns.
+    """
+    existing = {(row["class"], row["slot_offset"]) for row in read_csv(VTABLES)}
     per_class = {}
     for path in SLOT_TABLES:
         if not path.exists():
             continue
         for row in read_csv(path):
+            if (row["class"], row["slot_offset"]) not in existing:
+                continue
             per_class.setdefault(row["class"], set()).add(row["slot_offset"])
     return per_class
 

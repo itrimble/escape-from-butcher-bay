@@ -242,3 +242,9 @@ A fourth pass would benefit most from a capture in a combat checkpoint where
   23, 12, 9 and 23.
 - `src/recomp/gen/`, `known_vtables.csv`, `known_fields.csv` and `field_map.py`
   were not touched.
+
+**Withdrawn precache duplicate (1).** `0x0033B990` carries the same `SPECIAL_WIREGREEN` literal as
+`0x003398D0`, which the declaration order fixes as `CXR_EngineImpl::OnPrecache` at `+0x024`
+(`Create`, `OnPrecache`, `SetDebugFont`, `RenderModel`, `Render_AddPortal` at `+0x020`..`+0x030`).
+It was labelled from the literal and the label was withdrawn, so it is a different method the 2006
+source does not name.

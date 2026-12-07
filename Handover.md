@@ -1,5 +1,85 @@
 # Handover: Escape from Butcher Bay (native aarch64)
 
+## Current Status — gallery, HUD, and the scene gate (2026-12-06)
+
+The sections below are the 2026-12-05 record; this one supersedes their
+current-status numbers. The Linux 16:10 HUD and the Mac 4K both-plugin frame
+are now the latest evidence.
+
+**16:10 HUD (Linux, `Pa1_PrisonArea`).** `ui_x = (4/3) / ws_aspect` is
+0.8333 at 1.6 and is applied only to the 2D flat program; the 3D VSH
+programs stay at 1.0. The first attempt applied it to both and produced the
+striped frame; the stripes that remained are the prison's corrugated-metal
+texture, visible identically in the CPU baseline. At 1600x1000 the run
+holds 59.4-59.6 fps with `declined=0`, `gpu_vsh=516123/516123`,
+`vsh ok=42 fail=0`; the CPU baseline is 25.5 fps and the VSH path 59.2.
+TheDream moves 41.6-59.4 fps; texture decode is 445.3/503.6 ms cumulative,
+a level-load cost.
+
+**Mac 4K both.** `pipeline/mod-gallery/mac4k-both.png` is the complete
+`shot_scan_00008`, not the truncated 00009: 3,998,298 GPU VSH batches,
+60.00 guest fps, `declined=0`, 0 faults, 0 strays. The capture is offscreen,
+so `[FBWIN] presented` is 0.00; the guest/vblank rate is the valid number.
+
+**Dutch Angle, current build.** The latest Mac 4K-target pair is
+`pipeline/mod-gallery/dutch-latest-before.png` / `dutch-latest-after.png`:
+`[PLUGIN] loaded dutch-angle`, 3,714,700 GPU VSH, `declined=0`, present
+59.89-60.10 fps (one 49.48 sample during the run). The older 960x720
+`dutch-before/after.jpg` from `mod-phase2` is historical.
+
+**Gallery.** `pipeline/mod-gallery/index.html` is local and uncommitted:
+four before/after sliders (shoulder, Dutch, CPU/VSH, font), a four-image
+same-level quad (4:3 shipped, 100.4° wide, 16:10, 4K both) with a click
+lightbox, and 19 images. Headless check: 0 broken, 4 sliders, 4 quad
+frames, 0 page errors. The page uses only Escape from Butcher Bay frames.
+The old `hud-16x9.png` was a desktop capture with Meridian on the left and
+`thedream.png` was the same desktop; neither is referenced now.
+`thedream-clean.png` is the Butcher Bay crop; `hud-16x10.png` and
+`cpu-baseline.png` are the same prison frame on the two raster paths.
+
+**Function mapping.** Vtable labels are 10,826 of 11,580 (93.49%); 165 classes
+are solved and 70 unsolvable, all with unlabelled slots. Seven batches landed: the 621-row
+`known_model_slots.csv` labels the `CXR_Model_*` subclasses, the 769-row
+`known_slot_labels.csv` labels 601 observed and 168 unobserved slots whose
+target already had a settled symbol, a table-end correction removed 152
+phantom rows from 20 classes, the override pass added 47 aligned
+subclass overrides, and five missing tables were recovered (`CXR_Model_BSP2`
+87 slots, plus four 5-slot interfaces) for 107 slots. The vtable total is now
+11,580 after four phantom CRPG base rows were trimmed, and five BSP2 overrides
+were named from the aligned BSP4 table. The CRPG item block was then filled
+for its fifteen descendants (78 slots).
+Observed names are now 706 (24.59%) and labels 10,826 (93.49%), with 165 classes solved (71.74%). Twenty-seven wrong
+`CXR_VBOperator` labels were corrected after folded bodies proved the earlier
+names impossible: eighteen `+0x038` slots are `OnDebugDump` (`0x0034FC10`)
+and nine `+0x03C` slots are `UVW_AddTransform` (`0x003496A0`). Twenty-four
+classes were completed at their last slots, including four CMWnd subclasses
+whose single appended virtual was proved from the declaration and body.
+`CXR_Model_FogVolume` is 34 of 34 and the `CWRes_*` family is complete. `coverage.py` now credits a label only when the vtable table has
+the matching row; 22 labels on classes without tables no longer count.
+`pipeline/omarchy-profile-20261203/mapping-progress-20261206.md` records the
+ten-minute progress table. The work is on branch `naming/model-subclass-slots`
+and merges through a pull request; `coverage.py --check` passes, 22 naming
+tests pass, and the citation audit stands at 3 unresolved and 345 uncited.
+
+**The scene gate fails 1/2.** Running
+`python3 tools/mac/verify_scene_ready.py --levels Pa1_PrisonArea Pa1_TheDream`
+gave:
+
+- `Pa1_PrisonArea` — captured; 60.0 fps; mean 36.58; diff 21.1.
+- `Pa1_TheDream` — `same-level skipped`; the boot was already in
+  `pa1_thedream` at about 51.6 s, so the warp is refused and no after frame
+  is captured.
+- Result: **1/2 transitions captured; the tool exits 1.**
+
+`Pa1_TheDream` is not in `DEFAULT_LEVELS` for the same reason: it is the boot
+level, and a warp to the level the guest is already in is refused. The
+gallery's TheDream stills are capture-level evidence, not gate-verified
+scene stamps; do not present them as the gate. The open work is a boot-level
+capture path that writes a scene stamp without a warp. The 13-level picture
+set has still not been re-run with the stamp. The gallery's "60 fps" numbers
+are capture numbers, not the Playability gate (`tools/benchmark_gameplay.py`:
+30 samples >= 59.5 fps, live audio and pad); that gate has not been run.
+
 ## Current Status — strict Hor+ 16:10 as an external plugin (2026-12-05)
 
 `widescreen_16x10` left the host binary.  It is now
@@ -12,7 +92,16 @@ configurable through `RECOMP_WS_ASPECT` (default 1.6).
 
 The host renderer uses the same variable: `1920x1200` internal at 1.6, a 1.6
 presenter aspect, and an NDC-x scale of `(4/3)/aspect` in the shared Metal
-vertex shaders so the 2D HUD sits unstretched in a centred 4:3 safe area.  A
+vertex shaders so the 2D HUD sits unstretched in a centred 4:3 safe area.
+
+A manifest may name a hook target three ways: a reviewed per-function label
+(`cwclient_mod_render_get_camera`), a `Class::Method` vtable slot
+(`CTextureContext::GetName`), or a raw guest VA.  `scripts/gen_hook_symbols.py`
+now merges both label sources, so the table carries 10,996 entries: the 1,223
+per-function symbols plus 9,773 `Class::Method` names.  A name that would resolve
+to more than one address (a C++ overload) is deliberately absent, and a
+per-function symbol wins a clash; `tools/function_names/tests/test_hook_symbols.py`
+pins that.  A
 same-boot pair at `Pa1_TheDream` is in `pipeline/mod-widescreen-horplus/`:
 17.35% total pixel change, 5.58% inside the central 4:3 window, 82.7%/69.7% in
 the new side bands, HUD bbox width and y identical, 60.44 fps after the flip,
@@ -48,7 +137,7 @@ Linux desktop OpenGL renderer, the function-naming pipeline and the mod overlay.
 | Linux speed | Deferred colour and visibility are the desktop-GL default (`16a710a`). `Pa1_TheDream` moved from about 2 to about 7.5 scene updates per second on the RX 6600 XT. The target is 60; that work is open |
 | Display correctness | The first deferral default was wired wrong: the surface-sync hook was registered only when the environment variable was set, so the window showed stale guest RAM (2,112 scanout requests, 0 published frames). `16a710a` seeds the variables before registration. The level now renders correctly |
 | Gameplay verification | The captures show the level's opening sequence (corridor, Riddick, two guards). Player control has not been demonstrated, so the frame rate is a render rate, not a gameplay measurement |
-| Function naming | 688 of 2,871 observed functions named (23.96%); 1,206 rows in the table; 8,049 of 11,629 class entries labelled (69.21%); 12 classes solved; all 2,183 unnamed observed functions reviewed with written reasons |
+| Function naming | 694 of 2,871 observed functions named (24.17%); 1,212 rows in the table; 9,937 of 11,580 class entries labelled (85.81%); 85 classes solved; 145 unsolvable; all 2,178 unnamed observed functions reviewed with written reasons |
 | Mod overlay | Single-folder mode and a multi-mod loader with `mod.ini` manifests, priority, `load_order.txt` and conflict logging. The first visible mod (font swap on the title screen) is proven by two screenshots |
 | Tests | 22 naming tests pass; the standalone mod overlay test prints `OK (0 failures)` |
 

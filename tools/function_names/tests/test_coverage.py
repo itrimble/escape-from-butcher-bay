@@ -211,6 +211,27 @@ class ReportConsistencyTest(unittest.TestCase):
         self.assertIn(f"| named (all symbol rows) | {named:,} |", self.report)
         self.assertIn(f"| remaining | **{total - named:,}** |", self.report)
 
+    def test_no_slot_has_two_names(self):
+        """Every (class, slot) across every label table carries one method name.
+
+        The tables are written by different passes, so a slot covered twice can
+        end up with two names; the coverage count would pick whichever table is
+        read last.  Two conflicts (the folded FogVolume destructor and
+        Object_SetDirty) were resolved this way.
+        """
+        seen = {}
+        conflicts = []
+        for path in coverage.SLOT_TABLES:
+            if not path.exists():
+                continue
+            for row in coverage.read_csv(path):
+                key = (row["class"], row["slot_offset"])
+                name = row["method"]
+                if key in seen and seen[key] != name:
+                    conflicts.append((key, seen[key], name, path.name))
+                seen[key] = name
+        self.assertEqual(conflicts, [], f"{len(conflicts)} slot(s) carry two names")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -30,7 +30,7 @@ LABEL_TABLES = (
     "known_cwclient_slots.csv", "known_cwserver_slots.csv", "known_families_slots.csv",
     "known_phys_slots.csv", "known_sound_slots.csv", "known_datacore_slots.csv",
     "known_mwin_list_slots.csv", "known_model_slots.csv", "known_vbop_slots.csv",
-    "known_inherited_slots.csv",
+    "known_inherited_slots.csv", "known_render_context_slots.csv", "known_slot_labels.csv",
 )
 MIN_SHARED = 2
 MAX_CLASSES_PER_BODY = 3

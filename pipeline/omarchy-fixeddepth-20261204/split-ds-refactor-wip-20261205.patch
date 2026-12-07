@@ -1,0 +1,886 @@
+diff --git a/src/nv2a_gl.c b/src/nv2a_gl.c
+index cb96d41..26e6fd1 100644
+--- a/src/nv2a_gl.c
++++ b/src/nv2a_gl.c
+@@ -36,8 +36,23 @@ enum { VISIBILITY_SLOTS = 256 };
+ static GLuint visibility_buffer;
+ static unsigned visibility_used;
+ static unsigned visibility_submitted, visibility_collections;
+-static uint64_t color_flush_ns, depth_flush_ns, visibility_map_ns;
++static uint64_t color_flush_ns, depth_flush_ns, visibility_map_ns, stencil_flush_ns;
+ static int timing_enabled;
++/* Per-phase draw cost for RECOMP_PB_TIMING. A frame is dominated by whichever
++ * of these is largest, so the report names them instead of guessing. */
++enum { PHASE_UPLOAD, PHASE_COLOR_UPLOAD, PHASE_IMPORT, PHASE_STAMP, PHASE_RASTER,
++       PHASE_DEPTH_READ, PHASE_COLOR_READ, PHASE_COPY, PHASE_COUNT };
++static const char *const phase_names[PHASE_COUNT] = {
++    "upload", "colup", "import", "stamp", "raster", "depthread", "colorread", "copy"
++};
++static uint64_t draw_phase_ns[PHASE_COUNT];
++static unsigned draw_phase_hits[PHASE_COUNT];
++static uint64_t draw_phase_mark;
++static unsigned draw_phase_draws;
++/* Whole-draw time and frame boundaries, so a report can say whether the
++ * renderer or the executor owns the frame. */
++static uint64_t renderer_ns;
++static unsigned renderer_draws;
+ static uint8_t visibility_valid[VISIBILITY_SLOTS];
+ static uint32_t visibility_accumulated;
+ /* Per-stage streaming textures, three deep. A texture that is still being
+@@ -67,6 +82,22 @@ static int upload_fixed_depth_directly;
+ static int s_desktop_gl;
+ static int fixed_depth_packed;
+ static int packed_stencil_failed;
++/* How guest stencil reaches a hardware stencil draw:
++ *   STENCIL_SPLIT  a separate STENCIL_INDEX8 attachment beside the depth
++ *                  attachment; the driver has to accept that pairing
++ *   STENCIL_BLIT   a STENCIL_INDEX8 staging texture blitted into the packed
++ *                  attachment, which every desktop driver accepts
++ *   STENCIL_PACKED read the packed depth-stencil, patch the stencil bytes and
++ *                  upload it, which also reads depth back on every stamp
++ * SPLIT and BLIT both stamp without a depth readback. RECOMP_NV2A_SPLIT_DS=0
++ * forces the packed path. */
++enum { STENCIL_PACKED, STENCIL_BLIT, STENCIL_SPLIT };
++static int stencil_mode;
++static GLuint fixed_stencil_texture;
++static GLuint fixed_stencil_colour;
++static GLuint fixed_stencil_read_framebuffer;
++static unsigned fixed_stencil_width, fixed_stencil_height;
++static int stencil_path_failed;
+ static int pending_stencil_packed;
+ static uint32_t *packed_transfer;
+ static size_t packed_transfer_capacity;
+@@ -221,6 +252,20 @@ static uint64_t timing_now(void)
+     return (uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec;
+ }
+ 
++/* Mark the boundary between two draw phases. The mark is set at the start of
++ * the draw, so each call books the span that just ended. */
++static void phase_lap(unsigned phase)
++{
++    uint64_t now;
++
++    if (!timing_enabled || !draw_phase_mark)
++        return;
++    now = timing_now();
++    draw_phase_ns[phase] += now - draw_phase_mark;
++    draw_phase_hits[phase]++;
++    draw_phase_mark = now;
++}
++
+ static int gl_stats_verbose(void)
+ {
+     static int on = -1;
+@@ -773,6 +818,49 @@ static int create_program(int index, const char *prefix)
+     return setup_program(&programs[index], id);
+ }
+ 
++/* Pick the cheapest stencil path the driver accepts. radeonsi rejects a depth
++ * texture and a stencil texture in one framebuffer no matter the formats, so a
++ * separate stencil attachment has to be probed instead of assumed; a stencil
++ * texture with a colour attachment is complete everywhere. */
++static void probe_stencil_paths(int allow_split)
++{
++    GLuint fbo, colour, depth, stencil;
++
++    stencil_mode = STENCIL_PACKED;
++    if (!allow_split || !s_desktop_gl || epoxy_gl_version() < 45)
++        return;
++    glGenFramebuffers(1, &fbo);
++    glGenTextures(1, &colour);
++    glGenTextures(1, &depth);
++    glGenTextures(1, &stencil);
++    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
++    glBindTexture(GL_TEXTURE_2D, colour);
++    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 4, 4, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
++    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, colour, 0);
++    glBindTexture(GL_TEXTURE_2D, stencil);
++    glTexImage2D(GL_TEXTURE_2D, 0, GL_STENCIL_INDEX8, 4, 4, 0, GL_STENCIL_INDEX,
++                 GL_UNSIGNED_BYTE, NULL);
++    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_TEXTURE_2D, stencil, 0);
++    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) {
++        stencil_mode = STENCIL_BLIT;
++        if (allow_split) {
++            glBindTexture(GL_TEXTURE_2D, depth);
++            glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32F, 4, 4, 0,
++                         GL_DEPTH_COMPONENT, GL_FLOAT, NULL);
++            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth, 0);
++            if (glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE)
++                stencil_mode = STENCIL_SPLIT;
++        }
++    }
++    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
++    glBindTexture(GL_TEXTURE_2D, 0);
++    glDeleteFramebuffers(1, &fbo);
++    glDeleteTextures(1, &colour);
++    glDeleteTextures(1, &depth);
++    glDeleteTextures(1, &stencil);
++    glGetError();
++}
++
+ static void prepare_fixed_depth(void)
+ {
+     static const char triangle[] =
+@@ -853,6 +941,21 @@ static void prepare_fixed_depth(void)
+     read_fixed_depth_directly = s_desktop_gl ||
+                                 epoxy_has_gl_extension("GL_NV_read_depth");
+     upload_fixed_depth_directly = getenv("RECOMP_NV2A_DIRECT_DEPTH_UPLOAD") != NULL;
++    {
++        const char *split = getenv("RECOMP_NV2A_SPLIT_DS");
++        int allow = !(split && split[0] == '0');
++        probe_stencil_paths(allow);
++        if (stencil_mode != STENCIL_PACKED) {
++            glGenTextures(1, &fixed_stencil_texture);
++            glGenTextures(1, &fixed_stencil_colour);
++            glGenFramebuffers(1, &fixed_stencil_read_framebuffer);
++            fprintf(stderr, "[NV2A GL] stencil path: %s\n",
++                    stencil_mode == STENCIL_SPLIT ? "separate attachment"
++                                                  : "staging texture and blit");
++        } else {
++            fprintf(stderr, "[NV2A GL] stencil path: packed depth-stencil readback\n");
++        }
++    }
+ }
+ 
+ #ifndef __APPLE__
+@@ -1090,7 +1193,13 @@ static int initialize(void)
+     prepare_fixed_depth();
+     if (getenv("RECOMP_NV2A_PBO"))
+         glGenBuffers(1, &pack_buffer);
+-    defer_color = getenv("RECOMP_NV2A_DEFER_COLOR") != NULL;
++    {
++        /* Desktop GL has no GPU vertex-program path, so every draw is submitted
++         * from the CPU; publishing surfaces on demand is what keeps a readback
++         * out of the draw loop there. `=0` restores the per-draw publish. */
++        const char *defer = getenv("RECOMP_NV2A_DEFER_COLOR");
++        defer_color = defer ? defer[0] != '0' : s_desktop_gl != 0;
++    }
+     timing_enabled = getenv("RECOMP_PB_TIMING") != NULL;
+ #ifdef __APPLE__
+     /* Occlusion queries stand in for the atomic counter. A non-zero id is
+@@ -1098,8 +1207,13 @@ static int initialize(void)
+     if (getenv("RECOMP_NV2A_DEFER_VISIBILITY"))
+         visibility_buffer = 1;
+ #else
+-    if (counter_buffer && getenv("RECOMP_NV2A_DEFER_VISIBILITY"))
+-        glGenBuffers(1, &visibility_buffer);
++    /* Deferring the occlusion result is what lets a counting draw stay in the
++     * deferred path; without it nearly every draw publishes immediately. */
++    {
++        const char *vis = getenv("RECOMP_NV2A_DEFER_VISIBILITY");
++        if (counter_buffer && (vis ? vis[0] != '0' : s_desktop_gl != 0))
++            glGenBuffers(1, &visibility_buffer);
++    }
+ #endif
+ 
+     glGenFramebuffers(1, &framebuffer);
+@@ -1619,6 +1733,18 @@ void nv2a_gl_sync_surfaces(uint32_t address, uint64_t bytes, unsigned attachment
+ 
+     if (reason >= NV2A_FLUSH_REASONS)
+         reason = NV2A_FLUSH_UNSPECIFIED;
++    if (timing_enabled && reason == NV2A_FLUSH_SCANOUT) {
++        /* One line per presented frame: how many draws the renderer saw and
++         * how much wall time passed since the previous flip. */
++        static uint64_t last_ns;
++        static unsigned last_draws;
++        uint64_t now = timing_now();
++        if (last_ns)
++            fprintf(stderr, "[NV2A GL] frame draws=%u wall=%.1f ms\n",
++                    renderer_draws - last_draws, (now - last_ns) / 1e6);
++        last_ns = now;
++        last_draws = renderer_draws;
++    }
+     /* Resident depth-stencil goes back to the host buffers only when the CPU
+      * is about to use them. */
+     if (attachments & (NV2A_SYNC_DEPTH | NV2A_SYNC_STENCIL)) {
+@@ -1687,6 +1813,149 @@ static int stencil_op_supported(uint32_t op)
+            op == 0x1E03 || op == 0x150A || op == 0x8507 || op == 0x8508;
+ }
+ 
++/* Attach the guest depth buffer to the draw framebuffer. In split mode the
++ * stencil buffer rides along as its own attachment, so a stencil-only draw
++ * never has to touch a packed depth-stencil image. */
++static void attach_fixed_depth_target(void)
++{
++    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D,
++                           fixed_depth_texture, 0);
++    if (stencil_mode == STENCIL_SPLIT)
++        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_TEXTURE_2D,
++                               fixed_stencil_texture, 0);
++}
++
++static void detach_fixed_depth_target(void)
++{
++    /* Clear every slot: the packed mode attaches one texture to the
++     * depth-stencil slot while an earlier depth attachment can still name the
++     * same image, and a leftover attachment keeps depth-testing later draws
++     * against a texture the caller believes is detached. */
++    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
++    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
++    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
++}
++
++/* Every rect either stencil texture holds came from guest memory, so the
++ * upload is a straight copy with no readback and no depth round trip. */
++static int upload_stencil_rects(const Rect *rects, unsigned count,
++                                const uint8_t *stencil, unsigned stride)
++{
++    if (count && !fixed_stencil_texture)
++        return 0;
++    /* Guest stencil rows are not 4-byte aligned; the upload reads them tight. */
++    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
++    for (unsigned i = 0; i < count; i++) {
++        Rect r = rects[i];
++        unsigned w = r.right - r.left, h = r.top - r.bottom;
++        if (!w || !h)
++            continue;
++        glPixelStorei(GL_UNPACK_ROW_LENGTH, (GLint)stride);
++        glTextureSubImage2D(fixed_stencil_texture, 0, (GLint)r.left, (GLint)r.bottom,
++                            (GLsizei)w, (GLsizei)h, GL_STENCIL_INDEX, GL_UNSIGNED_BYTE,
++                            stencil + (size_t)r.bottom * stride + r.left);
++    }
++    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
++    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
++    return glGetError() == GL_NO_ERROR;
++}
++
++/* Copy the uploaded staging rects into the packed attachment's stencil plane.
++ * The draw framebuffer already carries the packed texture, so only the read
++ * side moves. */
++static int blit_stencil_to_packed(const Rect *rects, unsigned count)
++{
++    if (!count)
++        return 1;
++    glBindFramebuffer(GL_READ_FRAMEBUFFER, fixed_stencil_read_framebuffer);
++    for (unsigned i = 0; i < count; i++) {
++        Rect r = rects[i];
++        glBlitFramebuffer((GLint)r.left, (GLint)r.bottom, (GLint)r.right, (GLint)r.top,
++                          (GLint)r.left, (GLint)r.bottom, (GLint)r.right, (GLint)r.top,
++                          GL_STENCIL_BUFFER_BIT, GL_NEAREST);
++    }
++    glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
++    return glGetError() == GL_NO_ERROR;
++}
++
++/* Mark the rects where the GPU stencil copy is now newer than guest memory. */
++static void note_packed_stencil(Rect draw, const uint8_t *stencil, unsigned stride)
++{
++    if (!pending_stencil_packed || pending_stencil.surface != stencil ||
++        pending_stencil.stride != stride ||
++        pending_stencil.width != fixed_depth_width ||
++        pending_stencil.height != fixed_depth_height) {
++        pending_stencil.surface = (uint8_t *)stencil;
++        pending_stencil.stride = stride;
++        pending_stencil.width = fixed_depth_width;
++        pending_stencil.height = fixed_depth_height;
++        pending_stencil.bounds = draw;
++    } else {
++        Rect *r = &pending_stencil.bounds;
++        if (draw.left < r->left) r->left = draw.left;
++        if (draw.bottom < r->bottom) r->bottom = draw.bottom;
++        if (draw.right > r->right) r->right = draw.right;
++        if (draw.top > r->top) r->top = draw.top;
++    }
++    pending_stencil_packed = 1;
++}
++
++/* Copy guest stencil uploads into a stencil texture. Rectangles already
++ * stamped stay on the GPU, so a later stencil write is not replaced by the
++ * stale guest byte. */
++static int stamp_split_stencil(Rect draw, const uint8_t *stencil, unsigned stride)
++{
++    Rect missing[4];
++    const Rect *previous = NULL;
++    unsigned count;
++
++    if (!stencil || !stride)
++        return 0;
++    if (pending_stencil_packed && pending_stencil.surface == stencil &&
++        pending_stencil.stride == stride &&
++        pending_stencil.width == fixed_depth_width &&
++        pending_stencil.height == fixed_depth_height)
++        previous = &pending_stencil.bounds;
++    if (previous && draw.left >= previous->left && draw.bottom >= previous->bottom &&
++        draw.right <= previous->right && draw.top <= previous->top)
++        return 1;
++    count = missing_rectangles(draw, previous, missing);
++    if (!upload_stencil_rects(missing, count, stencil, stride)) {
++        fprintf(stderr, "[NV2A GL] stencil upload failed\n");
++        return 0;
++    }
++    note_packed_stencil(draw, stencil, stride);
++    return 1;
++}
++
++/* Same, but the stencil texture is staging: move the uploaded rects into the
++ * packed attachment's stencil plane before the draw. */
++static int stamp_staged_stencil(Rect draw, const uint8_t *stencil, unsigned stride)
++{
++    Rect missing[4];
++    const Rect *previous = NULL;
++    unsigned count;
++
++    if (!stencil || !stride)
++        return 0;
++    if (pending_stencil_packed && pending_stencil.surface == stencil &&
++        pending_stencil.stride == stride &&
++        pending_stencil.width == fixed_depth_width &&
++        pending_stencil.height == fixed_depth_height)
++        previous = &pending_stencil.bounds;
++    if (previous && draw.left >= previous->left && draw.bottom >= previous->bottom &&
++        draw.right <= previous->right && draw.top <= previous->top)
++        return 1;
++    count = missing_rectangles(draw, previous, missing);
++    if (!upload_stencil_rects(missing, count, stencil, stride) ||
++        !blit_stencil_to_packed(missing, count)) {
++        fprintf(stderr, "[NV2A GL] stencil staging upload failed\n");
++        return 0;
++    }
++    note_packed_stencil(draw, stencil, stride);
++    return 1;
++}
++
+ /* Copy guest stencil into the packed depth attachment without changing depth.
+  * Rectangles already stamped stay on the GPU, so a later stencil write is not
+  * replaced by the stale guest byte. */
+@@ -1755,24 +2024,99 @@ static int stamp_packed_stencil(Rect draw, const uint8_t *stencil, unsigned stri
+     glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
+     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+                            GL_TEXTURE_2D, fixed_depth_texture, 0);
+-    if (!pending_stencil_packed || pending_stencil.surface != stencil) {
+-        pending_stencil.surface = (uint8_t *)stencil;
+-        pending_stencil.stride = stride;
+-        pending_stencil.width = fixed_depth_width;
+-        pending_stencil.height = fixed_depth_height;
+-        pending_stencil.bounds = draw;
+-    } else {
+-        Rect *r = &pending_stencil.bounds;
+-        if (draw.left < r->left) r->left = draw.left;
+-        if (draw.bottom < r->bottom) r->bottom = draw.bottom;
+-        if (draw.right > r->right) r->right = draw.right;
+-        if (draw.top > r->top) r->top = draw.top;
+-    }
+-    pending_stencil_packed = 1;
++    note_packed_stencil(draw, stencil, stride);
+     return glGetError() == GL_NO_ERROR &&
+            glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+ }
+ 
++/* Copy guest stencil into whichever image the stencil draw will read. */
++static int stamp_hw_stencil(Rect draw, const uint8_t *stencil, unsigned stride)
++{
++    if (stencil_mode == STENCIL_PACKED)
++        return stamp_packed_stencil(draw, stencil, stride);
++    if (stencil_mode == STENCIL_SPLIT)
++        return stamp_split_stencil(draw, stencil, stride);
++    return stamp_staged_stencil(draw, stencil, stride);
++}
++
++/* Read one rect of the separate stencil attachment back into guest memory.
++ * One byte per pixel, so this never touches depth.
++ *
++ * The staged path does not use this: blitting stencil out of the packed
++ * attachment into the stencil texture was measured returning wrong bytes on
++ * radeonsi (a level that renders at 8 fps there fell to 0.2 content fps with
++ * the same frames still being presented), so its export stays on the packed
++ * read. */
++static int export_split_stencil(Rect r)
++{
++    unsigned w = r.right - r.left, h = r.top - r.bottom;
++    size_t pixels = (size_t)w * h;
++
++    if (!w || !h)
++        return 1;
++    if (stencil_capacity < pixels) {
++        uint32_t *buffer = realloc(stencil_transfer, pixels * sizeof *buffer);
++        if (!buffer)
++            return 0;
++        stencil_transfer = buffer;
++        stencil_capacity = pixels;
++    }
++    glBindFramebuffer(GL_READ_FRAMEBUFFER, fixed_stencil_read_framebuffer);
++    glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_TEXTURE_2D,
++                           fixed_stencil_texture, 0);
++    /* Tight byte rows in the transfer buffer, so packing cannot pad them. */
++    glPixelStorei(GL_PACK_ALIGNMENT, 1);
++    glReadPixels((GLint)r.left, (GLint)r.bottom, (GLsizei)w, (GLsizei)h,
++                 GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, stencil_transfer);
++    glPixelStorei(GL_PACK_ALIGNMENT, 4);
++    glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
++    glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
++    if (glGetError() != GL_NO_ERROR)
++        return 0;
++    for (unsigned row = 0; row < h; row++) {
++        uint8_t *dst = pending_stencil.surface +
++                       (size_t)(r.bottom + row) * pending_stencil.stride + r.left;
++        memcpy(dst, (const uint8_t *)stencil_transfer + (size_t)row * w, w);
++    }
++    return 1;
++}
++
++/* Publish the packed attachment's stencil bytes, keeping its depth half. */
++static int export_packed_stencil(Rect r)
++{
++    unsigned w = r.right - r.left, h = r.top - r.bottom;
++    size_t pixels = (size_t)w * h;
++    unsigned row, col;
++
++    if (!w || !h)
++        return 1;
++    if (packed_transfer_capacity < pixels) {
++        uint32_t *buffer = realloc(packed_transfer, pixels * sizeof *buffer);
++        if (!buffer)
++            return 0;
++        packed_transfer = buffer;
++        packed_transfer_capacity = pixels;
++    }
++    glBindFramebuffer(GL_READ_FRAMEBUFFER, depth_read_framebuffer);
++    glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
++                           GL_TEXTURE_2D, fixed_depth_texture, 0);
++    glReadPixels(r.left, r.bottom, w, h, GL_DEPTH_STENCIL,
++                 GL_UNSIGNED_INT_24_8, packed_transfer);
++    glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
++                           GL_TEXTURE_2D, 0, 0);
++    glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
++    if (glGetError() != GL_NO_ERROR)
++        return 0;
++    for (row = 0; row < h; row++) {
++        uint8_t *dst = pending_stencil.surface +
++                       (size_t)(r.bottom + row) * pending_stencil.stride + r.left;
++        const uint32_t *src = packed_transfer + (size_t)row * w;
++        for (col = 0; col < w; col++)
++            dst[col] = (uint8_t)src[col];
++    }
++    return 1;
++}
++
+ static void sync_stencil(unsigned reason)
+ {
+     unsigned n;
+@@ -1781,39 +2125,24 @@ static void sync_stencil(unsigned reason)
+         return;
+     Rect r = pending_stencil.bounds;
+     if (pending_stencil_packed) {
++        int ok;
++        uint64_t start;
+         if (r.right > fixed_depth_width) r.right = fixed_depth_width;
+         if (r.top > fixed_depth_height) r.top = fixed_depth_height;
+         if (r.left > r.right) r.left = r.right;
+         if (r.bottom > r.top) r.bottom = r.top;
+-        unsigned w = r.right - r.left, h = r.top - r.bottom;
+-        size_t pixels = (size_t)w * h;
+-        unsigned row, col;
+-        if (packed_transfer_capacity < pixels) {
+-            uint32_t *buffer = realloc(packed_transfer, pixels * sizeof *buffer);
+-            if (!buffer)
+-                return;
+-            packed_transfer = buffer;
+-            packed_transfer_capacity = pixels;
+-        }
+-        glBindFramebuffer(GL_READ_FRAMEBUFFER, depth_read_framebuffer);
+-        glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+-                               GL_TEXTURE_2D, fixed_depth_texture, 0);
+-        glReadPixels(r.left, r.bottom, w, h, GL_DEPTH_STENCIL,
+-                     GL_UNSIGNED_INT_24_8, packed_transfer);
+-        glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+-                               GL_TEXTURE_2D, 0, 0);
+-        glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
+-        if (glGetError() == GL_NO_ERROR) {
+-            for (row = 0; row < h; row++) {
+-                uint8_t *dst = pending_stencil.surface +
+-                               (size_t)(r.bottom + row) * pending_stencil.stride + r.left;
+-                const uint32_t *src = packed_transfer + (size_t)row * w;
+-                for (col = 0; col < w; col++)
+-                    dst[col] = (uint8_t)src[col];
+-            }
+-        } else {
+-            fprintf(stderr, "[NV2A GL] packed stencil readback failed\n");
+-            packed_stencil_failed = 1;
++        start = timing_now();
++        ok = stencil_mode == STENCIL_SPLIT ? export_split_stencil(r)
++                                           : export_packed_stencil(r);
++        if (start)
++            stencil_flush_ns += timing_now() - start;
++        if (!ok) {
++            fprintf(stderr, "[NV2A GL] %s stencil readback failed\n",
++                    stencil_mode == STENCIL_SPLIT ? "split" : "packed");
++            if (stencil_mode == STENCIL_PACKED)
++                packed_stencil_failed = 1;
++            else
++                stencil_path_failed = 1;
+             defer_color = 0;
+         }
+         pending_stencil.surface = NULL;
+@@ -2984,6 +3313,29 @@ static int import_fixed_depth(unsigned width, unsigned height,
+                          GL_DEPTH_COMPONENT, GL_FLOAT, NULL);
+         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
++        if (stencil_mode != STENCIL_PACKED) {
++            /* The stencil image has to match the depth attachment's size. The
++             * staging framebuffer paints through a colour attachment because a
++             * stencil-only framebuffer is not complete on every driver. */
++            glBindTexture(GL_TEXTURE_2D, 0);
++            glBindTexture(GL_TEXTURE_2D, fixed_stencil_texture);
++            glTexImage2D(GL_TEXTURE_2D, 0, GL_STENCIL_INDEX8, width, height, 0,
++                         GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, NULL);
++            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
++            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
++            glBindTexture(GL_TEXTURE_2D, fixed_stencil_colour);
++            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0,
++                         GL_RGBA, GL_UNSIGNED_BYTE, NULL);
++            glBindTexture(GL_TEXTURE_2D, fixed_depth_texture);
++            glBindFramebuffer(GL_FRAMEBUFFER, fixed_stencil_read_framebuffer);
++            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
++                                   fixed_stencil_colour, 0);
++            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_TEXTURE_2D,
++                                   fixed_stencil_texture, 0);
++            glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
++            fixed_stencil_width = width;
++            fixed_stencil_height = height;
++        }
+         fixed_depth_width = width;
+         fixed_depth_height = height;
+         fixed_depth_fbo_ok = 0;
+@@ -3008,19 +3360,33 @@ static int import_fixed_depth(unsigned width, unsigned height,
+     }
+     glActiveTexture(GL_TEXTURE0);
+     bound_depth = NULL;
+-    GLenum depth_attachment = fixed_depth_packed ? GL_DEPTH_STENCIL_ATTACHMENT
+-                                                : GL_DEPTH_ATTACHMENT;
+-    glFramebufferTexture2D(GL_FRAMEBUFFER, depth_attachment, GL_TEXTURE_2D,
+-                           fixed_depth_texture, 0);
++    if (fixed_depth_packed)
++        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D,
++                               fixed_depth_texture, 0);
++    else
++        attach_fixed_depth_target();
+     /* Completeness does not change while the same texture stays attached.
+      * Asking every depth draw stalls the Apple GPU for the whole frame. */
+     if (!fixed_depth_fbo_ok) {
++        GLenum error = glGetError();
+         GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+-        if (glGetError() != GL_NO_ERROR || status != GL_FRAMEBUFFER_COMPLETE) {
++        if (error != GL_NO_ERROR || status != GL_FRAMEBUFFER_COMPLETE) {
+             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+                                    GL_TEXTURE_2D, 0, 0);
+             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                                    GL_TEXTURE_2D, 0, 0);
++            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT,
++                                   GL_TEXTURE_2D, 0, 0);
++            if (stencil_mode == STENCIL_SPLIT) {
++                fprintf(stderr, "[NV2A GL] split depth-stencil framebuffer incomplete: "
++                                "status=0x%04x error=0x%04x depth=%ux%u stencil=%ux%u\n",
++                        status, error, fixed_depth_width, fixed_depth_height,
++                        fixed_stencil_width, fixed_stencil_height);
++                /* The staging path is independent of the draw attachment, so
++                 * keep its textures and only give up the separate attachment. */
++                stencil_mode = STENCIL_BLIT;
++                fixed_stencil_width = fixed_stencil_height = 0;
++            }
+             if (fixed_depth_packed) {
+                 fprintf(stderr, "[NV2A GL] packed depth-stencil framebuffer incomplete\n");
+                 packed_stencil_failed = 1;
+@@ -3035,7 +3401,7 @@ static int import_fixed_depth(unsigned width, unsigned height,
+     set_clip_zero_to_one();
+     glEnable(GL_DEPTH_TEST);
+     glDepthMask(GL_TRUE);
+-    if (fixed_depth_packed) {
++    if (fixed_depth_packed || stencil_mode == STENCIL_SPLIT) {
+         /* Depth seeding must not wipe stencil already stored in the attachment. */
+         glDisable(GL_STENCIL_TEST);
+         glStencilMask(0);
+@@ -3082,8 +3448,7 @@ static void end_fixed_depth(void)
+     glDisable(GL_STENCIL_TEST);
+     glStencilMask(0xFF);
+     set_clip_neg_one_to_one();
+-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
+-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
++    detach_fixed_depth_target();
+ }
+ 
+ static void export_fixed_depth(unsigned x, unsigned y, unsigned rw, unsigned rh,
+@@ -3091,15 +3456,12 @@ static void export_fixed_depth(unsigned x, unsigned y, unsigned rw, unsigned rh,
+ {
+ #ifndef __APPLE__
+     if (fixed_depth_packed) {
+-        /* The packed texture is a depth/stencil attachment. Read it directly
+-         * instead of rendering it through a color attachment, and detach it
+-         * from the draw FBO first so the read and draw sides do not reference
+-         * the same image.
+-         *
+-         * The read is in the texture's own GL_DEPTH_STENCIL/UNSIGNED_INT_24_8
+-         * layout and the depth is unpacked below. GLES rejects this read with
+-         * GL_INVALID_OPERATION without GL_NV_read_depth_stencil, so on a GLES
+-         * context only the removable path below is reachable. */
++        /* Read the packed attachment in its own layout and keep the depth
++         * half. Attaching it as a plain depth attachment and reading floats
++         * does not work here: the level keeps rendering, but the depth it
++         * reads back is stale, and the guest then seeds stale depth into
++         * every later draw. GLES cannot do this read at all without
++         * GL_NV_read_depth_stencil, so it only takes the path below. */
+         size_t pixels = (size_t)rw * rh, i;
+         if (packed_depth_capacity < pixels) {
+             uint32_t *buffer = realloc(packed_depth_transfer,
+@@ -3109,8 +3471,6 @@ static void export_fixed_depth(unsigned x, unsigned y, unsigned rw, unsigned rh,
+             packed_depth_transfer = buffer;
+             packed_depth_capacity = pixels;
+         }
+-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+-                               GL_TEXTURE_2D, 0, 0);
+         glBindFramebuffer(GL_READ_FRAMEBUFFER, depth_read_framebuffer);
+         glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+                                GL_TEXTURE_2D, fixed_depth_texture, 0);
+@@ -3119,21 +3479,20 @@ static void export_fixed_depth(unsigned x, unsigned y, unsigned rw, unsigned rh,
+         glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+                                GL_TEXTURE_2D, 0, 0);
+         glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
+-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+-                               GL_TEXTURE_2D, fixed_depth_texture, 0);
+-        /* A failed read leaves its GL error for sync_depth() to see, so this
+-         * unpack only matters when the caller's check passes. */
+         for (i = 0; i < pixels; i++)
+             ((float *)destination)[i] =
+                 (float)(packed_depth_transfer[i] >> 8) * (1.0f / 16777216.0f);
+         return;
+     }
+ #endif
+-    if (read_fixed_depth_directly && !fixed_depth_packed) {
++    if (read_fixed_depth_directly) {
++        /* A depth-only attachment reads straight back as floats. */
++        glBindFramebuffer(GL_READ_FRAMEBUFFER, depth_read_framebuffer);
+         glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D,
+                                fixed_depth_texture, 0);
+         glReadPixels(x, y, rw, rh, GL_DEPTH_COMPONENT, GL_FLOAT, destination);
+         glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
++        glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
+         return;
+     }
+     glBindFramebuffer(GL_FRAMEBUFFER, depth_read_framebuffer);
+@@ -4581,6 +4940,7 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
+     barrier_targets_mask = 0;
+ #endif
+     used_self_rt = 0;
++    draw_phase_mark = timing_now();
+     for (unsigned stage = 0; stage < texture_count; stage++) {
+         if (combiner && (combiner->stage_mode[stage] < 1 || combiner->stage_mode[stage] > 3) &&
+             combiner->stage_mode[stage] != 9 && combiner->stage_mode[stage] != 14 &&
+@@ -4589,6 +4949,7 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
+         if (!upload_source_texture(&textures[stage], stage, surface, write_color))
+             return 0;
+     }
++    phase_lap(PHASE_UPLOAD);
+     int variant = (count_pixels && programs[4].id) ? 4 : 3;
+     struct DrawProgram *program = combiner ? generic_program(variant, combiner)
+                                            : &programs[variant];
+@@ -4597,6 +4958,7 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
+ 
+     Rect draw = {x, y, x + draw_width, y + draw_height};
+     ColorTarget *target = use_target(surface);
++    phase_lap(PHASE_COLOR_UPLOAD);
+     if (write_color) {
+         Rect uploads[4];
+         unsigned n = missing_rectangles(draw, target->has_valid ? &target->valid : NULL,
+@@ -4629,6 +4991,7 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
+     }
+     apply_resident_ds_state(depth_on, stencil_on, state);
+     apply_resident_cull_state(state);
++    phase_lap(PHASE_IMPORT);
+ 
+     const GLint values[DRAW_UNIFORMS] = {
+         [DRAW_TEXTURES] = texture_count, [DRAW_DEPTH_FUNC] = 0,
+@@ -4719,6 +5082,7 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
+             }
+         }
+     }
++    phase_lap(PHASE_RASTER);
+     if (count_pixels) {
+ #ifndef __APPLE__
+         visibility_valid[visibility_slot] = 1;
+@@ -4737,9 +5101,23 @@ static int draw_resident(const Nv2aSurface *surface, const Nv2aAccelVertex *vert
+     }
+     if (dt && (state->depth_write || (stencil_on && (state->stencil_write_mask & 255))))
+         dirty_depth(dt, draw);
++    phase_lap(PHASE_COPY);
+     if (++resident_draws % 8192 == 0 && gl_stats_verbose())
+         fprintf(stderr, "[NV2A GL] resident draws=%u declined=%u depth exports=%u seeds=%u\n",
+                 resident_draws, resident_declined, depth_exports, depth_seeds);
++    if (timing_enabled && ++draw_phase_draws % 256 == 0) {
++        fprintf(stderr, "[NV2A GL] resident draw us");
++        for (unsigned p = 0; p < PHASE_COUNT; p++)
++            fprintf(stderr, " %s=%.1f", phase_names[p],
++                    draw_phase_ns[p] / 1000.0 / 256.0);
++        fprintf(stderr, " sync depth=%.1f stencil=%.1f color=%.1f visibility=%.1f\n",
++                depth_flush_ns / 1000.0 / 256.0, stencil_flush_ns / 1000.0 / 256.0,
++                color_flush_ns / 1000.0 / 256.0, visibility_map_ns / 1000.0 / 256.0);
++        memset(draw_phase_ns, 0, sizeof draw_phase_ns);
++        memset(draw_phase_hits, 0, sizeof draw_phase_hits);
++        depth_flush_ns = stencil_flush_ns = color_flush_ns = visibility_map_ns = 0;
++        draw_phase_draws = 0;
++    }
+     return 1;
+ }
+ 
+@@ -4866,6 +5244,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+     }
+     if (initialized < 0)
+         return 0;
++    renderer_draws++;
+     if (resident_on()) {
+         if (draw_resident(surface, vertices, count, textures, texture_count, state,
+                           depth, depth_stride, passed_pixels, x, y, draw_width, draw_height))
+@@ -4892,12 +5271,13 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+         release_depth_for(depth, state->stencil_pixels);
+     can_fixed_depth &= fixed_depth_texture != 0;
+     int fixed_depth = can_fixed_depth && write_depth && depth_compare != GL_EQUAL;
+-    int stencil_hw = stencil_hw_ok && fixed_depth && !packed_stencil_failed;
++    int hw_stencil_failed = packed_stencil_failed || stencil_path_failed;
++    int stencil_hw = stencil_hw_ok && fixed_depth && !hw_stencil_failed;
+     /* Tests that do not write still have to stay on this attachment. Sending
+      * them back through the shader reads the whole stencil buffer back first,
+      * and that readback put the name-entry wall at about 11 fps. */
+     int stencil_only_hw = !stencil_hw && stencil_test && !write_depth &&
+-                          stencil_ops_ok && can_fixed_depth && !packed_stencil_failed;
++                          stencil_ops_ok && can_fixed_depth && !hw_stencil_failed;
+     if (stencil_only_hw)
+         stencil_hw = 1;
+     /* Depth-writing stencil used to rasterize on the CPU. Decline rather than
+@@ -4905,7 +5285,9 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+      * Unsupported stencil ops and out-of-range depth take that CPU path too. */
+     if (write_depth && stencil_test && !state->alpha_test_enable && !stencil_hw)
+         return 0;
+-    if (stencil_hw && !fixed_depth_packed) {
++    /* Only the packed attachment has to be swapped in; a split one already
++     * carries its stencil texture beside the depth texture. */
++    if (stencil_hw && stencil_mode != STENCIL_SPLIT && !fixed_depth_packed) {
+         static int logged_packed;
+         if (pending_depth.surface)
+             sync_depth(NV2A_FLUSH_DEPTH_BREAK);
+@@ -4958,6 +5340,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+     barrier_targets_mask = 0;
+ #endif
+     used_self_rt = 0;
++    draw_phase_mark = timing_now();
+     for (unsigned stage = 0; stage < texture_count; stage++) {
+         if (combiner && (combiner->stage_mode[stage] < 1 || combiner->stage_mode[stage] > 3) &&
+             combiner->stage_mode[stage] != 9 && combiner->stage_mode[stage] != 14 &&
+@@ -4966,6 +5349,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+         if (!upload_source_texture(&textures[stage], stage, surface, write_color))
+             return 0;
+     }
++    phase_lap(PHASE_UPLOAD);
+     if (!defer_color && pending_depth.surface)
+         sync_depth(NV2A_FLUSH_NOT_DEFERRED);
+     defer_write &= defer_color;
+@@ -5170,6 +5554,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+             pending_depth.top = y + draw_height;
+         }
+     }
++    phase_lap(PHASE_IMPORT);
+     if (write_stencil && !stencil_hw) {
+         glActiveTexture(GL_TEXTURE8);
+         if (stencil_image_width != width || stencil_image_height != height) {
+@@ -5316,6 +5701,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+                         GL_UNSIGNED_BYTE, guest);
+         glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+     }
++    phase_lap(PHASE_COLOR_UPLOAD);
+     set_color_mask(state->color_mask);
+     set_blend(write_color && state->blend_enable, state->blend_src, state->blend_dst);
+     int deferred = count_pixels && visibility_buffer;
+@@ -5377,16 +5763,20 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+     void *depth_dest = packed ? NULL : depth_readback;
+     void *color_dest = packed ? (void *)(uintptr_t)color_offset : readback;
+     if (stencil_hw) {
+-        if (!stamp_packed_stencil(draw_rect, state->stencil_pixels, state->stencil_stride)) {
++        if (!stamp_hw_stencil(draw_rect, state->stencil_pixels, state->stencil_stride)) {
++            int was_packed = stencil_mode == STENCIL_PACKED;
+             if (pending_depth.surface)
+                 sync_depth(NV2A_FLUSH_DEPTH_BREAK);
+             if (pending_stencil.surface)
+                 sync_stencil(NV2A_FLUSH_STENCIL_BREAK);
+-            packed_stencil_failed = 1;
+-            fixed_depth_packed = 0;
++            /* Hardware stencil is off for the rest of the run: the guest
++             * stencil buffer is out of step with the attachment now. */
++            stencil_path_failed = 1;
++            if (was_packed)
++                packed_stencil_failed = 1;
+             fixed_depth_width = fixed_depth_height = 0;
+             end_fixed_depth();
+-            fprintf(stderr, "[NV2A GL] packed stencil stamp failed\n");
++            fprintf(stderr, "[NV2A GL] stencil stamp failed\n");
+             return 0;
+         }
+         glEnable(GL_STENCIL_TEST);
+@@ -5395,6 +5785,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+         glStencilOp(state->stencil_fail, state->stencil_zfail, state->stencil_zpass);
+         glStencilMask(write_stencil ? (state->stencil_write_mask & 255) : 0);
+     }
++    phase_lap(PHASE_STAMP);
+     set_scissor_clip(state->clip_x, state->clip_y, width, height, vp_w, vp_h);
+     if ((write_depth && !fixed_depth) || (write_stencil && !stencil_hw)) {
+         /* Why a draw took the ordered image path: it is the slow one. */
+@@ -5428,6 +5819,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+         vertex_ring_valid = 0;
+         glDrawArrays(GL_TRIANGLES, 0, count);
+     }
++    phase_lap(PHASE_RASTER);
+     set_scissor(0, 0, width, height);
+     if (write_depth && !fixed_depth) {
+         glBindFramebuffer(GL_READ_FRAMEBUFFER, depth_read_framebuffer);
+@@ -5448,6 +5840,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+         if (read_depth)
+             export_fixed_depth(x, y, draw_width, draw_height, depth_dest);
+     }
++    phase_lap(PHASE_DEPTH_READ);
+     if (read_color)
+         glReadPixels(x, y, draw_width, draw_height, GL_RGBA, GL_UNSIGNED_BYTE,
+                      color_dest);
+@@ -5493,6 +5886,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+     }
+     if ((gl_debug_errors() && glGetError() != GL_NO_ERROR) || pack_error)
+         return 0;
++    phase_lap(PHASE_COLOR_READ);
+     if (defer_stencil && stencil_hw) {
+         pending_stencil.draws++;
+     } else if (stencil_hw && write_stencil) {
+@@ -5564,6 +5958,7 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+         for (unsigned row = 0; row < draw_height; row++)
+             memcpy(guest + (size_t)row * surface->pitch,
+                    readback + row * row_size, row_size);
++    phase_lap(PHASE_COPY);
+     if (defer_write) {
+         Rect draw = {x, y, x + draw_width, y + draw_height};
+         mark_target_dirty(target, draw);
+@@ -5572,11 +5967,6 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+             fprintf(stderr, "[NV2A GL] color upload pixels=%llu full-surface=%llu\n",
+                     (unsigned long long)uploaded_color_pixels,
+                     (unsigned long long)full_color_pixels);
+-            if (timing_enabled)
+-                fprintf(stderr, "[NV2A GL] sync since last report color=%.2f ms "
+-                                "depth=%.2f ms visibility=%.2f ms\n",
+-                        color_flush_ns / 1e6, depth_flush_ns / 1e6, visibility_map_ns / 1e6);
+-            color_flush_ns = depth_flush_ns = visibility_map_ns = 0;
+         }
+     }
+     if (defer_depth) {
+@@ -5612,6 +6002,19 @@ int nv2a_gl_draw_flat(const Nv2aSurface *surface, const Nv2aAccelVertex *vertice
+                     fixed_batches, reused_depth_batches, resident_tests);
+         resident_tests += test_resident;
+     }
++    if (timing_enabled && ++draw_phase_draws % 256 == 0) {
++        fprintf(stderr, "[NV2A GL] draw us");
++        for (unsigned p = 0; p < PHASE_COUNT; p++)
++            fprintf(stderr, " %s=%.1f", phase_names[p],
++                    draw_phase_ns[p] / 1000.0 / 256.0);
++        fprintf(stderr, " sync depth=%.1f stencil=%.1f color=%.1f visibility=%.1f\n",
++                depth_flush_ns / 1000.0 / 256.0, stencil_flush_ns / 1000.0 / 256.0,
++                color_flush_ns / 1000.0 / 256.0, visibility_map_ns / 1000.0 / 256.0);
++        memset(draw_phase_ns, 0, sizeof draw_phase_ns);
++        memset(draw_phase_hits, 0, sizeof draw_phase_hits);
++        depth_flush_ns = stencil_flush_ns = color_flush_ns = visibility_map_ns = 0;
++        draw_phase_draws = 0;
++    }
+     return 1;
+ }
+ 

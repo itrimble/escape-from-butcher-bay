@@ -113,6 +113,7 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:41 | 10,743 / 11,580 | 92.77% | 703 / 2,871 | 24.49% | item ammo-check run named; twenty-two slots |
 | 20:43 | 10,780 / 11,580 | 93.09% | 703 / 2,871 | 24.49% | ammo setter and its two neighbours; map crosses ninety-three percent |
 | 20:46 | 10,783 / 11,580 | 93.12% | 703 / 2,871 | 24.49% | identical bodies at identical offsets; three slots |
+| 20:49 | 10,783 / 11,580 | 93.12% | 703 / 2,871 | 24.49% | no new forcing evidence; citation audit refreshed to 351 uncited |
 
 ## What is left for 100%
 

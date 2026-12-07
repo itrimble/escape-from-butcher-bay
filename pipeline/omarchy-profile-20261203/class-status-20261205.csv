@@ -6,8 +6,8 @@ CInputContext_XTL,0x00545B84,0x0053A210,1,0,0,49,21,unsolvable,28 of 49 slots un
 CLogFile,0x00545ABC,0x0053A26C,1,1,1,13,5,unsolvable,8 of 13 slots unlabelled
 CMSound_Codec_XACM,0x00545B5C,0x0053A2E4,1,0,0,15,5,unsolvable,10 of 15 slots unlabelled
 CMWnd,0x005462DC,0x0053A210,1,1,1,71,71,solved,
-CMWnd_Border,0x00546340,0x005462DC,1,1,1,72,71,unsolvable,1 of 72 slots unlabelled
-CMWnd_Button,0x00546390,0x005462DC,1,1,1,72,71,unsolvable,1 of 72 slots unlabelled
+CMWnd_Border,0x00546340,0x005462DC,1,1,1,72,72,solved,
+CMWnd_Button,0x00546390,0x005462DC,1,1,1,72,72,solved,
 CMWnd_Caption,0x005462F0,0x005462DC,1,1,1,72,70,unsolvable,2 of 72 slots unlabelled
 CMWnd_CenterImage,0x005464F8,0x005464BC,1,1,1,73,67,unsolvable,6 of 73 slots unlabelled
 CMWnd_CharacterList,0x0054687C,0x00546854,1,1,1,83,83,solved,
@@ -50,7 +50,7 @@ CMWnd_GfxButton,0x00546458,0x00546390,1,1,1,74,67,unsolvable,7 of 74 slots unlab
 CMWnd_GfxRect,0x00546480,0x00546368,1,1,1,73,60,unsolvable,13 of 73 slots unlabelled
 CMWnd_GfxText,0x0054646C,0x00546304,1,1,1,72,67,unsolvable,5 of 72 slots unlabelled
 CMWnd_GfxWindow,0x00546444,0x00546368,1,1,1,72,60,unsolvable,12 of 72 slots unlabelled
-CMWnd_L2Client,0x0054682C,0x005462DC,1,1,1,72,71,unsolvable,1 of 72 slots unlabelled
+CMWnd_L2Client,0x0054682C,0x005462DC,1,1,1,72,72,solved,
 CMWnd_L2ClientContainer,0x00546840,0x00546318,1,1,1,79,79,solved,
 CMWnd_List,0x005463CC,0x00546318,1,1,1,79,62,unsolvable,17 of 79 slots unlabelled
 CMWnd_List2,0x00546854,0x005462DC,1,1,1,82,70,unsolvable,12 of 82 slots unlabelled
@@ -77,7 +77,7 @@ CMWnd_ModText,0x00546778,0x00546304,1,1,1,71,67,unsolvable,4 of 71 slots unlabel
 CMWnd_ModTexture,0x0054678C,0x005462DC,1,1,1,73,72,unsolvable,1 of 73 slots unlabelled
 CMWnd_P4Dialogue,0x005468A4,0x005462DC,1,0,0,71,71,solved,
 CMWnd_Random,0x005464E4,0x005464BC,1,1,1,73,67,unsolvable,6 of 73 slots unlabelled
-CMWnd_ResizePad,0x00546354,0x005462DC,1,1,1,72,71,unsolvable,1 of 72 slots unlabelled
+CMWnd_ResizePad,0x00546354,0x005462DC,1,1,1,72,72,solved,
 CMWnd_SplitWnd,0x0054632C,0x005462DC,1,1,1,72,70,unsolvable,2 of 72 slots unlabelled
 CMWnd_Starview,0x005463E0,0x0053A210,1,1,1,6,5,unsolvable,1 of 6 slots unlabelled
 CMWnd_Text,0x00546304,0x005462DC,1,1,1,71,71,solved,

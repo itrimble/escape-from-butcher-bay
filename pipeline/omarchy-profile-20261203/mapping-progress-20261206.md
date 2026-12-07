@@ -30,6 +30,7 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 18:42 | 9,563 / 11,584 | 82.55% | 693 / 2,871 | 24.14% | automatic checkpoint; no new batch since the previous row |
 | 18:44 | 9,575 / 11,584 | 82.66% | 693 / 2,871 | 24.14% | propagation rerun: four button subclasses inherit Create, five aligned overrides; twelve labels |
 | 18:47 | 9,575 / 11,584 | 82.66% | 693 / 2,871 | 24.14% | eighteen wrong operator debug-slot labels corrected to OnDebugDump; no coverage change |
+| 18:49 | 9,575 / 11,584 | 82.66% | 693 / 2,871 | 24.14% | nine operator UVW slots corrected to UVW_AddTransform; same folded-body check |
 
 ## What is left for 100%
 

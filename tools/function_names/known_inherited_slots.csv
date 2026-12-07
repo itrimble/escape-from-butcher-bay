@@ -5114,6 +5114,7 @@ CRPG_Object_ShotGun_Pit,+0x060,Block,P5/Projects/Main/GameClasses/WRPG/WRPGItem.
 CRPG_Object_ShotGun_Pit,+0x064,Interrupt,P5/Projects/Main/GameClasses/WRPG/WRPGItem.h,280,high,inherits CRPG_Object_ShotGun +0x064: identical function address 0x0003f040 at the identical offset
 CRPG_Object_ShotGun_Pit,+0x06C,WorldUse,P5/Projects/Main/GameClasses/WRPG/WRPGItem.h,283,high,inherits CRPG_Object_ShotGun +0x06C: identical function address 0x000fa2b0 at the identical offset
 CRPG_Object_ShotGun_Pit,+0x078,ForceReload,P5/Projects/Main/GameClasses/WRPG/WRPGWeapon.h,51,high,inherits CRPG_Object_ShotGun +0x078: identical function address 0x00101480 at the identical offset
+CRPG_Object_ShotGun_Pit,+0x0AC,DrawAmmo,P5/Projects/Main/GameClasses/WRPG/WRPGItem.h,0,high,inherits CRPG_Object_ShotGun +0x0AC: identical function address 0x000fe190 at the identical offset
 CRPG_Object_ShotGun_Pit,+0x0B4,UpdateAmmoBarInfo,P5/Projects/Main/GameClasses/WRPG/WRPGItem.h,0,high,inherits CRPG_Object_Item +0x0B4: identical function address 0x000f9660 at the identical offset
 CRPG_Object_ShotGun_Pit,+0x0B8,TagAnimationsForPrecache,P5/Projects/Main/GameClasses/WRPG/WRPGItem.h,0,high,inherits CRPG_Object_Item +0x0B8: identical function address 0x000f9740 at the identical offset
 CRPG_Object_ShotGun_Pit,+0x0BC,CanUse,P5/Projects/Main/GameClasses/WRPG/WRPGItem.h,0,high,inherits CRPG_Object_Item +0x0BC: identical function address 0x002f9410 at the identical offset

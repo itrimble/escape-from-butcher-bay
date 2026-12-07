@@ -16,6 +16,9 @@ labelled as such. The table is the running record, so a row is never edited afte
 |---|---|---|---|---|---|
 
 
+
+
+
 | 18:07 | 8,067 / 11,629 | 69.37% | 688 / 2,871 | 23.96% | session start; `CRenderContextCapture` batch was already committed on the branch |
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
@@ -31,16 +34,14 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 18:44 | 9,575 / 11,584 | 82.66% | 693 / 2,871 | 24.14% | propagation rerun: four button subclasses inherit Create, five aligned overrides; twelve labels |
 | 18:47 | 9,575 / 11,584 | 82.66% | 693 / 2,871 | 24.14% | eighteen wrong operator debug-slot labels corrected to OnDebugDump; no coverage change |
 | 18:49 | 9,575 / 11,584 | 82.66% | 693 / 2,871 | 24.14% | nine operator UVW slots corrected to UVW_AddTransform; same folded-body check |
-
 | 18:50 | 9,575 / 11,584 | 82.66% | 693 / 2,871 | 24.14% | automatic checkpoint; no new batch since the previous row |
 | 18:51 | 9,614 / 11,584 | 82.99% | 693 / 2,871 | 24.14% | operator base layout pinned; 39 slots filled and fifteen classes completed |
 | 18:53 | 9,622 / 11,584 | 83.06% | 693 / 2,871 | 24.14% | four more CMWnd subclasses completed; eight slots |
 | 18:54 | 9,668 / 11,584 | 83.46% | 693 / 2,871 | 24.14% | three CRPG base slots named; inheritance adds 42, two classes complete |
 | 18:56 | 9,841 / 11,584 | 84.95% | 693 / 2,871 | 24.14% | model base layout from FogVolume applied; 173 slots |
 | 18:58 | 9,858 / 11,584 | 85.10% | 693 / 2,871 | 24.14% | eighteen CubeMenu ProcessKey overrides labelled |
-| 19:01 | 9,860 / 11,584 | 85.12% | 694 / 2,871 | 24.17% | BSP2 Phys_IntersectSphere named between its two labelled neighbours |
-
 | 19:00 | 9,858 / 11,584 | 85.10% | 693 / 2,871 | 24.14% | automatic checkpoint; no new batch since the previous row |
+| 19:01 | 9,860 / 11,584 | 85.12% | 694 / 2,871 | 24.17% | BSP2 Phys_IntersectSphere named between its two labelled neighbours |
 
 ## What is left for 100%
 

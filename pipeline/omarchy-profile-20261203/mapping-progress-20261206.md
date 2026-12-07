@@ -38,6 +38,8 @@ labelled as such. The table is the running record, so a row is never edited afte
 
 
 
+
+
 | 18:07 | 8,067 / 11,629 | 69.37% | 688 / 2,871 | 23.96% | session start; `CRenderContextCapture` batch was already committed on the branch |
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
@@ -114,6 +116,7 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:43 | 10,780 / 11,580 | 93.09% | 703 / 2,871 | 24.49% | ammo setter and its two neighbours; map crosses ninety-three percent |
 | 20:46 | 10,783 / 11,580 | 93.12% | 703 / 2,871 | 24.49% | identical bodies at identical offsets; three slots |
 | 20:49 | 10,783 / 11,580 | 93.12% | 703 / 2,871 | 24.49% | no new forcing evidence; citation audit refreshed to 351 uncited |
+| 20:50 | 10,783 / 11,580 | 93.12% | 705 / 2,871 | 24.56% | automatic checkpoint; no new batch since the previous row |
 | 20:50 | 10,783 / 11,580 | 93.12% | 705 / 2,871 | 24.56% | the two ammo getter bodies become hookable names |
 
 ## What is left for 100%

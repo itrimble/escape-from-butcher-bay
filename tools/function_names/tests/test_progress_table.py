@@ -45,11 +45,20 @@ class ProgressTableTest(unittest.TestCase):
         self.assertGreater(len(self.rows), 10, "the progress table lost its rows")
 
     def test_rows_are_in_time_order(self):
-        times = [row[0] for row in self.rows]
-        for earlier, later in zip(times, times[1:]):
-            self.assertLessEqual(
-                earlier, later,
-                f"row {later} is out of time order after {earlier}")
+        # The session ran across midnight, so a row whose clock time is lower than
+        # its predecessor is the start of the next day.  Every such wrap must look
+        # like a midnight crossing (late evening to early morning); anything else
+        # is a genuine ordering mistake.
+        previous = None
+        for time in (row[0] for row in self.rows):
+            if previous is not None and time < previous:
+                self.assertGreaterEqual(
+                    previous, "17:00",
+                    f"row {time} drops back from {previous}, which is not a midnight wrap")
+                self.assertLessEqual(
+                    time, "12:00",
+                    f"row {time} follows {previous} but is not a next-morning start")
+            previous = time
 
     def test_rows_come_before_the_closing_section(self):
         body, _, tail = self.text.partition(SECTION)

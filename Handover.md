@@ -46,7 +46,9 @@ phantom rows from 20 classes, the override pass added 47 aligned
 subclass overrides, and five missing tables were recovered (`CXR_Model_BSP2`
 87 slots, plus four 5-slot interfaces) for 107 slots. The vtable total is now
 11,584, and five BSP2 overrides were named from the aligned BSP4 table.
-Observed names are now 693 (24.14%) and labels 9,575 (82.66%). Twenty-four
+Observed names are now 693 (24.14%) and labels 9,575 (82.66%). Eighteen wrong
+`CXR_VBOperator` debug-slot labels were corrected to `OnDebugDump` after the
+folded body at `0x0034FC10` proved the earlier names impossible. Twenty-four
 classes were completed at their last slots, including four CMWnd subclasses
 whose single appended virtual was proved from the declaration and body.
 `CXR_Model_FogVolume` is 34 of 34 and the `CWRes_*` family is complete. `coverage.py` now credits a label only when the vtable table has

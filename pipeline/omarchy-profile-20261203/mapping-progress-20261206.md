@@ -120,6 +120,7 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:50 | 10,783 / 11,580 | 93.12% | 705 / 2,871 | 24.56% | the two ammo getter bodies become hookable names |
 | 20:55 | 10,783 / 11,580 | 93.12% | 705 / 2,871 | 24.56% | no new labels; all local checks and the audit rerun green |
 | 20:56 | 10,793 / 11,580 | 93.20% | 705 / 2,871 | 24.56% | texture containers' GetName, read from the base table |
+| 20:58 | 10,793 / 11,580 | 93.20% | 705 / 2,871 | 24.56% | GetName confirmed by its format literal; ten labels raised to high |
 
 ## What is left for 100%
 

@@ -59,10 +59,13 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:25 | 10,375 / 11,580 | 89.59% | 702 / 2,871 | 24.45% | append blocks read from class declarations; seven classes complete |
 | 19:26 | 10,395 / 11,580 | 89.77% | 702 / 2,871 | 24.45% | CubeMenu button-press block filled; nineteen classes complete |
 | 19:29 | 10,399 / 11,580 | 89.80% | 702 / 2,871 | 24.45% | four Create overloads named from their base call; four classes complete |
+| 19:31 | 10,407 / 11,580 | 89.87% | 702 / 2,871 | 24.45% | button Execute and dump hooks labelled; four classes complete |
+
+| 19:30 | 10,399 / 11,580 | 89.80% | 702 / 2,871 | 24.45% | automatic checkpoint; no new batch since the previous row |
 
 ## What is left for 100%
 
-- **1,181 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **1,173 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

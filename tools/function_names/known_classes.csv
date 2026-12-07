@@ -12,7 +12,7 @@ CMWnd_Caption,0x005462F0,0x005462DC,1,1,1,72,72,solved,
 CMWnd_CenterImage,0x005464F8,0x005464BC,1,1,1,73,73,solved,
 CMWnd_CharacterList,0x0054687C,0x00546854,1,1,1,83,83,solved,
 CMWnd_Client,0x00546318,0x005462DC,1,1,1,77,77,solved,
-CMWnd_CubeButton,0x005466B0,0x0054669C,1,1,1,74,72,unsolvable,2 of 74 slots unlabelled
+CMWnd_CubeButton,0x005466B0,0x0054669C,1,1,1,74,74,solved,
 CMWnd_CubeCommonLayout,0x005468CC,0x005468B8,1,1,0,76,76,solved,
 CMWnd_CubeIngameScreen,0x005468B8,0x00546714,1,1,0,76,76,solved,
 CMWnd_CubeLayout,0x00546714,0x0054678C,1,1,1,75,75,solved,
@@ -35,7 +35,7 @@ CMWnd_CubeMenu_Select_Profile,0x00546534,0x0054650C,1,1,1,78,78,solved,
 CMWnd_CubeMenu_Select_SaveGame,0x0054655C,0x0054650C,1,1,1,80,80,solved,
 CMWnd_CubeMenu_TextInput,0x00546548,0x0054650C,1,1,1,78,78,solved,
 CMWnd_CubeMeter,0x005466EC,0x00546728,1,1,1,72,72,solved,
-CMWnd_CubeOptionButton,0x005466C4,0x005466B0,1,1,1,74,72,unsolvable,2 of 74 slots unlabelled
+CMWnd_CubeOptionButton,0x005466C4,0x005466B0,1,1,1,74,74,solved,
 CMWnd_CubeOptionMeter,0x00546700,0x00546728,1,1,1,72,72,solved,
 CMWnd_CubeRgn,0x00546728,0x005462DC,1,1,1,71,71,solved,
 CMWnd_CubeSecondaryRect,0x0054673C,0x00546728,1,1,1,71,71,solved,
@@ -46,7 +46,7 @@ CMWnd_DragbarY,0x005463B8,0x005463A4,1,1,1,75,71,unsolvable,4 of 75 slots unlabe
 CMWnd_Edit,0x00546494,0x005462DC,1,1,1,73,71,unsolvable,2 of 73 slots unlabelled
 CMWnd_Explorer,0x005463F4,0x005463CC,1,1,1,83,79,unsolvable,4 of 83 slots unlabelled
 CMWnd_FileRequester,0x00546408,0x00546368,1,1,1,74,72,unsolvable,2 of 74 slots unlabelled
-CMWnd_GfxButton,0x00546458,0x00546390,1,1,1,74,72,unsolvable,2 of 74 slots unlabelled
+CMWnd_GfxButton,0x00546458,0x00546390,1,1,1,74,74,solved,
 CMWnd_GfxRect,0x00546480,0x00546368,1,1,1,73,71,unsolvable,2 of 73 slots unlabelled
 CMWnd_GfxText,0x0054646C,0x00546304,1,1,1,72,72,solved,
 CMWnd_GfxWindow,0x00546444,0x00546368,1,1,1,72,72,solved,
@@ -60,7 +60,7 @@ CMWnd_Mission_Map,0x0054691C,0x005468B8,1,1,0,76,76,solved,
 CMWnd_Mission_Objectives,0x005468E0,0x005468CC,1,1,0,76,76,solved,
 CMWnd_ModBitmap,0x00546818,0x005462DC,1,1,1,71,71,solved,
 CMWnd_ModBriefing,0x00546890,0x005462DC,1,1,1,71,71,solved,
-CMWnd_ModButton,0x0054669C,0x00546390,1,1,1,74,72,unsolvable,2 of 74 slots unlabelled
+CMWnd_ModButton,0x0054669C,0x00546390,1,1,1,74,74,solved,
 CMWnd_ModChainFrame,0x005467F0,0x005462DC,1,1,1,71,71,solved,
 CMWnd_ModEdit,0x00546764,0x00546494,1,1,1,75,71,unsolvable,4 of 75 slots unlabelled
 CMWnd_ModFrame,0x005467DC,0x005462DC,1,1,1,71,71,solved,

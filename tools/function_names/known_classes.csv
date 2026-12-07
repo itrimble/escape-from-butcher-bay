@@ -205,25 +205,25 @@ CXR_SurfaceContext,0x00545E2C,0x0053A210,1,1,1,28,12,unsolvable,16 of 28 slots u
 CXR_TriangleMeshDecalContainer,0x00545EE0,0x0053A210,1,1,1,7,3,unsolvable,4 of 7 slots unlabelled
 CXR_VBContext,0x00545C88,0x0053A210,1,1,1,25,15,unsolvable,10 of 25 slots unlabelled
 CXR_VBManager,0x00545C9C,0x0053A210,1,1,1,5,5,solved,
-CXR_VBOperator_Debug_Normals,0x00545DB4,0x0053A210,1,1,1,15,13,unsolvable,2 of 15 slots unlabelled
-CXR_VBOperator_Debug_Tangents,0x00545C74,0x0053A210,1,1,1,15,13,unsolvable,2 of 15 slots unlabelled
-CXR_VBOperator_GC_Bump,0x00545C10,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled
-CXR_VBOperator_GenAlphaLava,0x00545FA8,0x0053A210,1,0,0,17,9,unsolvable,8 of 17 slots unlabelled
-CXR_VBOperator_GenColorViewN,0x00545E04,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled
+CXR_VBOperator_Debug_Normals,0x00545DB4,0x0053A210,1,1,1,15,15,solved,
+CXR_VBOperator_Debug_Tangents,0x00545C74,0x0053A210,1,1,1,15,15,solved,
+CXR_VBOperator_GC_Bump,0x00545C10,0x0053A210,1,1,1,17,17,solved,
+CXR_VBOperator_GenAlphaLava,0x00545FA8,0x0053A210,1,0,0,17,17,solved,
+CXR_VBOperator_GenColorViewN,0x00545E04,0x0053A210,1,1,1,17,17,solved,
 CXR_VBOperator_GenEnv,0x00545F44,0x0053A210,1,1,1,15,15,solved,
 CXR_VBOperator_GenEnv2,0x00545F30,0x0053A210,1,1,1,15,15,solved,
 CXR_VBOperator_GenReflection,0x00545C24,0x0053A210,1,1,1,15,15,solved,
-CXR_VBOperator_MultiTxt,0x00545D78,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled
-CXR_VBOperator_NV20_Fresnel,0x00545EF4,0x0053A210,1,1,1,19,16,unsolvable,3 of 19 slots unlabelled
-CXR_VBOperator_NV20_GenEnv,0x00545D14,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled
-CXR_VBOperator_NV20_RMBM2D,0x00545F58,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled
-CXR_VBOperator_Offset,0x00545DDC,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled
-CXR_VBOperator_Particles,0x00545F6C,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled
-CXR_VBOperator_Rotate,0x00545DA0,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled
-CXR_VBOperator_Scale,0x00545D50,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled
-CXR_VBOperator_Scroll,0x00545F08,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled
-CXR_VBOperator_TextureAnim,0x00545C38,0x0053A210,1,1,1,17,14,unsolvable,3 of 17 slots unlabelled
-CXR_VBOperator_Wave,0x00545D3C,0x0053A210,1,1,1,15,13,unsolvable,2 of 15 slots unlabelled
+CXR_VBOperator_MultiTxt,0x00545D78,0x0053A210,1,1,1,17,17,solved,
+CXR_VBOperator_NV20_Fresnel,0x00545EF4,0x0053A210,1,1,1,19,18,unsolvable,1 of 19 slots unlabelled
+CXR_VBOperator_NV20_GenEnv,0x00545D14,0x0053A210,1,1,1,17,17,solved,
+CXR_VBOperator_NV20_RMBM2D,0x00545F58,0x0053A210,1,1,1,17,17,solved,
+CXR_VBOperator_Offset,0x00545DDC,0x0053A210,1,1,1,17,17,solved,
+CXR_VBOperator_Particles,0x00545F6C,0x0053A210,1,1,1,17,17,solved,
+CXR_VBOperator_Rotate,0x00545DA0,0x0053A210,1,1,1,17,17,solved,
+CXR_VBOperator_Scale,0x00545D50,0x0053A210,1,1,1,17,17,solved,
+CXR_VBOperator_Scroll,0x00545F08,0x0053A210,1,1,1,17,17,solved,
+CXR_VBOperator_TextureAnim,0x00545C38,0x0053A210,1,1,1,17,17,solved,
+CXR_VBOperator_Wave,0x00545D3C,0x0053A210,1,1,1,15,15,solved,
 CXRealityApp,0x00545A80,0x0053A210,1,0,0,14,8,unsolvable,6 of 14 slots unlabelled
 CXTL_Device_Joystick,0x00545B20,0x0053A210,1,0,0,17,11,unsolvable,6 of 17 slots unlabelled
 CXW_Surface,0x00545D64,0x0053A210,1,1,1,21,9,unsolvable,12 of 21 slots unlabelled

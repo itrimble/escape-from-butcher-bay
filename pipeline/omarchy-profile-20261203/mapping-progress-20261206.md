@@ -32,9 +32,12 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 18:47 | 9,575 / 11,584 | 82.66% | 693 / 2,871 | 24.14% | eighteen wrong operator debug-slot labels corrected to OnDebugDump; no coverage change |
 | 18:49 | 9,575 / 11,584 | 82.66% | 693 / 2,871 | 24.14% | nine operator UVW slots corrected to UVW_AddTransform; same folded-body check |
 
+| 18:50 | 9,575 / 11,584 | 82.66% | 693 / 2,871 | 24.14% | automatic checkpoint; no new batch since the previous row |
+| 18:51 | 9,614 / 11,584 | 82.99% | 693 / 2,871 | 24.14% | operator base layout pinned; 39 slots filled and fifteen classes completed |
+
 ## What is left for 100%
 
-- **2,009 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **1,970 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

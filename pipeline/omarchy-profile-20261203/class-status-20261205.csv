@@ -11,32 +11,32 @@ CMWnd_Button,0x00546390,0x005462DC,1,1,1,72,72,solved,
 CMWnd_Caption,0x005462F0,0x005462DC,1,1,1,72,71,unsolvable,1 of 72 slots unlabelled
 CMWnd_CenterImage,0x005464F8,0x005464BC,1,1,1,73,73,solved,
 CMWnd_CharacterList,0x0054687C,0x00546854,1,1,1,83,83,solved,
-CMWnd_Client,0x00546318,0x005462DC,1,1,1,77,76,unsolvable,1 of 77 slots unlabelled
+CMWnd_Client,0x00546318,0x005462DC,1,1,1,77,77,solved,
 CMWnd_CubeButton,0x005466B0,0x0054669C,1,1,1,74,72,unsolvable,2 of 74 slots unlabelled
-CMWnd_CubeCommonLayout,0x005468CC,0x005468B8,1,1,0,76,74,unsolvable,2 of 76 slots unlabelled
-CMWnd_CubeIngameScreen,0x005468B8,0x00546714,1,1,0,76,74,unsolvable,2 of 76 slots unlabelled
-CMWnd_CubeLayout,0x00546714,0x0054678C,1,1,1,75,74,unsolvable,1 of 75 slots unlabelled
-CMWnd_CubeMenu,0x0054650C,0x00546714,1,1,1,78,76,unsolvable,2 of 78 slots unlabelled
-CMWnd_CubeMenu_Chooser,0x005465D4,0x0054650C,1,1,1,78,76,unsolvable,2 of 78 slots unlabelled
-CMWnd_CubeMenu_ChooserBuilder,0x005465C0,0x0054650C,1,1,1,82,76,unsolvable,6 of 82 slots unlabelled
+CMWnd_CubeCommonLayout,0x005468CC,0x005468B8,1,1,0,76,75,unsolvable,1 of 76 slots unlabelled
+CMWnd_CubeIngameScreen,0x005468B8,0x00546714,1,1,0,76,75,unsolvable,1 of 76 slots unlabelled
+CMWnd_CubeLayout,0x00546714,0x0054678C,1,1,1,75,75,solved,
+CMWnd_CubeMenu,0x0054650C,0x00546714,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
+CMWnd_CubeMenu_Chooser,0x005465D4,0x0054650C,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
+CMWnd_CubeMenu_ChooserBuilder,0x005465C0,0x0054650C,1,1,1,82,77,unsolvable,5 of 82 slots unlabelled
 CMWnd_CubeMenu_Controller,0x005465E8,0x005464F8,1,1,1,73,73,solved,
-CMWnd_CubeMenu_Extra_Content,0x00546570,0x0054650C,1,1,1,78,76,unsolvable,2 of 78 slots unlabelled
-CMWnd_CubeMenu_Extra_Content_View,0x00546584,0x0054650C,1,1,1,79,77,unsolvable,2 of 79 slots unlabelled
-CMWnd_CubeMenu_Extra_Content_ViewText,0x005465AC,0x0054650C,1,1,1,78,76,unsolvable,2 of 78 slots unlabelled
-CMWnd_CubeMenu_Fork,0x00546520,0x0054650C,1,1,1,78,76,unsolvable,2 of 78 slots unlabelled
-CMWnd_CubeMenu_Friends,0x00546674,0x0054650C,1,1,1,78,76,unsolvable,2 of 78 slots unlabelled
-CMWnd_CubeMenu_Friends_TakeAction,0x00546688,0x0054650C,1,1,1,78,76,unsolvable,2 of 78 slots unlabelled
-CMWnd_CubeMenu_Live_Account,0x00546624,0x0054650C,1,1,1,78,76,unsolvable,2 of 78 slots unlabelled
-CMWnd_CubeMenu_Live_Login,0x00546638,0x0054650C,1,1,1,78,76,unsolvable,2 of 78 slots unlabelled
-CMWnd_CubeMenu_Live_Message,0x00546610,0x0054650C,1,1,1,78,76,unsolvable,2 of 78 slots unlabelled
-CMWnd_CubeMenu_Live_PassCode,0x0054664C,0x0054650C,1,1,1,78,76,unsolvable,2 of 78 slots unlabelled
-CMWnd_CubeMenu_Live_UpdateContentList,0x00546660,0x0054650C,1,1,1,78,76,unsolvable,2 of 78 slots unlabelled
+CMWnd_CubeMenu_Extra_Content,0x00546570,0x0054650C,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
+CMWnd_CubeMenu_Extra_Content_View,0x00546584,0x0054650C,1,1,1,79,78,unsolvable,1 of 79 slots unlabelled
+CMWnd_CubeMenu_Extra_Content_ViewText,0x005465AC,0x0054650C,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
+CMWnd_CubeMenu_Fork,0x00546520,0x0054650C,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
+CMWnd_CubeMenu_Friends,0x00546674,0x0054650C,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
+CMWnd_CubeMenu_Friends_TakeAction,0x00546688,0x0054650C,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
+CMWnd_CubeMenu_Live_Account,0x00546624,0x0054650C,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
+CMWnd_CubeMenu_Live_Login,0x00546638,0x0054650C,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
+CMWnd_CubeMenu_Live_Message,0x00546610,0x0054650C,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
+CMWnd_CubeMenu_Live_PassCode,0x0054664C,0x0054650C,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
+CMWnd_CubeMenu_Live_UpdateContentList,0x00546660,0x0054650C,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
 CMWnd_CubeMenu_Select_Profile,0x00546534,0x0054650C,1,1,1,78,78,solved,
-CMWnd_CubeMenu_Select_SaveGame,0x0054655C,0x0054650C,1,1,1,80,78,unsolvable,2 of 80 slots unlabelled
-CMWnd_CubeMenu_TextInput,0x00546548,0x0054650C,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
-CMWnd_CubeMeter,0x005466EC,0x00546728,1,1,1,72,71,unsolvable,1 of 72 slots unlabelled
+CMWnd_CubeMenu_Select_SaveGame,0x0054655C,0x0054650C,1,1,1,80,79,unsolvable,1 of 80 slots unlabelled
+CMWnd_CubeMenu_TextInput,0x00546548,0x0054650C,1,1,1,78,78,solved,
+CMWnd_CubeMeter,0x005466EC,0x00546728,1,1,1,72,72,solved,
 CMWnd_CubeOptionButton,0x005466C4,0x005466B0,1,1,1,74,72,unsolvable,2 of 74 slots unlabelled
-CMWnd_CubeOptionMeter,0x00546700,0x00546728,1,1,1,72,71,unsolvable,1 of 72 slots unlabelled
+CMWnd_CubeOptionMeter,0x00546700,0x00546728,1,1,1,72,72,solved,
 CMWnd_CubeRgn,0x00546728,0x005462DC,1,1,1,71,71,solved,
 CMWnd_CubeSecondaryRect,0x0054673C,0x00546728,1,1,1,71,71,solved,
 CMWnd_CubeText,0x005466D8,0x00546728,1,1,1,71,71,solved,
@@ -44,7 +44,7 @@ CMWnd_Desktop,0x0054637C,0x005462DC,1,1,1,71,71,solved,
 CMWnd_DragbarX,0x005463A4,0x005462DC,1,1,1,75,71,unsolvable,4 of 75 slots unlabelled
 CMWnd_DragbarY,0x005463B8,0x005463A4,1,1,1,75,71,unsolvable,4 of 75 slots unlabelled
 CMWnd_Edit,0x00546494,0x005462DC,1,1,1,73,71,unsolvable,2 of 73 slots unlabelled
-CMWnd_Explorer,0x005463F4,0x005463CC,1,1,1,83,78,unsolvable,5 of 83 slots unlabelled
+CMWnd_Explorer,0x005463F4,0x005463CC,1,1,1,83,79,unsolvable,4 of 83 slots unlabelled
 CMWnd_FileRequester,0x00546408,0x00546368,1,1,1,74,72,unsolvable,2 of 74 slots unlabelled
 CMWnd_GfxButton,0x00546458,0x00546390,1,1,1,74,72,unsolvable,2 of 74 slots unlabelled
 CMWnd_GfxRect,0x00546480,0x00546368,1,1,1,73,71,unsolvable,2 of 73 slots unlabelled
@@ -52,12 +52,12 @@ CMWnd_GfxText,0x0054646C,0x00546304,1,1,1,72,71,unsolvable,1 of 72 slots unlabel
 CMWnd_GfxWindow,0x00546444,0x00546368,1,1,1,72,71,unsolvable,1 of 72 slots unlabelled
 CMWnd_L2Client,0x0054682C,0x005462DC,1,1,1,72,72,solved,
 CMWnd_L2ClientContainer,0x00546840,0x00546318,1,1,1,79,79,solved,
-CMWnd_List,0x005463CC,0x00546318,1,1,1,79,78,unsolvable,1 of 79 slots unlabelled
+CMWnd_List,0x005463CC,0x00546318,1,1,1,79,79,solved,
 CMWnd_List2,0x00546854,0x005462DC,1,1,1,82,79,unsolvable,3 of 82 slots unlabelled
-CMWnd_Mission_Collectables,0x00546908,0x005468CC,1,0,0,76,75,unsolvable,1 of 76 slots unlabelled
-CMWnd_Mission_Inventory,0x005468F4,0x005468CC,1,1,0,76,74,unsolvable,2 of 76 slots unlabelled
-CMWnd_Mission_Map,0x0054691C,0x005468B8,1,1,0,76,74,unsolvable,2 of 76 slots unlabelled
-CMWnd_Mission_Objectives,0x005468E0,0x005468CC,1,1,0,76,74,unsolvable,2 of 76 slots unlabelled
+CMWnd_Mission_Collectables,0x00546908,0x005468CC,1,0,0,76,76,solved,
+CMWnd_Mission_Inventory,0x005468F4,0x005468CC,1,1,0,76,75,unsolvable,1 of 76 slots unlabelled
+CMWnd_Mission_Map,0x0054691C,0x005468B8,1,1,0,76,75,unsolvable,1 of 76 slots unlabelled
+CMWnd_Mission_Objectives,0x005468E0,0x005468CC,1,1,0,76,75,unsolvable,1 of 76 slots unlabelled
 CMWnd_ModBitmap,0x00546818,0x005462DC,1,1,1,71,71,solved,
 CMWnd_ModBriefing,0x00546890,0x005462DC,1,1,1,71,71,solved,
 CMWnd_ModButton,0x0054669C,0x00546390,1,1,1,74,72,unsolvable,2 of 74 slots unlabelled

@@ -439,6 +439,7 @@ CMWnd_CubeCommonLayout,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,478
 CMWnd_CubeCommonLayout,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_CubeCommonLayout,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeCommonLayout,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_CubeCommonLayout,+0x120,GetListItem,P5/Projects/Main/GameWorld/MWinCtrlMod.h,177,high,inherits CMWnd_CubeLayout +0x120: identical function address 0x000fa2b0 at the identical offset
 CMWnd_CubeIngameScreen,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_CubeIngameScreen,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeIngameScreen,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -502,6 +503,7 @@ CMWnd_CubeIngameScreen,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,478
 CMWnd_CubeIngameScreen,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_CubeIngameScreen,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeIngameScreen,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_CubeIngameScreen,+0x120,GetListItem,P5/Projects/Main/GameWorld/MWinCtrlMod.h,177,high,inherits CMWnd_CubeLayout +0x120: identical function address 0x000fa2b0 at the identical offset
 CMWnd_CubeLayout,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_CubeLayout,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeLayout,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -628,6 +630,7 @@ CMWnd_CubeMenu,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,478,high,in
 CMWnd_CubeMenu,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_CubeMenu,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeMenu,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_CubeMenu,+0x120,GetListItem,P5/Projects/Main/GameWorld/MWinCtrlMod.h,177,high,inherits CMWnd_CubeLayout +0x120: identical function address 0x000fa2b0 at the identical offset
 CMWnd_CubeMenu_Chooser,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_CubeMenu_Chooser,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeMenu_Chooser,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -752,6 +755,7 @@ CMWnd_CubeMenu_ChooserBuilder,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindow
 CMWnd_CubeMenu_ChooserBuilder,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_CubeMenu_ChooserBuilder,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeMenu_ChooserBuilder,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_CubeMenu_ChooserBuilder,+0x120,GetListItem,P5/Projects/Main/GameWorld/MWinCtrlMod.h,177,high,inherits CMWnd_CubeLayout +0x120: identical function address 0x000fa2b0 at the identical offset
 CMWnd_CubeMenu_Controller,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_CubeMenu_Controller,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeMenu_Controller,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -1001,6 +1005,7 @@ CMWnd_CubeMenu_Extra_Content_ViewText,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win
 CMWnd_CubeMenu_Extra_Content_ViewText,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_CubeMenu_Extra_Content_ViewText,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeMenu_Extra_Content_ViewText,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_CubeMenu_Extra_Content_ViewText,+0x120,GetListItem,P5/Projects/Main/GameWorld/MWinCtrlMod.h,177,high,inherits CMWnd_CubeLayout +0x120: identical function address 0x000fa2b0 at the identical offset
 CMWnd_CubeMenu_Fork,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_CubeMenu_Fork,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeMenu_Fork,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -1063,6 +1068,7 @@ CMWnd_CubeMenu_Fork,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,478,hi
 CMWnd_CubeMenu_Fork,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_CubeMenu_Fork,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeMenu_Fork,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_CubeMenu_Fork,+0x120,GetListItem,P5/Projects/Main/GameWorld/MWinCtrlMod.h,177,high,inherits CMWnd_CubeLayout +0x120: identical function address 0x000fa2b0 at the identical offset
 CMWnd_CubeMenu_Friends,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_CubeMenu_Friends,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeMenu_Friends,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -1310,6 +1316,7 @@ CMWnd_CubeMenu_Live_Login,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,
 CMWnd_CubeMenu_Live_Login,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_CubeMenu_Live_Login,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeMenu_Live_Login,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_CubeMenu_Live_Login,+0x120,GetListItem,P5/Projects/Main/GameWorld/MWinCtrlMod.h,177,high,inherits CMWnd_CubeLayout +0x120: identical function address 0x000fa2b0 at the identical offset
 CMWnd_CubeMenu_Live_Message,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_CubeMenu_Live_Message,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeMenu_Live_Message,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -1372,6 +1379,7 @@ CMWnd_CubeMenu_Live_Message,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.
 CMWnd_CubeMenu_Live_Message,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_CubeMenu_Live_Message,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeMenu_Live_Message,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_CubeMenu_Live_Message,+0x120,GetListItem,P5/Projects/Main/GameWorld/MWinCtrlMod.h,177,high,inherits CMWnd_CubeLayout +0x120: identical function address 0x000fa2b0 at the identical offset
 CMWnd_CubeMenu_Live_PassCode,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_CubeMenu_Live_PassCode,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeMenu_Live_PassCode,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -1434,6 +1442,7 @@ CMWnd_CubeMenu_Live_PassCode,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows
 CMWnd_CubeMenu_Live_PassCode,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_CubeMenu_Live_PassCode,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeMenu_Live_PassCode,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_CubeMenu_Live_PassCode,+0x120,GetListItem,P5/Projects/Main/GameWorld/MWinCtrlMod.h,177,high,inherits CMWnd_CubeLayout +0x120: identical function address 0x000fa2b0 at the identical offset
 CMWnd_CubeMenu_Live_UpdateContentList,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_CubeMenu_Live_UpdateContentList,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeMenu_Live_UpdateContentList,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -1496,6 +1505,7 @@ CMWnd_CubeMenu_Live_UpdateContentList,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win
 CMWnd_CubeMenu_Live_UpdateContentList,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_CubeMenu_Live_UpdateContentList,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeMenu_Live_UpdateContentList,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_CubeMenu_Live_UpdateContentList,+0x120,GetListItem,P5/Projects/Main/GameWorld/MWinCtrlMod.h,177,high,inherits CMWnd_CubeLayout +0x120: identical function address 0x000fa2b0 at the identical offset
 CMWnd_CubeMenu_Select_Profile,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_CubeMenu_Select_Profile,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeMenu_Select_Profile,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -2394,6 +2404,7 @@ CMWnd_Explorer,+0x104,OnProcessScanKey,P5/Shared/MOS/Classes/Win/MWindows.h,476,
 CMWnd_Explorer,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_Explorer,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_Explorer,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_Explorer,+0x11C,CreateClient,P5/Shared/MOS/Classes/Win/MWindows.h,956,high,inherits CMWnd_List +0x11C: identical function address 0x0019e990 at the identical offset
 CMWnd_FileRequester,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_FileRequester,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_FileRequester,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -3067,6 +3078,7 @@ CMWnd_Mission_Map,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,478,high
 CMWnd_Mission_Map,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_Mission_Map,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_Mission_Map,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_Mission_Map,+0x120,GetListItem,P5/Projects/Main/GameWorld/MWinCtrlMod.h,177,high,inherits CMWnd_CubeLayout +0x120: identical function address 0x000fa2b0 at the identical offset
 CMWnd_Mission_Objectives,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_Mission_Objectives,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_Mission_Objectives,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset

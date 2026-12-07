@@ -44,10 +44,11 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:01 | 9,860 / 11,584 | 85.12% | 694 / 2,871 | 24.17% | BSP2 Phys_IntersectSphere named between its two labelled neighbours |
 | 19:05 | 9,937 / 11,580 | 85.81% | 694 / 2,871 | 24.17% | four phantom base rows trimmed; 78 item-block slots labelled |
 | 19:07 | 9,937 / 11,580 | 85.81% | 700 / 2,871 | 24.38% | six observed functions named from their already-pinned slots |
+| 19:09 | 9,979 / 11,580 | 86.17% | 700 / 2,871 | 24.38% | model physics block filled from the BSP4 anchors; 42 slots |
 
 ## What is left for 100%
 
-- **1,643 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **1,601 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

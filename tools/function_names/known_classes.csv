@@ -31,7 +31,7 @@ CMWnd_CubeMenu_Live_Login,0x00546638,0x0054650C,1,1,1,78,75,unsolvable,3 of 78 s
 CMWnd_CubeMenu_Live_Message,0x00546610,0x0054650C,1,1,1,78,74,unsolvable,4 of 78 slots unlabelled
 CMWnd_CubeMenu_Live_PassCode,0x0054664C,0x0054650C,1,1,1,78,75,unsolvable,3 of 78 slots unlabelled
 CMWnd_CubeMenu_Live_UpdateContentList,0x00546660,0x0054650C,1,1,1,78,75,unsolvable,3 of 78 slots unlabelled
-CMWnd_CubeMenu_Select_Profile,0x00546534,0x0054650C,1,1,1,78,76,unsolvable,2 of 78 slots unlabelled
+CMWnd_CubeMenu_Select_Profile,0x00546534,0x0054650C,1,1,1,78,77,unsolvable,1 of 78 slots unlabelled
 CMWnd_CubeMenu_Select_SaveGame,0x0054655C,0x0054650C,1,1,1,80,76,unsolvable,4 of 80 slots unlabelled
 CMWnd_CubeMenu_TextInput,0x00546548,0x0054650C,1,1,1,78,75,unsolvable,3 of 78 slots unlabelled
 CMWnd_CubeMeter,0x005466EC,0x00546728,1,1,1,72,69,unsolvable,3 of 72 slots unlabelled
@@ -167,7 +167,7 @@ CXR_BlockNav_Grid,0x00546C50,0x0053A210,1,1,0,11,5,unsolvable,6 of 11 slots unla
 CXR_BlockNav_GridBuilder,0x00546C64,0x0053A210,1,1,0,25,4,unsolvable,21 of 25 slots unlabelled
 CXR_BlockNav_Grid_GameWorld,0x00546958,0x00546C50,1,1,0,13,6,unsolvable,7 of 13 slots unlabelled
 CXR_EngineImpl,0x00545D8C,0x0053A210,1,1,0,61,60,unsolvable,1 of 61 slots unlabelled
-CXR_Model_BSP2,0x00545F80,0x0053A210,1,1,0,87,44,unsolvable,43 of 87 slots unlabelled
+CXR_Model_BSP2,0x00545F80,0x0053A210,1,1,0,87,45,unsolvable,42 of 87 slots unlabelled
 CXR_Model_BSP4,0x00545F1C,0x0053A210,1,1,1,48,39,unsolvable,9 of 48 slots unlabelled
 CXR_Model_Debris,0x00546138,0x0053A210,1,1,1,40,37,unsolvable,3 of 40 slots unlabelled
 CXR_Model_ExplosionDebris,0x00546160,0x00546138,1,0,0,40,37,unsolvable,3 of 40 slots unlabelled

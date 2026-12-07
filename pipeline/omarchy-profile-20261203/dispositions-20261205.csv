@@ -2164,7 +2164,7 @@ va,status,basis,reason,symbol
 0x003a92a0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x003a9ff0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003aa2f0,named,,,cxr_model_bsp2_phys_intersect_line
-0x003aa6d0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x003aa6d0,named,,,cxr_model_bsp2_phys_intersect_sphere
 0x003aa8e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003aaae0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003aacb0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,

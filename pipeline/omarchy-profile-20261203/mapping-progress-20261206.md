@@ -89,10 +89,11 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:07 | 10,614 / 11,580 | 91.66% | 702 / 2,871 | 24.45% | two conflicting slot names resolved; a test now forbids them |
 | 20:10 | 10,628 / 11,580 | 91.78% | 702 / 2,871 | 24.45% | automatic checkpoint; numbers moved since the previous row |
 | 20:10 | 10,628 / 11,580 | 91.78% | 702 / 2,871 | 24.45% | world client and server rows aligned to their declarations; fourteen slots |
+| 20:13 | 10,643 / 11,580 | 91.91% | 702 / 2,871 | 24.45% | deduplicated declaration order fills fifteen world slots |
 
 ## What is left for 100%
 
-- **952 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **937 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

@@ -105,6 +105,7 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:30 | 10,705 / 11,580 | 92.44% | 702 / 2,871 | 24.45% | Xbox render context complete; seventy percent of classes solved |
 | 20:30 | 10,705 / 11,580 | 92.44% | 702 / 2,871 | 24.45% | automatic checkpoint; numbers moved since the previous row |
 | 20:32 | 10,707 / 11,580 | 92.46% | 702 / 2,871 | 24.45% | decal container complete; two positional virtuals |
+| 20:36 | 10,707 / 11,580 | 92.46% | 703 / 2,871 | 24.49% | BSP2 medium body gains its symbol row |
 
 ## What is left for 100%
 

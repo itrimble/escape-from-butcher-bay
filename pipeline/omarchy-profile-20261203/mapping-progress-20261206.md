@@ -43,6 +43,7 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:00 | 9,858 / 11,584 | 85.10% | 693 / 2,871 | 24.14% | automatic checkpoint; no new batch since the previous row |
 | 19:01 | 9,860 / 11,584 | 85.12% | 694 / 2,871 | 24.17% | BSP2 Phys_IntersectSphere named between its two labelled neighbours |
 | 19:05 | 9,937 / 11,580 | 85.81% | 694 / 2,871 | 24.17% | four phantom base rows trimmed; 78 item-block slots labelled |
+| 19:07 | 9,937 / 11,580 | 85.81% | 700 / 2,871 | 24.38% | six observed functions named from their already-pinned slots |
 
 ## What is left for 100%
 
@@ -50,7 +51,7 @@ labelled as such. The table is the running record, so a row is never edited afte
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.
-- **2,177 observed functions still unnamed.** Every one carries a written reason; none is a
+- **2,171 observed functions still unnamed.** Every one carries a written reason; none is a
   deferred stamp. They need a reader per body, roughly 3-5 names per 40 bodies at the measured rate.
 - **22,041 never-observed functions.** The literal objective includes them, but no capture has
   seen them, so no call-site or slot anchor exists. Reaching them needs a new capture strategy

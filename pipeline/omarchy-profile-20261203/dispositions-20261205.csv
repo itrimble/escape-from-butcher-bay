@@ -114,7 +114,7 @@ va,status,basis,reason,symbol
 0x0002e790,named,,,ctexture_context_mrtc_get_runtime_class
 0x0002e800,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0002e9c0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x0002eee0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x0002eee0,named,,,cxr_skeletoninstance_get_runtime_class
 0x0002f000,named,,,ctexturecontainer_screen_mrtc_get_runtime_class
 0x0002f0a0,named,,,cxr_surface_context_mrtc_get_runtime_class
 0x0002f700,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -932,7 +932,7 @@ va,status,basis,reason,symbol
 0x00194150,named,,,cmwnd_add_child
 0x00194430,named,,,cmwnd_bring_to_top
 0x001945b0,named,,,cmwnd_kill_focus
-0x00194620,rejected,reviewed,"mid-function entry: 0x00194620 is CMWnd slot +0x03C (SetFocus, labelled in known_cmwnd_slots.csv) but sits inside sub_001945B0's range 0x001945B0-0x00194674 behind int3 padding, so a symbol row there splits the parser's function count to 549/819; the name stays in the slot table only",
+0x00194620,named,,,cmwnd_set_focus
 0x00194690,named,,,gui_window_child_at
 0x001947b0,named,,,cmwnd_clear
 0x00194850,named,,,cmwnd_do_create
@@ -1976,7 +1976,7 @@ va,status,basis,reason,symbol
 0x0035c310,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0035d9e0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0035da40,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x0035daa0,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x0035daa0,named,,,cxr_model_bsp2_view_get_interface
 0x0035dac0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0035db40,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0035dbb0,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2009,7 +2009,7 @@ va,status,basis,reason,symbol
 0x00368040,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00368200,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003686a0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00368b60,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00368b60,named,,,cxr_model_sky_pre_render
 0x00368c20,named,,,cxr_model_sky_on_render
 0x00369250,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003696b0,named,,,cxr_model_sky_get_interface
@@ -2114,8 +2114,8 @@ va,status,basis,reason,symbol
 0x0039e310,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x0039ea80,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0039eb20,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x0039eb70,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x0039ec80,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x0039eb70,named,,,cxr_model_bsp2_get_param
+0x0039ec80,named,,,cxr_model_bsp2_get_bound_box
 0x0039eda0,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0039f270,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0039f3b0,rejected,reviewed,"no distinctive literal, constant or named callee",

@@ -88,7 +88,7 @@ CMWnd_Window,0x00546368,0x005462DC,1,1,1,72,72,solved,
 CMWnd_XMDView,0x00546430,0x0054641C,1,0,0,72,72,solved,
 CMapData,0x005469D0,0x0053A210,1,1,1,62,36,unsolvable,26 of 62 slots unlabelled
 CParser,0x00545B98,0x0053A210,1,0,0,5,5,solved,
-CPerfGraph,0x00545BFC,0x0053A210,1,1,1,13,10,unsolvable,3 of 13 slots unlabelled
+CPerfGraph,0x00545BFC,0x0053A210,1,1,1,13,13,solved,
 CRPG_Object,0x00545FE4,0x0053A210,1,1,1,21,21,solved,
 CRPG_Object_Ammo,0x005460FC,0x00545FF8,1,1,1,71,53,unsolvable,18 of 71 slots unlabelled
 CRPG_Object_Char,0x00545FD0,0x00545FE4,1,1,1,22,22,solved,
@@ -114,15 +114,15 @@ CSystemWin32,0x00545AF8,0x0053A210,1,0,0,59,30,unsolvable,29 of 59 slots unlabel
 CTexture,0x00545B34,0x0053A210,1,1,1,5,5,solved,
 CTextureContainer_Blur,0x00545CC4,0x0053A30C,1,0,0,29,22,unsolvable,7 of 29 slots unlabelled
 CTextureContainer_EnginePortals,0x00545E54,0x0053A210,1,1,1,24,22,unsolvable,2 of 24 slots unlabelled
-CTextureContainer_Plain,0x00545B70,0x0053A210,1,1,1,30,12,unsolvable,18 of 30 slots unlabelled
+CTextureContainer_Plain,0x00545B70,0x0053A210,1,1,1,30,14,unsolvable,16 of 30 slots unlabelled
 CTextureContainer_RenderCallback,0x00545ECC,0x0053A30C,1,1,1,24,22,unsolvable,2 of 24 slots unlabelled
 CTextureContainer_Screen,0x00545DF0,0x0053A30C,1,1,1,25,23,unsolvable,2 of 25 slots unlabelled
 CTextureContainer_ScreenCopy,0x00545E18,0x00545DF0,1,1,1,25,23,unsolvable,2 of 25 slots unlabelled
 CTextureContainer_ShadowDecals,0x00545DC8,0x0053A30C,1,1,1,29,23,unsolvable,6 of 29 slots unlabelled
 CTextureContainer_Video_XMV,0x00545B0C,0x0053A2F8,1,1,1,39,27,unsolvable,12 of 39 slots unlabelled
-CTextureContainer_VirtualXTC,0x00545BAC,0x0053A210,1,1,1,22,12,unsolvable,10 of 22 slots unlabelled
-CTextureContainer_VirtualXTC2,0x00545BE8,0x0053A210,1,1,1,26,18,unsolvable,8 of 26 slots unlabelled
-CTextureContext,0x00545BD4,0x0053A210,1,1,1,40,27,unsolvable,13 of 40 slots unlabelled
+CTextureContainer_VirtualXTC,0x00545BAC,0x0053A210,1,1,1,22,14,unsolvable,8 of 22 slots unlabelled
+CTextureContainer_VirtualXTC2,0x00545BE8,0x0053A210,1,1,1,26,26,solved,
+CTextureContext,0x00545BD4,0x0053A210,1,1,1,40,40,solved,
 CWBN_SearchResult,0x0054696C,0x0053A210,1,0,0,12,9,unsolvable,3 of 12 slots unlabelled
 CWClient_Mod,0x005462B4,0x00546C00,1,1,0,373,339,unsolvable,34 of 373 slots unlabelled
 CWFrontEnd_Mod,0x005464A8,0x0053BD70,1,1,0,65,34,unsolvable,31 of 65 slots unlabelled

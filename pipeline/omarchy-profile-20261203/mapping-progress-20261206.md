@@ -281,6 +281,19 @@ labelled as such. The table is the running record, so a row is never edited afte
 
 | 09:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
 
+| 09:20 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 09:30 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 09:40 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 09:50 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 10:00 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 10:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+| 10:16 | 10,827 / 11,580 | 93.50% | 706 / 2,871 | 24.59% | the PC build's exported vtables name 28 slots; three classes complete |
+
 ## What is left for 100%
 
 - **781 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol

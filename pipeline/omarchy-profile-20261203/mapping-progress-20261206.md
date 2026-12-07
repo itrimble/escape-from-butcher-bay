@@ -37,10 +37,11 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 18:53 | 9,622 / 11,584 | 83.06% | 693 / 2,871 | 24.14% | four more CMWnd subclasses completed; eight slots |
 | 18:54 | 9,668 / 11,584 | 83.46% | 693 / 2,871 | 24.14% | three CRPG base slots named; inheritance adds 42, two classes complete |
 | 18:56 | 9,841 / 11,584 | 84.95% | 693 / 2,871 | 24.14% | model base layout from FogVolume applied; 173 slots |
+| 18:58 | 9,858 / 11,584 | 85.10% | 693 / 2,871 | 24.14% | eighteen CubeMenu ProcessKey overrides labelled |
 
 ## What is left for 100%
 
-- **1,743 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **1,726 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

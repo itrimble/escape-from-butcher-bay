@@ -19,6 +19,8 @@ labelled as such. The table is the running record, so a row is never edited afte
 
 
 
+
+
 | 18:07 | 8,067 / 11,629 | 69.37% | 688 / 2,871 | 23.96% | session start; `CRenderContextCapture` batch was already committed on the branch |
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
@@ -45,9 +47,8 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:05 | 9,937 / 11,580 | 85.81% | 694 / 2,871 | 24.17% | four phantom base rows trimmed; 78 item-block slots labelled |
 | 19:07 | 9,937 / 11,580 | 85.81% | 700 / 2,871 | 24.38% | six observed functions named from their already-pinned slots |
 | 19:09 | 9,979 / 11,580 | 86.17% | 700 / 2,871 | 24.38% | model physics block filled from the BSP4 anchors; 42 slots |
-| 19:11 | 9,979 / 11,580 | 86.17% | 702 / 2,871 | 24.45% | two model collision implementations named from the new physics labels |
-
 | 19:10 | 9,979 / 11,580 | 86.17% | 700 / 2,871 | 24.38% | automatic checkpoint; no new batch since the previous row |
+| 19:11 | 9,979 / 11,580 | 86.17% | 702 / 2,871 | 24.45% | two model collision implementations named from the new physics labels |
 
 ## What is left for 100%
 

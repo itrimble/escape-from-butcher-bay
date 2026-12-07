@@ -202,7 +202,7 @@ CXR_Shader,0x00546C14,0x0053A210,1,1,0,22,11,unsolvable,11 of 22 slots unlabelle
 CXR_Skeleton,0x00545E7C,0x0053A210,1,1,1,5,5,solved,
 CXR_SkeletonInstance,0x00545C60,0x0053A210,1,1,1,5,5,solved,
 CXR_SurfaceContext,0x00545E2C,0x0053A210,1,1,1,28,13,unsolvable,15 of 28 slots unlabelled
-CXR_TriangleMeshDecalContainer,0x00545EE0,0x0053A210,1,1,1,7,5,unsolvable,2 of 7 slots unlabelled
+CXR_TriangleMeshDecalContainer,0x00545EE0,0x0053A210,1,1,1,7,7,solved,
 CXR_VBContext,0x00545C88,0x0053A210,1,1,1,25,15,unsolvable,10 of 25 slots unlabelled
 CXR_VBManager,0x00545C9C,0x0053A210,1,1,1,5,5,solved,
 CXR_VBOperator_Debug_Normals,0x00545DB4,0x0053A210,1,1,1,15,15,solved,

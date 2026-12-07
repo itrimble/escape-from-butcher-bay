@@ -2461,6 +2461,7 @@ CMWnd_FileRequester,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,478,hi
 CMWnd_FileRequester,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_FileRequester,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_FileRequester,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_FileRequester,+0x11C,Create,P5/Shared/MOS/Classes/Win/MWindows.h,733,high,inherits CMWnd_Window +0x11C: identical function address 0x0019c190 at the identical offset
 CMWnd_GfxButton,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_GfxButton,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_GfxButton,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -2581,6 +2582,7 @@ CMWnd_GfxRect,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,478,high,inh
 CMWnd_GfxRect,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_GfxRect,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_GfxRect,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_GfxRect,+0x11C,Create,P5/Shared/MOS/Classes/Win/MWindows.h,733,high,inherits CMWnd_Window +0x11C: identical function address 0x0019c190 at the identical offset
 CMWnd_GfxText,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_GfxText,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_GfxText,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset

@@ -1911,7 +1911,7 @@ va,status,basis,reason,symbol
 0x0033b8c0,named,,,cxr_engine_impl_get_sc
 0x0033b8d0,named,,,cxr_engine_impl_vbm_end
 0x0033b930,named,,,cxr_engine_impl_vbm_begin
-0x0033b990,rejected,reviewed,has 1 distinctive literal(s); candidate for string_match,
+0x0033b990,named,,,cxr_engine_impl_on_precache
 0x0033bad0,named,,,cxr_engine_impl_vbm_clear_dependencies
 0x0033bff0,named,,,cxr_engine_impl_engine_build_view_context
 0x0033c5a0,named,,,cxr_engine_impl_engine_set_current_vc

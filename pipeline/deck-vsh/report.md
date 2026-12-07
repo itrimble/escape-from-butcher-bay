@@ -66,6 +66,14 @@ C. Register operands only: that is the form every lifted divide materialises,
 and anything else is still reported by the crash path. The first eight hits log
 `[DIV] guest div by zero at host pc ... -> 0 (arm64 SDIV result)`.
 
+The guard was exercised on the same binary in a Linux desktop run (RX 6600 XT,
+Mesa 26.2.2) at 1280x800: two `[DIV]` lines appeared immediately after
+`Pa1_TheDream` loaded, the guest continued, and the run held 59.68-60.04 fps for
+60 s (5,942,660 batches, `gpu_vsh == drawn`, `declined=0`). Log:
+`pipeline/linux-desktop-20261207.log`. That run loaded the repository's whole
+mods directory, where `zoom-lens` takes the shared viewport hook from
+`widescreen-16x10`, so its framing is not the 16:10 evidence.
+
 ## The 16:10 frame
 
 The guest still renders its 16:10 projection into the 640x480 buffer. The
@@ -82,7 +90,7 @@ projection is undone exactly as on the Metal path. The capture uses the existing
 | host | result |
 |---|---|
 | macOS | `ctest` 10/10, Metal unchanged |
-| omarchy (Mesa 26.2.2, RX 6600 XT) | `build-deck` and `build-default` clean, `ctest` 6/6 |
+| omarchy (Mesa 26.2.2, RX 6600 XT) | `build-deck` and `build-default` clean, `ctest` 6/6; 1280x800 run at 59.68-60.04 fps, guard fired twice |
 | Deck (Van Gogh, Mesa 26.1.2, GL 4.6) | 120 s fault-free `Pa1_TheDream` at 1280x800 |
 
 Deck run, `Pa1_TheDream`, X11 backend in the Deck's 1280x800 desktop session with

@@ -52,10 +52,13 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:13 | 9,996 / 11,580 | 86.32% | 702 / 2,871 | 24.45% | seventeen CubeMenu SetDynamicLocalKey slots labelled; one class complete |
 | 19:15 | 10,179 / 11,580 | 87.90% | 702 / 2,871 | 24.45% | CMWnd override sweep: 183 slots across the window subclasses; eight classes complete |
 | 19:18 | 10,314 / 11,580 | 89.07% | 702 / 2,871 | 24.45% | getters, destructors, OnPrecache and family base offsets; 135 slots |
+| 19:21 | 10,347 / 11,580 | 89.35% | 702 / 2,871 | 24.45% | CObj names normalised; 33 twin-body labels; one class complete |
+
+| 19:20 | 10,314 / 11,580 | 89.07% | 702 / 2,871 | 24.45% | automatic checkpoint; no new batch since the previous row |
 
 ## What is left for 100%
 
-- **1,266 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **1,233 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

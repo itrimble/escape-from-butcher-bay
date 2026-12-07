@@ -1,10 +1,12 @@
-# Deck 1280x800 after the resident depth-stencil fix
+# Deck 1280x800: resident depth, the real SIGFPE, and a gameplay frame
 
-Build: `main` at `22f8b6c` plus the resident-default fix, cross-built on
-omarchy-ai (x86_64, Release). Deployed to `steamdeck.local:~/efbb/` with
+Build: branch `fix/deck-sigfpe-div-guard` — `main` at `22f8b6c`, the zoom-lens
+and Deck-evidence commits of PR #3, the resident depth-stencil default of PR #4,
+the SIGFPE guard, and a present-aspect fix — cross-built on omarchy (x86_64,
+Release) as `build-deck`. Deployed to `steamdeck.local:~/efbb/` with
 `mods/widescreen-16x10/widescreen_16x10.so`.
 
-## Root cause
+## Root cause: resident depth-stencil off on Linux
 
 `src/main.c` seeded `RECOMP_NV2A_FIXED_DEPTH` and `RECOMP_NV2A_GPU_STENCIL`
 inside `#ifdef __APPLE__`. On Linux neither was set, so `prepare_fixed_depth()`
@@ -18,78 +20,127 @@ equalled `drawn`.
 ## Fix
 
 `src/main.c` seeds both defaults on every platform (overwrite 0, so an explicit
-user value still wins). `src/nv2a_gl.c` now says which gate failed and with what
-GL state: `resident setup skipped: <reason> (gl error 0xNNNN)`, a one-line
+user value still wins). `src/nv2a_gl.c` says which gate failed and with what GL
+state: `resident setup skipped: <reason> (gl error 0xNNNN)`, a one-line
 `resident depth-stencil off:` summary of `fixed_depth`, `defer_color`,
 `clip_control`, `read_depth_stencil`, `depth_clamp`, programs 3/4, plus the
 `glCheckFramebufferStatus` enum when the resident framebuffer is incomplete and
 the program info log when a link fails.
+
+## The `SIGFPE`: a guest divide by zero, not the APU MMIO trap
+
+The old gdb stop in `sub_004A0837+310` (`movzbl (%rdx,%rsi,1)`, `rsi=0xfe801100`)
+is a normal trapped APU MMIO read: `0xFE801100` is inside the APU register
+window, `rdx` is the APU RAM pointer (`0x7ffea8000000`), and gdb intercepts the
+SIGSEGV before `on_fault()` can emulate it. With SIGSEGV and SIGBUS passed to
+the title's own handler, gdb stops on the fault that actually ends the process:
+
+    Thread 32 "guest" received signal SIGFPE, Arithmetic exception.
+    0x0000555557a31b5b in sub_00416160 ()
+    => 0x555557a31b5b <sub_00416160+810>:  div %rcx
+    rax 0x0   rdx 0x0   rcx 0x0
+    #0 sub_00416160  #1 sub_002FA840  #2 sub_002F3AA0  #3 sub_0041EAE0
+    #4 bridge_run_thread_inline  #5 bridge_thread_main
+
+`sub_00416160` is the lifted CRT 64-bit signed divide helper (`_alldiv`); the
+call at `sub_002FA840+0x3BD` rounds a count up to `esi`, and `esi` is zero. The
+faulting thread is a guest worker `PsCreateSystemThreadEx #5` started at
+`0x0041EAE0` with context `0x002F3AA0` — not the DSOUND/APU thread of the earlier
+stop. The lifter emits C
+`/` and `%` for a guest `div`/`idiv`: arm64's `SDIV` returns 0 and the Mac
+carries on, while x86-64 raises `#DE` and the process dies. It is a race with
+the level stream — it hit twice in the previous session and once here — which is
+why the same level sometimes loads and sometimes dies.
+
+Evidence: `deck-gdb-sigfpe-20261207.log` (pre-fix binary, dies on the divide)
+and `deck-gdb-divguard-20261207.log` (same delayed-warp recipe on this build,
+runs to the timeout with no signal).
+
+## Fix: complete the divide with the arm64 result
+
+`xboxrecomp/src/platform/posix_div_guard.c`, called from the SIGFPE handler in
+`src/main.c` before the generic crash path, decodes the faulting `div`/`idiv`.
+When the divisor is zero it writes quotient 0 and remainder 0, advances RIP past
+the instruction and resumes — the arm64 `SDIV` result, without editing re-lifted
+C. Register operands only: that is the form every lifted divide materialises,
+and anything else is still reported by the crash path. The first eight hits log
+`[DIV] guest div by zero at host pc ... -> 0 (arm64 SDIV result)`.
+
+## The 16:10 frame
+
+The guest still renders its 16:10 projection into the 640x480 buffer. The
+framebuffer window pinned the SDL logical size to 640x480, and sdl2-compat
+letterboxes that 4:3 box inside a 16:10 window, so the Deck showed a pillarboxed
+image and `SDL_RenderReadPixels` (which reads the viewport) returned a one-sided
+crop. `fb_present_sdl.c` now sizes the logical box from `RECOMP_WS_ASPECT`
+(640x400 at 1.6): a 1280x800 window takes the whole frame and the anamorphic
+projection is undone exactly as on the Metal path. The capture uses the existing
+`RECOMP_SDL_FRAME_CAPTURE` path; no new renderer or capture code.
 
 ## Verified
 
 | host | result |
 |---|---|
 | macOS | `ctest` 10/10, Metal unchanged |
-| omarchy (Mesa 26.2.2, RX 6600 XT) | `ctest` 6/6, builds clean |
-| Deck (Van Gogh, Mesa 26.1.2, GL 4.6) | `[NV2A GL] resident depth-stencil on`, `gpu_vsh` equals `drawn` |
+| omarchy (Mesa 26.2.2, RX 6600 XT) | `build-deck` and `build-default` clean, `ctest` 6/6 |
+| Deck (Van Gogh, Mesa 26.1.2, GL 4.6) | 120 s fault-free `Pa1_TheDream` at 1280x800 |
 
-Deck numbers at 1280x800 with the widescreen `.so` loaded and the game in its
-gamescope session (X11 backend), started with a throwaway data directory:
+Deck run, `Pa1_TheDream`, X11 backend in the Deck's 1280x800 desktop session with
+the widescreen `.so` loaded and a throwaway data directory:
 
-| level | `gpu_vsh` / `drawn` | depth writes | FPS |
-|---|---|---|---|
-| `Pa1_Intro` | 688,188 / 688,188 | 139,519 | 60 |
-| `Pa1_Pit` | 2,134,343 / 2,180,939 | 265,615 | 19–36 |
-| `Pa1_TheDream` (before the crash) | 682,380 / 682,380 | 140,308 | 60 |
+| `gpu_vsh` / `drawn` | depth writes | present | `declined` | duration |
+|---|---|---|---|---|
+| 14,849,389 / 14,849,389 | 985,570 | 59.80–60.05 fps | 0 | 120 s after scene ready |
 
-`declined=0` throughout and the only non-VSH batches are ones the GL VSH path
-cannot represent (`drawn - gpu_vsh` is 0.0–2.1%); this is the first time the
-Deck has drawn the world through the GPU VSH path at all.
+There are zero `[FAULT]`/SIGFPE lines in the run. The guard did not have to fire
+in this run (the race is nondeterministic); the same divide was reproduced on
+the pre-fix binary under gdb; the guard implements that completion.
 
-## The crash this uncovered
+## Screenshot
 
-`Pa1_TheDream` and `Pa1_PrisonArea` both load, render at 60 fps, then the
-process dies 10–20 s later with SIGFPE (exit 136), sometimes SIGSEGV. gdb on
-the Deck stops in guest DSOUND code:
+During the 120 s run, with the same environment:
 
-    #0 sub_004A0837  #1 sub_004A092F  #2 sub_004A09AC
-    #3 sub_0049B6FE  #4 sub_00499982  #5 sub_00499ABB
+    RECOMP_SDL_FRAME_CAPTURE=/tmp/deck-gameplay.bmp
+    RECOMP_SDL_FRAME_CAPTURE_REPEAT=1
 
-`sub_004A0837+310` reads `(%rdx,%rsi,1)` with `rsi=0xfe801100` (the Xbox MMIO
-window) and `rdx=0x7ffea8000000`, i.e. a guest pointer used as a host offset.
-It is **not** caused by the VSH fix: `RECOMP_NV2A_GPU_VSH=0` reproduces it, and
-`Pa1_Pit` survived one 70 s run and crashed on the next, so it is
-nondeterministic. That is a separate guest/HLE bug; it is why this report has no
-fault-free gameplay benchmark and no gameplay screenshot.
+The BMP was pulled to the Mac and checked: header `1280x800`, non-uniform
+content across all 1280x800 pixels, a real guest frame (Riddick and the guards,
+the subtitle "You don't move until I say so."). The widescreen hook logged
+`FOV 90.0000 -> 100.3889, aspect 1.3333 -> 1.6000` in the same run, so the frame
+is 16:10 Hor+. Converted to `pipeline/deck-vsh/deck-1280x800.png`; the run log
+is `pipeline/deck-vsh/deck-run-sigfpe-20261207.log`.
 
-## Screenshot status
+## Verification checklist
 
-No new Deck screenshot. The guest framebuffer dump (`RECOMP_FB_DUMP`) is black
-under the VSH path: the GL backend renders into its own framebuffer and
-presents it directly, so guest scanout RAM is never written. Host capture failed
-three ways on SteamOS: `ffmpeg -f x11grab` on `:0` returns black (gamescope
-composites outside Xwayland's root), `gamescopectl` 3.16.30.1 has no screenshot
-command, and `XGetImage` on the game window fails `BadMatch`. The earlier
-`deck-1280x800.png` came from the flat path, before this fix.
+- Mac `ctest --test-dir build`: 10/10.
+- omarchy `ctest --test-dir build-default`: 6/6.
+- `bash tools/ci/check_mods.sh`: 4 plugins compile and link no game symbols.
+- Deck `UDATA`: 0 files newer than the run start.
+- 0 stray `EscapeFromButcherBay` processes on all machines.
 
 ## Save safety
 
-The Deck's save directory was backed up first:
+The save directory was backed up before the session:
 
     tar -czf /home/deck/efbb-saves-backup.tar.gz -C ~/.local/share xboxrecomp   # 1.8 GB, 182 entries
 
-Every run used `XDG_DATA_HOME=/home/deck/efbb-test-saves`, a throwaway tree,
-and selected levels through the in-game F2 switcher with `xdotool`.
-`~/.local/share/xboxrecomp/UDATA` is byte-identical to the backup afterwards
-(`diff -r` clean, 0 files newer than the run start); only level cache files
-under `Cache/` were rewritten, which the game regenerates.
+Every run used `XDG_DATA_HOME=/home/deck/efbb-test-saves`, a throwaway tree, and
+selected `Pa1_TheDream` through the live hotkey file
+(`RECOMP_HOTKEY_LIVE`, `warp:Pa1_TheDream`) after the intro was up, so no
+synthetic keystrokes were needed. `~/.local/share/xboxrecomp/UDATA` has no file
+newer than the run start; the game wrote only to the throwaway tree.
 
 ## Reproduce
 
 1. Build `build-deck` on omarchy and copy the binary and `mods/widescreen-16x10/`
    to `~/efbb`.
-2. Back up the saves as above and point `XDG_DATA_HOME` at a throwaway tree.
-3. Launch inside gamescope (`DISPLAY=:0`, `SDL_VIDEODRIVER=x11`,
-   `RECOMP_WS_ASPECT=1.6`), wait ~100 s, send `F2`, `2`, `1`, then `Down` × N and
-   `Return` with `xdotool key` to load a level.
-4. Watch `[NV2A GL] resident depth-stencil on` and the `gpu_vsh` counter.
+2. Point `XDG_DATA_HOME` at a throwaway tree.
+3. Launch in the desktop session:
+
+       DISPLAY=:0 XAUTHORITY=/run/user/1000/xauth_kXvOwu SDL_VIDEODRIVER=x11 \
+       RECOMP_WS_ASPECT=1.6 RECOMP_HOTKEY_LIVE=/tmp/hotkeys.txt \
+       ./EscapeFromButcherBay
+
+4. After ~120 s append `warp:Pa1_TheDream` to `/tmp/hotkeys.txt`.
+5. Watch `[NV2A GL] resident depth-stencil on`, `[PB] present` near 60 fps, and
+   `gpu_vsh` equal to `drawn` with `declined=0`.

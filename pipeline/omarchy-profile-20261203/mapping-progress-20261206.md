@@ -14,6 +14,8 @@ labelled as such. The table is the running record, so a row is never edited afte
 
 | time (CST) | slots labelled | total mapping | observed named | naming | what changed |
 |---|---|---|---|---|---|
+
+
 | 18:07 | 8,067 / 11,629 | 69.37% | 688 / 2,871 | 23.96% | session start; `CRenderContextCapture` batch was already committed on the branch |
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
@@ -25,10 +27,9 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 18:36 | 9,541 / 11,584 | 82.36% | 693 / 2,871 | 24.14% | three GenEnv OnOperate overrides and NavGraph GetNodePosition; thirteen classes closed in total |
 | 18:39 | 9,559 / 11,584 | 82.52% | 693 / 2,871 | 24.14% | six descriptor getters, ten destructors, console state hook and keyframe assignment; seven more classes closed |
 | 18:41 | 9,563 / 11,584 | 82.55% | 693 / 2,871 | 24.14% | four CMWnd subclasses completed at their single appended virtual |
+| 18:42 | 9,563 / 11,584 | 82.55% | 693 / 2,871 | 24.14% | automatic checkpoint; no new batch since the previous row |
 | 18:44 | 9,575 / 11,584 | 82.66% | 693 / 2,871 | 24.14% | propagation rerun: four button subclasses inherit Create, five aligned overrides; twelve labels |
 | 18:47 | 9,575 / 11,584 | 82.66% | 693 / 2,871 | 24.14% | eighteen wrong operator debug-slot labels corrected to OnDebugDump; no coverage change |
-
-| 18:42 | 9,563 / 11,584 | 82.55% | 693 / 2,871 | 24.14% | automatic checkpoint; no new batch since the previous row |
 
 ## What is left for 100%
 

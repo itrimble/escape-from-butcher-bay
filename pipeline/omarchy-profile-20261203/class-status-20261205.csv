@@ -155,10 +155,10 @@ CWServer_Mod,0x005462C8,0x00546BEC,1,1,0,277,236,unsolvable,41 of 277 slots unla
 CWireContainer,0x00546BD8,0x0053A210,1,1,1,20,20,solved,
 CWorldDataCore,0x005469BC,0x0053BD5C,1,1,0,73,73,solved,
 CWorld_BlockNav_Impl,0x00546944,0x0053BC20,1,0,0,33,19,unsolvable,14 of 33 slots unlabelled
-CWorld_ClientCore,0x00546C00,0x0053BD98,1,1,0,319,283,unsolvable,36 of 319 slots unlabelled
+CWorld_ClientCore,0x00546C00,0x0053BD98,1,1,0,319,284,unsolvable,35 of 319 slots unlabelled
 CWorld_NavGraph_Path,0x005469A8,0x0053A210,1,1,1,12,12,solved,
 CWorld_Navgraph_Pathfinder_AStar,0x00546994,0x0053BD48,1,1,1,22,18,unsolvable,4 of 22 slots unlabelled
-CWorld_ServerCore,0x00546BEC,0x0053BD84,1,1,0,272,227,unsolvable,45 of 272 slots unlabelled
+CWorld_ServerCore,0x00546BEC,0x0053BD84,1,1,0,272,229,unsolvable,43 of 272 slots unlabelled
 CXR_Anim_Base,0x00545FBC,0x0053A210,1,1,1,13,8,unsolvable,5 of 13 slots unlabelled
 CXR_Anim_Keyframe,0x00545D28,0x0053A210,1,1,1,6,6,solved,
 CXR_Anim_Sequence,0x00545EB8,0x0053A210,1,1,1,54,15,unsolvable,39 of 54 slots unlabelled

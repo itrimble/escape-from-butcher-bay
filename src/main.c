@@ -27,6 +27,7 @@
 #include "mod_overlay.h"
 #include "recomp_mod_hooks.h"
 #include "mod_plugin.h"
+#include "posix_div_guard.h"
 
 #ifdef HAVE_NV2A_METAL
 #include <SDL_keycode.h>
@@ -85,6 +86,11 @@ extern void xbox_OhciInit(void);
 static void on_fault(int sig, siginfo_t *si, void *uc)
 {
     uintptr_t addr = si != NULL && si->si_addr != NULL ? (uintptr_t)si->si_addr : 0;
+    /* A guest div/idiv by zero is #DE on this host and SDIV 0 on arm64. The
+     * guard completes it with the arm64 result so the port matches the
+     * reference build; see platform/posix_div_guard.h. */
+    if (sig == SIGFPE && xbox_PosixDivFault(uc))
+        return;
     if (xbox_PosixMmioFault(uc, addr))
         return;
     fprintf(stderr, "[FAULT] sig %d addr 0x%lx\n", sig, (unsigned long)addr);
@@ -558,6 +564,9 @@ int main(int argc, char **argv)
     sa.sa_flags = SA_SIGINFO;
     sigaction(SIGSEGV, &sa, NULL);
     sigaction(SIGBUS, &sa, NULL);
+    /* A guest divide by zero traps #DE here and returns 0 on arm64; on_fault
+     * completes it with the arm64 result instead of letting it kill us. */
+    sigaction(SIGFPE, &sa, NULL);
 #ifdef RECOMP_PROFILE_HOOKS
     {
         struct sigaction pa;

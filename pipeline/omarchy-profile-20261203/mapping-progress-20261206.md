@@ -114,6 +114,7 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:43 | 10,780 / 11,580 | 93.09% | 703 / 2,871 | 24.49% | ammo setter and its two neighbours; map crosses ninety-three percent |
 | 20:46 | 10,783 / 11,580 | 93.12% | 703 / 2,871 | 24.49% | identical bodies at identical offsets; three slots |
 | 20:49 | 10,783 / 11,580 | 93.12% | 703 / 2,871 | 24.49% | no new forcing evidence; citation audit refreshed to 351 uncited |
+| 20:50 | 10,783 / 11,580 | 93.12% | 705 / 2,871 | 24.56% | the two ammo getter bodies become hookable names |
 
 ## What is left for 100%
 

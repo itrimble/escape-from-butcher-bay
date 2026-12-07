@@ -579,11 +579,11 @@ va,status,basis,reason,symbol
 0x000f5cc0,named,,,crpg_object_process
 0x000f8570,named,,,wclient_phys_message_queue_send_to_object
 0x000f8cf0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x000f8d90,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x000f8d90,named,,,crpg_object_item_get_ammo
 0x000fe1c0,named,,,crpg_object_rifle_on_process
 0x000ff4b0,named,,,crpg_object_summon_on_process
 0x001011d0,rejected,reviewed,"no distinctive literal, constant or named callee",
-0x00101540,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00101540,named,,,crpg_object_weapon_get_ammo
 0x001034b0,named,,,crpg_object_inventory_on_process
 0x00103730,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00103940,rejected,reviewed,"no distinctive literal, constant or named callee",

@@ -72,10 +72,11 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:40 | 10,470 / 11,580 | 90.41% | 702 / 2,871 | 24.45% | edit and rect Create overloads labelled; one class complete |
 | 19:41 | 10,477 / 11,580 | 90.47% | 702 / 2,871 | 24.45% | six weapon Summon overrides labelled |
 | 19:45 | 10,479 / 11,580 | 90.49% | 702 / 2,871 | 24.45% | edit EvaluateKey overloads labelled from the TEXT key; two classes complete |
+| 19:47 | 10,489 / 11,580 | 90.58% | 702 / 2,871 | 24.45% | near-common family offsets: ten texture and animation slots |
 
 ## What is left for 100%
 
-- **1,101 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **1,091 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

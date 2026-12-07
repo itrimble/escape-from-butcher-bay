@@ -37,16 +37,18 @@ The old `hud-16x9.png` was a desktop capture with Meridian on the left and
 `thedream-clean.png` is the Butcher Bay crop; `hud-16x10.png` and
 `cpu-baseline.png` are the same prison frame on the two raster paths.
 
-**Function mapping.** Vtable labels are 9,860 of 11,584 (85.12%); 84 classes
-are solved and 146 unsolvable, all with unlabelled slots. Seven batches landed: the 621-row
+**Function mapping.** Vtable labels are 9,937 of 11,580 (85.81%); 85 classes
+are solved and 145 unsolvable, all with unlabelled slots. Seven batches landed: the 621-row
 `known_model_slots.csv` labels the `CXR_Model_*` subclasses, the 769-row
 `known_slot_labels.csv` labels 601 observed and 168 unobserved slots whose
 target already had a settled symbol, a table-end correction removed 152
 phantom rows from 20 classes, the override pass added 47 aligned
 subclass overrides, and five missing tables were recovered (`CXR_Model_BSP2`
 87 slots, plus four 5-slot interfaces) for 107 slots. The vtable total is now
-11,584, and five BSP2 overrides were named from the aligned BSP4 table.
-Observed names are now 694 (24.17%) and labels 9,860 (85.12%). Twenty-seven wrong
+11,580 after four phantom CRPG base rows were trimmed, and five BSP2 overrides
+were named from the aligned BSP4 table. The CRPG item block was then filled
+for its fifteen descendants (78 slots).
+Observed names are now 694 (24.17%) and labels 9,937 (85.81%). Twenty-seven wrong
 `CXR_VBOperator` labels were corrected after folded bodies proved the earlier
 names impossible: eighteen `+0x038` slots are `OnDebugDump` (`0x0034FC10`)
 and nine `+0x03C` slots are `UVW_AddTransform` (`0x003496A0`). Twenty-four
@@ -126,7 +128,7 @@ Linux desktop OpenGL renderer, the function-naming pipeline and the mod overlay.
 | Linux speed | Deferred colour and visibility are the desktop-GL default (`16a710a`). `Pa1_TheDream` moved from about 2 to about 7.5 scene updates per second on the RX 6600 XT. The target is 60; that work is open |
 | Display correctness | The first deferral default was wired wrong: the surface-sync hook was registered only when the environment variable was set, so the window showed stale guest RAM (2,112 scanout requests, 0 published frames). `16a710a` seeds the variables before registration. The level now renders correctly |
 | Gameplay verification | The captures show the level's opening sequence (corridor, Riddick, two guards). Player control has not been demonstrated, so the frame rate is a render rate, not a gameplay measurement |
-| Function naming | 694 of 2,871 observed functions named (24.17%); 1,212 rows in the table; 9,860 of 11,584 class entries labelled (85.12%); 84 classes solved; 146 unsolvable; all 2,178 unnamed observed functions reviewed with written reasons |
+| Function naming | 694 of 2,871 observed functions named (24.17%); 1,212 rows in the table; 9,937 of 11,580 class entries labelled (85.81%); 85 classes solved; 145 unsolvable; all 2,178 unnamed observed functions reviewed with written reasons |
 | Mod overlay | Single-folder mode and a multi-mod loader with `mod.ini` manifests, priority, `load_order.txt` and conflict logging. The first visible mod (font swap on the title screen) is proven by two screenshots |
 | Tests | 22 naming tests pass; the standalone mod overlay test prints `OK (0 failures)` |
 

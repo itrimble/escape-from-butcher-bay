@@ -756,7 +756,6 @@ CMWnd_CubeMenu_Controller,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,hig
 CMWnd_CubeMenu_Controller,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeMenu_Controller,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
 CMWnd_CubeMenu_Controller,+0x018,FetchInput,P5/Shared/MOS/Classes/Win/MWindows.h,367,high,inherits CMWnd +0x018: identical function address 0x00193d50 at the identical offset
-CMWnd_CubeMenu_Controller,+0x01C,ProcessKey,P5/Shared/MOS/Classes/Win/MWindows.h,368,high,inherits CMWnd +0x01C: identical function address 0x00193e90 at the identical offset
 CMWnd_CubeMenu_Controller,+0x020,ProcessCursor,P5/Shared/MOS/Classes/Win/MWindows.h,369,high,inherits CMWnd +0x020: identical function address 0x003eb340 at the identical offset
 CMWnd_CubeMenu_Controller,+0x024,LockInput,P5/Shared/MOS/Classes/Win/MWindows.h,371,high,inherits CMWnd +0x024: identical function address 0x001940d0 at the identical offset
 CMWnd_CubeMenu_Controller,+0x028,UnlockInput,P5/Shared/MOS/Classes/Win/MWindows.h,372,high,inherits CMWnd +0x028: identical function address 0x00194100 at the identical offset

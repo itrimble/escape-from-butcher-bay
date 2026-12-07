@@ -42,10 +42,11 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 18:58 | 9,858 / 11,584 | 85.10% | 693 / 2,871 | 24.14% | eighteen CubeMenu ProcessKey overrides labelled |
 | 19:00 | 9,858 / 11,584 | 85.10% | 693 / 2,871 | 24.14% | automatic checkpoint; no new batch since the previous row |
 | 19:01 | 9,860 / 11,584 | 85.12% | 694 / 2,871 | 24.17% | BSP2 Phys_IntersectSphere named between its two labelled neighbours |
+| 19:05 | 9,937 / 11,580 | 85.81% | 694 / 2,871 | 24.17% | four phantom base rows trimmed; 78 item-block slots labelled |
 
 ## What is left for 100%
 
-- **1,724 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **1,643 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

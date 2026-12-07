@@ -37,7 +37,7 @@ The old `hud-16x9.png` was a desktop capture with Meridian on the left and
 `thedream-clean.png` is the Butcher Bay crop; `hud-16x10.png` and
 `cpu-baseline.png` are the same prison frame on the two raster paths.
 
-**Function mapping.** Vtable labels are 10,743 of 11,580 (92.77%); 162 classes
+**Function mapping.** Vtable labels are 10,780 of 11,580 (93.09%); 162 classes
 are solved and 70 unsolvable, all with unlabelled slots. Seven batches landed: the 621-row
 `known_model_slots.csv` labels the `CXR_Model_*` subclasses, the 769-row
 `known_slot_labels.csv` labels 601 observed and 168 unobserved slots whose
@@ -48,7 +48,7 @@ subclass overrides, and five missing tables were recovered (`CXR_Model_BSP2`
 11,580 after four phantom CRPG base rows were trimmed, and five BSP2 overrides
 were named from the aligned BSP4 table. The CRPG item block was then filled
 for its fifteen descendants (78 slots).
-Observed names are now 703 (24.49%) and labels 10,743 (92.77%), with 162 classes solved (70.43%). Twenty-seven wrong
+Observed names are now 703 (24.49%) and labels 10,780 (93.09%), with 162 classes solved (70.43%). Twenty-seven wrong
 `CXR_VBOperator` labels were corrected after folded bodies proved the earlier
 names impossible: eighteen `+0x038` slots are `OnDebugDump` (`0x0034FC10`)
 and nine `+0x03C` slots are `UVW_AddTransform` (`0x003496A0`). Twenty-four

@@ -111,10 +111,11 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:39 | 10,721 / 11,580 | 92.58% | 703 / 2,871 | 24.49% | item ammo getter named across thirteen classes |
 | 20:40 | 10,743 / 11,580 | 92.77% | 703 / 2,871 | 24.49% | automatic checkpoint; numbers moved since the previous row |
 | 20:41 | 10,743 / 11,580 | 92.77% | 703 / 2,871 | 24.49% | item ammo-check run named; twenty-two slots |
+| 20:43 | 10,780 / 11,580 | 93.09% | 703 / 2,871 | 24.49% | ammo setter and its two neighbours; map crosses ninety-three percent |
 
 ## What is left for 100%
 
-- **837 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **800 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

@@ -296,6 +296,7 @@ labelled as such. The table is the running record, so a row is never edited afte
 
 | 10:20 | 10,827 / 11,580 | 93.50% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
 | 10:26 | 10,827 / 11,580 | 93.50% | 706 / 2,871 | 24.59% | the game DLLs export no method names; scope-string route rejected |
+| 10:30 | 10,826 / 11,580 | 93.49% | 705 / 2,871 | 24.56% | duplicate OnPrecache withdrawn; the slot was not the engine's |
 
 ## What is left for 100%
 

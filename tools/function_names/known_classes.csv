@@ -166,7 +166,7 @@ CXR_Anim_SequenceTracks,0x00545E40,0x0053A210,1,1,1,59,15,unsolvable,44 of 59 sl
 CXR_BlockNav_Grid,0x00546C50,0x0053A210,1,1,0,11,7,unsolvable,4 of 11 slots unlabelled
 CXR_BlockNav_GridBuilder,0x00546C64,0x0053A210,1,1,0,25,21,unsolvable,4 of 25 slots unlabelled
 CXR_BlockNav_Grid_GameWorld,0x00546958,0x00546C50,1,1,0,13,8,unsolvable,5 of 13 slots unlabelled
-CXR_EngineImpl,0x00545D8C,0x0053A210,1,1,0,61,61,solved,
+CXR_EngineImpl,0x00545D8C,0x0053A210,1,1,0,61,60,unsolvable,1 of 61 slots unlabelled
 CXR_Model_BSP2,0x00545F80,0x0053A210,1,1,0,87,50,unsolvable,37 of 87 slots unlabelled
 CXR_Model_BSP4,0x00545F1C,0x0053A210,1,1,1,48,44,unsolvable,4 of 48 slots unlabelled
 CXR_Model_Debris,0x00546138,0x0053A210,1,1,1,40,40,solved,

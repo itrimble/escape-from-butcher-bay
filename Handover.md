@@ -37,7 +37,7 @@ The old `hud-16x9.png` was a desktop capture with Meridian on the left and
 `thedream-clean.png` is the Butcher Bay crop; `hud-16x10.png` and
 `cpu-baseline.png` are the same prison frame on the two raster paths.
 
-**Function mapping.** Vtable labels are 10,827 of 11,580 (93.50%); 166 classes
+**Function mapping.** Vtable labels are 10,826 of 11,580 (93.49%); 165 classes
 are solved and 70 unsolvable, all with unlabelled slots. Seven batches landed: the 621-row
 `known_model_slots.csv` labels the `CXR_Model_*` subclasses, the 769-row
 `known_slot_labels.csv` labels 601 observed and 168 unobserved slots whose
@@ -48,7 +48,7 @@ subclass overrides, and five missing tables were recovered (`CXR_Model_BSP2`
 11,580 after four phantom CRPG base rows were trimmed, and five BSP2 overrides
 were named from the aligned BSP4 table. The CRPG item block was then filled
 for its fifteen descendants (78 slots).
-Observed names are now 706 (24.59%) and labels 10,827 (93.50%), with 166 classes solved (72.17%). Twenty-seven wrong
+Observed names are now 706 (24.59%) and labels 10,826 (93.49%), with 165 classes solved (71.74%). Twenty-seven wrong
 `CXR_VBOperator` labels were corrected after folded bodies proved the earlier
 names impossible: eighteen `+0x038` slots are `OnDebugDump` (`0x0034FC10`)
 and nine `+0x03C` slots are `UVW_AddTransform` (`0x003496A0`). Twenty-four
@@ -92,7 +92,16 @@ configurable through `RECOMP_WS_ASPECT` (default 1.6).
 
 The host renderer uses the same variable: `1920x1200` internal at 1.6, a 1.6
 presenter aspect, and an NDC-x scale of `(4/3)/aspect` in the shared Metal
-vertex shaders so the 2D HUD sits unstretched in a centred 4:3 safe area.  A
+vertex shaders so the 2D HUD sits unstretched in a centred 4:3 safe area.
+
+A manifest may name a hook target three ways: a reviewed per-function label
+(`cwclient_mod_render_get_camera`), a `Class::Method` vtable slot
+(`CTextureContext::GetName`), or a raw guest VA.  `scripts/gen_hook_symbols.py`
+now merges both label sources, so the table carries 10,996 entries: the 1,223
+per-function symbols plus 9,773 `Class::Method` names.  A name that would resolve
+to more than one address (a C++ overload) is deliberately absent, and a
+per-function symbol wins a clash; `tools/function_names/tests/test_hook_symbols.py`
+pins that.  A
 same-boot pair at `Pa1_TheDream` is in `pipeline/mod-widescreen-horplus/`:
 17.35% total pixel change, 5.58% inside the central 4:3 window, 82.7%/69.7% in
 the new side bands, HUD bbox width and y identical, 60.44 fps after the flip,

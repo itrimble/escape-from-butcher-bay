@@ -88,7 +88,9 @@ The modded log contains, in order:
 - No `EscapeFromButcherBay` process remained on omarchy or the Mac.
 - `ctest --test-dir build-overlay`: 5/5 passed, including `recomp_hook`.
 - The standalone overlay test still prints `OK (0 failures)`.
-- `python3 scripts/gen_hook_symbols.py --check` and
+- `python3 scripts/gen_hook_symbols.py --check` (the include now merges the
+  per-function symbols with every labelled `Class::Method` vtable slot, and
+  leaves out names shared by two addresses) and
   `python3 scripts/gen_repo_map.py --check` both pass.
 
 The previously documented Mac 59.94 fps baseline was not re-measured here:

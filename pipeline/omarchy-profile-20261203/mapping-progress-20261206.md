@@ -75,10 +75,11 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:47 | 10,489 / 11,580 | 90.58% | 702 / 2,871 | 24.45% | near-common family offsets: ten texture and animation slots |
 
 | 19:50 | 10,489 / 11,580 | 90.58% | 702 / 2,871 | 24.45% | automatic checkpoint; no new batch since the previous row |
+| 19:53 | 10,505 / 11,580 | 90.72% | 702 / 2,871 | 24.45% | inherited GetMedium defaults labelled; eleven classes complete |
 
 ## What is left for 100%
 
-- **1,091 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **1,075 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escape from Butcher Bay · the frame, the camera, the stripes</title>
+<style>
+:root{
+  --bg:#0a0c0b;--surface:#141816;--raised:#1b211d;--ink:#efe9db;--muted:#9d9b8e;
+  --line:#29302b;--amber:#e2ab60;--green:#72cc97;--red:#d97a68;--chip:#202721;
+  --display:ui-rounded,-apple-system,"SF Pro Display","Helvetica Neue",Arial,sans-serif;
+  --text:-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--text);font-size:15px;line-height:1.55;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(1000px 560px at 50% -12%,#2a3023aa,transparent 70%),
+             radial-gradient(700px 420px at 85% 35%,#1b2a2255,transparent 70%)}
+.progress{position:fixed;top:0;left:0;height:2px;width:var(--p,0%);z-index:60;
+  background:linear-gradient(90deg,var(--amber),#f6d79d);box-shadow:0 0 16px #e0a95f99}
+.wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-left,0px)) 56px;display:grid;gap:30px}
+.eyebrow{font:500 12px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.live{display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 #72cc9788;animation:live 2.4s ease-out infinite}
+@keyframes live{0%{box-shadow:0 0 0 0 #72cc9788}70%{box-shadow:0 0 0 8px #72cc9700}100%{box-shadow:0 0 0 0 #72cc9700}}
+h1{font:800 clamp(34px,7vw,58px)/1.02 var(--display);letter-spacing:-.02em;margin:8px 0 12px;text-wrap:balance}
+h2{font:700 23px/1.18 var(--display);margin:0;letter-spacing:-.01em}
+h3{font:700 16px/1.3 var(--display);margin:0}
+p{margin:0;max-width:70ch;color:var(--muted)}
+.lead{color:var(--ink);font-size:17px;max-width:64ch}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .85s cubic-bezier(.16,1,.3,1),transform .85s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--d,0)*1ms)}
+.reveal.in{opacity:1;transform:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+.stat b{display:block;font:700 24px/1.1 var(--mono);color:var(--amber)}
+.stat span{color:var(--muted);font-size:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px}
+.split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.split{grid-template-columns:1fr}}
+.compare{position:relative;margin:0;overflow:hidden;border-radius:12px;border:1px solid var(--line);aspect-ratio:4/3;background:#000;touch-action:none;user-select:none}
+.compare:focus-within{outline:2px solid var(--amber);outline-offset:2px}
+.compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.compare .before{clip-path:inset(0 calc(100% - var(--pos,50%)) 0 0)}
+.compare .handle{position:absolute;top:0;bottom:0;left:var(--pos,50%);width:2px;background:var(--ink);box-shadow:0 0 0 1px #000a;pointer-events:none;z-index:4}
+.compare .handle::after{content:"";position:absolute;top:50%;left:50%;width:34px;height:34px;transform:translate(-50%,-50%);border-radius:50%;background:var(--ink);border:2px solid #0008;box-shadow:0 3px 14px #000a}
+.compare input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;z-index:5}
+.tag{position:absolute;top:12px;z-index:6;font:600 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:7px 9px;border-radius:999px;background:#0b0d0ccc;border:1px solid #ffffff26;backdrop-filter:blur(4px)}
+.tag.l{left:12px}.tag.r{right:12px;color:var(--amber)}
+.wide figure,.figure-wide{margin:0}
+.story-img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#000}
+figcaption{font-size:12px;color:var(--muted);margin-top:8px}
+figcaption a{color:var(--amber)}
+.chapter{display:grid;grid-template-columns:56px minmax(0,1fr);gap:18px;padding-top:22px;border-top:1px solid var(--line)}
+.chapter-no{font:700 13px/1 var(--mono);color:var(--amber);letter-spacing:.08em;padding-top:5px}
+.chapter-body{display:grid;gap:14px}
+.story-text{display:grid;gap:12px}
+.code{font:12px/1.65 var(--mono);background:#0a0c0b;border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:8px;padding:12px 14px;color:#cdd6c8;white-space:pre-wrap;overflow-wrap:anywhere}
+.code b{color:var(--green);font-weight:600}
+.evidence{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.pullquote{font:600 clamp(20px,3vw,30px)/1.25 var(--display);color:var(--ink);letter-spacing:-.01em;max-width:28ch;margin:6px 0}
+.hero{display:grid;gap:14px}
+.pill{display:inline-flex;align-items:center;gap:7px;font:600 11px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:6px 9px;border-radius:999px;background:var(--chip);border:1px solid var(--line);color:var(--muted)}
+.pill.g{color:var(--green)}.pill.a{color:var(--amber)}.pill.r{color:var(--red)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.thumb{width:100%;display:block;border-radius:10px;border:1px solid var(--line);background:#000}
+.note{font-size:12px;color:var(--muted);border-left:2px solid var(--line);padding-left:12px}
+.footer{color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:18px;display:grid;gap:8px}
+.footer a{color:var(--amber)}
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:700px){.quad{grid-template-columns:1fr}}
+.quad figure{margin:0;position:relative;cursor:zoom-in}
+.quad img{width:100%;display:block;border-radius:9px;border:1px solid var(--line);background:#000;transition:transform .35s ease,border-color .35s ease}
+.quad figure:hover img{transform:scale(1.015);border-color:var(--amber)}
+.quad figcaption{font-size:11px;margin-top:6px}
+.quad .badge{position:absolute;top:8px;left:8px;font:600 10px/1 var(--mono);padding:5px 7px;border-radius:5px;background:#0b0d0ce6;border:1px solid #ffffff22;color:var(--ink);pointer-events:none}
+.lightbox{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:24px;background:#050706f2;backdrop-filter:blur(8px)}
+.lightbox.open{display:grid}
+.lightbox img{max-width:96vw;max-height:88vh;border-radius:10px;border:1px solid #ffffff2a;box-shadow:0 30px 90px #000c}
+.lightbox .cap{position:absolute;left:24px;right:24px;bottom:14px;text-align:center;color:var(--muted);font:12px/1.4 var(--mono)}
+.lightbox button{position:absolute;top:16px;right:18px;background:#111;color:var(--ink);border:1px solid #ffffff33;border-radius:7px;padding:8px 12px;font:12px var(--mono);cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+</style></head>
+<body>
+<div class="progress"></div>
+<div class="wrap">
+
+<header class="reveal">
+  <div class="eyebrow"><span class="live"></span>Escape from Butcher Bay · mod gallery · 6 December 2026</div>
+  <h1>The frame was 4:3.<br>The mods were not.</h1>
+  <p class="lead">Three external plugins, one HUD correction, and a Linux GPU path that turned a six-frame level into 59.5. The story is mostly about the places I was wrong: an aspect ratio that moved the interface, a matrix that kept drifting, a copy that did nothing, and a striped frame that was not a bug at all.</p>
+  <p style="font-size:12px;color:var(--muted)">One disc, one Mac, one Linux box. Frames are the game's own framebuffer. The only other game on this page is the one I removed.</p>
+</header>
+
+<figure class="hero reveal">
+  <img class="story-img" src="mac4k-both.png" alt="The cell block at 4K with the widescreen and shoulder-cam plugins both loaded">
+  <figcaption><b>The frame that had to hold.</b> 4K, widescreen and shoulder-cam together: 3,998,298 GPU VSH batches, 60.00 guest fps, zero declines. This is the latest Mac build, not a photo of a desktop.</figcaption>
+</figure>
+
+<section class="chapter reveal">
+  <div class="chapter-no">01</div>
+  <div class="chapter-body">
+    <h2>The box was not the window</h2>
+    <div class="story-text">
+      <p>The Mac port runs the original game through a translation layer, so the window and the scaler were never the problem. The game asks for a 4:3 camera. The black sides are the part of the screen the camera never covers. On a 2026 display that makes a 2004 corridor look like a museum piece.</p>
+      <p>My first fix raised the camera record's aspect from 1.3333 to 1.6. The scene zoomed and slid sideways, and the interface came with it. I had treated the aspect as a camera setting. It is also the layout.</p>
+      <p>The second fix was worse: I scaled the right-hand row of the camera matrix, first by 1.2 and then by 0.833. The view yawed and drifted because the game kept reading and writing the same matrix. Then I changed an address that looked exactly like a field of view and measured 0.00 percent difference — I had changed a copy, not the copy the renderer reads.</p>
+    </div>
+    <div class="quad" aria-label="The same level at four scales">
+      <figure data-full="gameplay.png" data-cap="4:3 · the shipped frame, with the Info overlay">
+        <span class="badge">4:3 · shipped</span>
+        <img src="gameplay.png" alt="The shipped 4:3 frame with the Info overlay">
+        <figcaption>The shipped 4:3 frame. Click to enlarge.</figcaption>
+      </figure>
+      <figure data-full="ws-after.png" data-cap="Wide · 100.4° vertical FOV, aspect still 1.3333">
+        <span class="badge">Wide · 100.4°</span>
+        <img src="ws-after.png" alt="The widened field of view with the aspect left at 4:3">
+        <figcaption>The same level after the FOV-only hook. The HUD stays put.</figcaption>
+      </figure>
+      <figure data-full="thedream-clean.png" data-cap="16:10 · 1600×1000, HUD in its 4:3 pillarbox">
+        <span class="badge">16:10 · HUD boxed</span>
+        <img src="thedream-clean.png" alt="The 16:10 TheDream frame with the HUD in a 4:3 pillarbox">
+        <figcaption>The 16:10 frame. The HUD keeps its 4:3 box; the world gets the width.</figcaption>
+      </figure>
+      <figure data-full="mac4k-both.png" data-cap="4K · widescreen + shoulder-cam, 60.00 guest fps">
+        <span class="badge">4K · both mods</span>
+        <img src="mac4k-both.png" alt="The 4K cell block with both mods loaded">
+        <figcaption>4K, both mods, 60.00 guest fps. Click any frame for a closer look.</figcaption>
+      </figure>
+    </div>
+    <div class="story-text">
+      <p>The turn came from the diagnostic dump. The game builds the viewport record and copies it into the render context; the last writer is <span class="mono">CWClient::Render_ModifyViewport</span> at <span class="mono">0x0022A6D0</span>, vtable slot <span class="mono">+0x320</span>. Its live record has the vertical FOV at <span class="mono">+0x04</span> and the aspect at <span class="mono">+0x08</span>. I left the aspect at 1.3333 and raised only the FOV to 100.3889 degrees: <span class="mono">2·atan(tan(45°)·1.6/1.3333)</span>.</p>
+      <p>The first frame after that was the afternoon turning around. The corridor extended past the guards, the right-hand door came into view, and the caption for Johns stayed exactly where it had been. I had not moved the interface. I had moved the camera.</p>
+    </div>
+    <div class="code"><b>[HOOK]</b> first fire: replace wclient_render_modify_viewport @ 0x0022A6D0 (widescreen-16x10)
+<b>[PLUGIN]</b> widescreen_16x10: viewport 0x00F7DFA0 FOV 90.0000 -&gt; 100.3889 aspect 1.3333 -&gt; 1.6000
+<b>[CAP]</b> 32.76% of pixels changed · mean abs diff 7.11 · PSNR 26.47 dB · guest 60.00 fps · 0 faults</div>
+    <div class="evidence">
+      <div class="stat"><b>32.76%</b><span>pixels changed</span></div>
+      <div class="stat"><b>7.11</b><span>mean absolute diff</span></div>
+      <div class="stat"><b>26.47 dB</b><span>PSNR</span></div>
+      <div class="stat"><b>60.00</b><span>guest fps</span></div>
+      <div class="stat"><b>0</b><span>faults</span></div>
+    </div>
+    <p class="pullquote">The camera was never the thing I needed to fix.</p>
+  </div>
+</section>
+
+<section class="chapter reveal">
+  <div class="chapter-no">02</div>
+  <div class="chapter-body">
+    <h2>The camera, not the HUD</h2>
+    <div class="story-text">
+      <p>The second mod is a translation. <span class="mono">CWClient_Mod::Render_GetCamera</span> at <span class="mono">0x00188870</span> returns a camera-to-world matrix. The hook chains to the untouched function, reads the record, then adds a world-space offset along its own right and up axes: 0.75 right, 0.25 up, 0.0 forward. The look direction and the 2D HUD are unchanged.</p>
+      <p>The first proof pair ran at 44.9 fps, not 60. The camera function is called many times per frame, and the gate check used <span class="mono">access(2)</span> on every call. Re-reading the gate once every 64 calls restored 60.13 fps and kept the same proof pair.</p>
+    </div>
+    <figure class="figure-wide">
+      <div class="compare" style="--pos:50%">
+        <img class="after" src="shoulder-after.png" alt="The shoulder camera offset after the mod">
+        <img class="before" src="shoulder-before.png" alt="The shipped camera before the mod">
+        <span class="tag l">Before · shipped</span><span class="tag r">After · right 0.75 / up 0.25</span>
+        <span class="handle" aria-hidden="true"></span>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare the shipped and shoulder cameras">
+      </div>
+      <figcaption>Same boot and checkpoint, one camera offset apart. The world shifts left and down; the Johns caption and “Help R” prompt stay put.</figcaption>
+    </figure>
+    <div class="code"><b>[HOOK]</b> first fire: replace cwclient_mod_render_get_camera @ 0x00188870 (shoulder-cam)
+<b>[PLUGIN]</b> shoulder_cam: offset right=0.750 up=0.250 forward=0.000 (world layout)
+<b>[CAP]</b> 9.18% pixels changed · mean abs diff 3.12 · PSNR 33.53 dB · 60.13 fps · 0 faults</div>
+    <div class="evidence">
+      <div class="stat"><b>9.18%</b><span>pixels changed</span></div>
+      <div class="stat"><b>60.13</b><span>fps after the gate fix</span></div>
+      <div class="stat"><b>0.75 / 0.25</b><span>right / up world units</span></div>
+      <div class="stat"><b>0</b><span>faults</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="chapter reveal">
+  <div class="chapter-no">03</div>
+  <div class="chapter-body">
+    <h2>The world leans</h2>
+    <div class="story-text">
+      <p>The third mod is the one that proved the hook engine was a mod system. A plugin built without the game's source registers a <span class="mono">replace</span> body for the same camera function, chains to the untouched implementation, and rolls the camera basis 14 degrees about the forward axis. The 3D world leans; the 2D HUD stays level. It is disabled in the shipped <span class="mono">mod.ini</span> so it cannot surprise a normal boot.</p>
+      <p>This capture is the current Mac build at the 4K target, not the old deferred-GL proof. The plugin announces its hook, the guest holds 60 fps, and the roll is a camera basis change rather than a rotated screenshot.</p>
+    </div>
+    <figure class="figure-wide">
+      <div class="compare" style="--pos:50%">
+        <img class="after" src="dutch-latest-after.png" alt="The current build with the dutch-angle camera rolled 14 degrees">
+        <img class="before" src="dutch-latest-before.png" alt="The current build without the roll">
+        <span class="tag l">Before · level</span><span class="tag r">After · 14° roll</span>
+        <span class="handle" aria-hidden="true"></span>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare the level and dutch-angle cameras">
+      </div>
+      <figcaption>Current Mac build, 4K target, same cell block. The world leans, the HUD does not. The 14° is subtle at 640×480; the caption and the “Johns” label stay level in both panels.</figcaption>
+    </figure>
+    <div class="code"><b>[HOOK]</b> dutch-angle: replace cwclient_mod_render_get_camera @ 0x00188870
+<b>[PLUGIN]</b> loaded dutch-angle · 1 coded plugin loaded, 0 failed
+<b>[PB]</b> present 59.89–60.10 fps · GPU VSH drawn=3,714,700 declined=0</div>
+    <div class="evidence">
+      <div class="stat"><b>14°</b><span>camera roll</span></div>
+      <div class="stat"><b>60</b><span>fps, current build</span></div>
+      <div class="stat"><b>3.7M</b><span>GPU VSH batches</span></div>
+      <div class="stat"><b>0</b><span>declines</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="chapter reveal">
+  <div class="chapter-no">04</div>
+  <div class="chapter-body">
+    <h2>The frame that lied</h2>
+    <div class="story-text">
+      <p>On Linux the 16:10 HUD port initially looked broken: severe black and orange stripes across the whole frame. I had applied the HUD correction, <span class="mono">ui_x = (4/3)/ws_aspect</span>, to every shader program — including the 3D VSH programs. The 3D geometry was being squashed along with the HUD.</p>
+      <p>The fix was to scope the uniform. Only the flat 2D path gets <span class="mono">0.8333</span> at 16:10; the 3D programs stay at <span class="mono">1.0</span>. The stripes that remained were not a regression at all: the prison's corrugated-metal wall texture is striped, and the CPU baseline shows exactly the same pattern. Comparing the GPU VSH frame to the CPU frame is what ended that hunt.</p>
+    </div>
+    <div class="split">
+      <figure class="figure-wide">
+        <div class="compare" style="--pos:50%;aspect-ratio:16/10">
+          <img class="after" src="hud-16x10.png" alt="The 16:10 prison frame with the pillarboxed HUD">
+          <img class="before" src="cpu-baseline.png" alt="The CPU-raster prison frame at the same 16:10 window">
+          <span class="tag l">CPU · 25.5 fps</span><span class="tag r">GPU VSH · 59.2 fps</span>
+          <span class="handle" aria-hidden="true"></span>
+          <input type="range" min="0" max="100" value="50" aria-label="Compare the CPU and GPU raster paths on the same frame">
+        </div>
+        <figcaption>The same prison frame on the CPU path and the GPU path. The stripes are identical because they are the level's corrugated metal, not a shader bug.</figcaption>
+      </figure>
+      <div class="story-text">
+        <p>The HUD scale is <span class="mono">(4/3)/1.6 = 0.8333</span> at 16:10, and <span class="mono">1.0</span> at 16:9. It is a property of the 2D flat program, not the 3D viewport.</p>
+        <p>The CPU baseline at the same window was <b>25.5 fps</b> against the VSH path's <b>59.2</b>. The wall texture is identical in both, which is the visual proof that the stripes are level art.</p>
+        <p>The 16:10 run holds 59.5 fps with <span class="mono">declined=0</span>; the old 22–24k fullscreen CPU-raster declines are gone.</p>
+      </div>
+    </div>
+    <div class="grid2">
+      <figure class="figure-wide">
+        <img class="thumb" src="cpu-baseline.png" alt="The CPU-raster prison frame showing the striped wall texture">
+        <figcaption>CPU path · 25.5 fps. Same striped wall.</figcaption>
+      </figure>
+      <figure class="figure-wide">
+        <img class="thumb" src="thedream-clean.png" alt="TheDream on Linux with GPU VSH active">
+        <figcaption>TheDream · 41.6–59.4 fps after the VSH fix. No Meridian in this crop.</figcaption>
+      </figure>
+    </div>
+    <div class="code"><b>[NV2A]</b> GPU batches drawn=516123 gpu_vsh=516123 declined=0
+<b>[VSH]</b> ok=42 fail=0 prog=0 sparse=0 attr=0
+<b>[FB]</b> 1600x1000 · 59.4–59.6 fps · ctest 6/6 · 0 faults · 0 strays
+<b>[TEXTURE]</b> uploads=467/516 decode=445.3/503.6 ms cumulative — a level-load cost, not per 2 s</div>
+    <p class="pullquote">The stripes were the level. The silence was the stub.</p>
+  </div>
+</section>
+
+<section class="chapter reveal">
+  <div class="chapter-no">05</div>
+  <div class="chapter-body">
+    <h2>All three at once</h2>
+    <div class="story-text">
+      <p>The last check was whether the mods compose. On the Mac, at the 4K target, I loaded <span class="mono">widescreen-16x10</span> and <span class="mono">shoulder-cam</span> together. Both announce themselves, both register a hook, and both fire on the same frame. The Metal VSH path is unchanged: <span class="mono">gpu_vsh</span> equals <span class="mono">drawn</span> at 3,998,298, <span class="mono">declined=0</span>, guest 60.00 fps, zero faults.</p>
+      <p>The capture harness runs offscreen, so its <span class="mono">[FBWIN] presented</span> counter reads 0.00; the meaningful number is the guest/vblank rate, 60.00 fps / 16.7 ms. That caveat is in the log, not in a footnote.</p>
+    </div>
+    <figure class="figure-wide">
+      <img class="story-img" src="mac4k-both.png" alt="The full 4K cell block with the widescreen and shoulder-cam plugins both active">
+      <figcaption>4K, both plugins, full frame. The viewport is 16:10 and the camera is offset; the HUD remains at its 4:3 anchors. This is the complete frame, not the truncated scanout.</figcaption>
+    </figure>
+    <div class="code"><b>[PLUGIN]</b> loaded shoulder-cam
+<b>[PLUGIN]</b> loaded widescreen-16x10
+<b>[HOOK]</b> first fire: replace wclient_render_modify_viewport @ 0x0022A6D0 (widescreen-16x10)
+<b>[HOOK]</b> first fire: replace cwclient_mod_render_get_camera @ 0x00188870 (shoulder-cam)
+<b>[NV2A]</b> GPU batches drawn=3998298 gpu_vsh=3998298 declined=0
+<b>[FB]</b> guest 60.00 fps · 0 faults · 0 strays · Mac ctest 10/10</div>
+    <div class="evidence">
+      <div class="stat"><b>3,998,298</b><span>GPU VSH batches</span></div>
+      <div class="stat"><b>60.00</b><span>guest fps</span></div>
+      <div class="stat"><b>0</b><span>declined</span></div>
+      <div class="stat"><b>0</b><span>faults</span></div>
+      <div class="stat"><b>10/10</b><span>Mac ctest</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="chapter reveal">
+  <div class="chapter-no">06</div>
+  <div class="chapter-body">
+    <h2>The mods are files, not magic</h2>
+    <div class="story-text">
+      <p>Each mod is a folder with a <span class="mono">mod.ini</span> and a compiled <span class="mono">.dylib</span> on macOS or <span class="mono">.so</span> on Linux. The plugin links no game symbols. It receives an API, resolves a named guest function, and registers a <span class="mono">before</span>, <span class="mono">after</span> or <span class="mono">replace</span> body. The generated guest C is never edited.</p>
+      <p>The overlay is the other kind of mod: it redirects a read-only guest open to a file in a mod folder. Here it substitutes Palatino for every font in the menu.</p>
+    </div>
+    <div class="split">
+      <figure class="figure-wide">
+        <div class="compare" style="--pos:50%;aspect-ratio:610/140">
+          <img class="after" src="menu-after.png" alt="The menu with the Palatino font overlay">
+          <img class="before" src="menu-before.png" alt="The menu with the original font">
+          <span class="tag l">Before · shipped font</span><span class="tag r">After · Palatino overlay</span>
+          <span class="handle" aria-hidden="true"></span>
+          <input type="range" min="0" max="100" value="50" aria-label="Compare the shipped menu font with the overlay">
+        </div>
+        <figcaption>The first visible mod: a font swap through a read-only guest-open redirect. 35,128 of 85,400 text pixels changed (41%).</figcaption>
+      </figure>
+      <div class="code"><b>; mods/widescreen-16x10/mod.ini</b>
+[hooks]
+wclient_render_modify_viewport = replace widescreen_16x10
+
+<b>; mods/shoulder-cam/mod.ini</b>
+[hooks]
+cwclient_mod_render_get_camera = replace shoulder_cam
+
+<b>; mods/dutch-angle/mod.ini</b>
+[hooks]
+cwclient_mod_render_get_camera = replace camera_roll
+enabled = false</div>
+    </div>
+    <div class="evidence">
+      <div class="stat"><b>3</b><span>external code mods</span></div>
+      <div class="stat"><b>1</b><span>font overlay mod</span></div>
+      <div class="stat"><b>0</b><span>game symbols linked</span></div>
+      <div class="stat"><b>10/10</b><span>Mac ctest</span></div>
+      <div class="stat"><b>6/6</b><span>Linux ctest</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="chapter reveal">
+  <div class="chapter-no">07</div>
+  <div class="chapter-body">
+    <h2>What is not in the frame</h2>
+    <div class="story-text">
+      <p>The gallery is evidence, not a review. The Mac 4K capture is offscreen; the <span class="mono">presented</span> counter is 0.00, and the 60.00 is the guest/vblank rate. The Linux 1600×1000 number is 59.4–59.6, not a locked 60. The 4K both-plugin run proves composition at the frame level, not a live player-controlled session.</p>
+      <p>Still open: a live controller/keyboard playthrough with audio and save/load; the Steam Deck re-test with <span class="mono">gpu_vsh=1</span> and the 16:10 HUD; the full story progression. The Mac has the 13-minute MKB playtest; Linux has warp-and-walk benchmarks; the Deck's last data predates the VSH fix.</p>
+    </div>
+    <div class="grid2">
+      <figure class="figure-wide">
+        <img class="thumb" src="hud-16x10.png" alt="The 16:10 HUD frame at 1600x1000">
+        <figcaption>Verified: 16:10 HUD, 59.5 fps, 0 declines.</figcaption>
+      </figure>
+      <figure class="figure-wide">
+        <img class="thumb" src="thedream-clean.png" alt="TheDream with the GPU VSH path">
+        <figcaption>Verified: TheDream 41.6–59.4 fps after the VSH fix.</figcaption>
+      </figure>
+    </div>
+    <p class="note">The 16:10 HUD scale is a 2D-only uniform: <span class="mono">0.8333</span> at 1.6, <span class="mono">1.0</span> on the 3D VSH programs. The first attempt applied it to both; that is the striped frame in the story, not the level art.</p>
+    <p class="pullquote">The mods are the proof. The gallery is the receipt.</p>
+  </div>
+</section>
+
+<footer class="footer">
+  <p><b>Sources.</b> Frames from <span class="mono">pipeline/mod-widescreen-16x10</span>, <span class="mono">pipeline/mod-shoulder-cam</span>, <span class="mono">pipeline/mod-phase2</span>, <span class="mono">pipeline/mod-overlay</span>, <span class="mono">pipeline/omarchy-gameplay</span>, and the 6 December 4K both-plugin capture. Metrics are the files, not a recollection.</p>
+  <p><b>Reproduce.</b> <span class="mono">tools/mac/capture_frames.py</span> for the Mac pairs; <span class="mono">pipeline/omarchy-gameplay/cpu-profile.md</span> for the Linux numbers; <span class="mono">tools/ci/check_mods.sh</span> for the mod contract. Built 6 December 2026.</p>
+  <p>The gallery is a local file. No publishing step, no artifact host.</p>
+</footer>
+
+</div>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged frame">
+  <button type="button" id="closeLightbox">Close ×</button>
+  <img id="lightboxImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
+  <div class="cap" id="lightboxCap"></div>
+</div>
+
+<script>
+const bar=document.querySelector('.progress');
+const setProgress=()=>{const h=document.documentElement;const max=h.scrollHeight-h.clientHeight;bar.style.setProperty('--p',(max>0?(h.scrollTop/max)*100:0)+'%')};
+addEventListener('scroll',setProgress,{passive:true});setProgress();
+document.querySelectorAll('.compare').forEach(el=>{
+  const range=el.querySelector('input[type=range]');
+  const set=v=>el.style.setProperty('--pos',v+'%');
+  range.addEventListener('input',()=>set(range.value));
+  set(range.value);
+});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+document.querySelectorAll('.reveal').forEach((el,i)=>{el.style.setProperty('--d',Math.min(i*25,250));io.observe(el)});
+const lb=document.getElementById('lightbox'), lbImg=document.getElementById('lightboxImg'), lbCap=document.getElementById('lightboxCap');
+document.querySelectorAll('.quad figure').forEach(fig=>{
+  fig.addEventListener('click',()=>{lbImg.src=fig.dataset.full;lbImg.alt=fig.querySelector('img').alt;lbCap.textContent=fig.dataset.cap||'';lb.classList.add('open')});
+});
+const PH='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const close=()=>{lb.classList.remove('open');lbImg.src=PH};
+document.getElementById('closeLightbox').addEventListener('click',close);
+lb.addEventListener('click',e=>{if(e.target===lb)close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+</script>
+</body></html>

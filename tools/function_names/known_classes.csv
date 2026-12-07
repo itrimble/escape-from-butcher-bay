@@ -1,7 +1,7 @@
 class,descriptor_va,base_va,has_table,has_header,chain_ok,slots,labelled_slots,status,reason
 CCExceptionLog,0x00545AA8,0x0053A210,1,1,1,13,13,solved,
 CConsole,0x00545B48,0x0053A210,1,1,0,10,10,solved,
-CDisplayContextXbox,0x00545AD0,0x0053A210,1,0,0,42,21,unsolvable,21 of 42 slots unlabelled
+CDisplayContextXbox,0x00545AD0,0x0053A210,1,0,0,42,22,unsolvable,20 of 42 slots unlabelled
 CInputContext_XTL,0x00545B84,0x0053A210,1,0,0,49,24,unsolvable,25 of 49 slots unlabelled
 CLogFile,0x00545ABC,0x0053A26C,1,1,1,13,6,unsolvable,7 of 13 slots unlabelled
 CMSound_Codec_XACM,0x00545B5C,0x0053A2E4,1,0,0,15,7,unsolvable,8 of 15 slots unlabelled

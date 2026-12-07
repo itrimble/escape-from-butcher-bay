@@ -119,10 +119,11 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:50 | 10,783 / 11,580 | 93.12% | 705 / 2,871 | 24.56% | automatic checkpoint; no new batch since the previous row |
 | 20:50 | 10,783 / 11,580 | 93.12% | 705 / 2,871 | 24.56% | the two ammo getter bodies become hookable names |
 | 20:55 | 10,783 / 11,580 | 93.12% | 705 / 2,871 | 24.56% | no new labels; all local checks and the audit rerun green |
+| 20:56 | 10,793 / 11,580 | 93.20% | 705 / 2,871 | 24.56% | texture containers' GetName, read from the base table |
 
 ## What is left for 100%
 
-- **797 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **787 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

@@ -1,12 +1,12 @@
 class,descriptor_va,base_va,has_table,has_header,chain_ok,slots,labelled_slots,status,reason
 CCExceptionLog,0x00545AA8,0x0053A210,1,1,1,13,13,solved,
-CConsole,0x00545B48,0x0053A210,1,1,0,10,8,unsolvable,2 of 10 slots unlabelled
+CConsole,0x00545B48,0x0053A210,1,1,0,10,10,solved,
 CDisplayContextXbox,0x00545AD0,0x0053A210,1,0,0,42,19,unsolvable,23 of 42 slots unlabelled
 CInputContext_XTL,0x00545B84,0x0053A210,1,0,0,49,21,unsolvable,28 of 49 slots unlabelled
 CLogFile,0x00545ABC,0x0053A26C,1,1,1,13,5,unsolvable,8 of 13 slots unlabelled
 CMSound_Codec_XACM,0x00545B5C,0x0053A2E4,1,0,0,15,5,unsolvable,10 of 15 slots unlabelled
 CMWnd,0x005462DC,0x0053A210,1,1,1,71,71,solved,
-CMWnd_Border,0x00546340,0x005462DC,1,1,1,72,70,unsolvable,2 of 72 slots unlabelled
+CMWnd_Border,0x00546340,0x005462DC,1,1,1,72,71,unsolvable,1 of 72 slots unlabelled
 CMWnd_Button,0x00546390,0x005462DC,1,1,1,72,71,unsolvable,1 of 72 slots unlabelled
 CMWnd_Caption,0x005462F0,0x005462DC,1,1,1,72,70,unsolvable,2 of 72 slots unlabelled
 CMWnd_CenterImage,0x005464F8,0x005464BC,1,1,1,73,67,unsolvable,6 of 73 slots unlabelled
@@ -50,7 +50,7 @@ CMWnd_GfxButton,0x00546458,0x00546390,1,1,1,74,67,unsolvable,7 of 74 slots unlab
 CMWnd_GfxRect,0x00546480,0x00546368,1,1,1,73,60,unsolvable,13 of 73 slots unlabelled
 CMWnd_GfxText,0x0054646C,0x00546304,1,1,1,72,67,unsolvable,5 of 72 slots unlabelled
 CMWnd_GfxWindow,0x00546444,0x00546368,1,1,1,72,60,unsolvable,12 of 72 slots unlabelled
-CMWnd_L2Client,0x0054682C,0x005462DC,1,1,1,72,70,unsolvable,2 of 72 slots unlabelled
+CMWnd_L2Client,0x0054682C,0x005462DC,1,1,1,72,71,unsolvable,1 of 72 slots unlabelled
 CMWnd_L2ClientContainer,0x00546840,0x00546318,1,1,1,79,79,solved,
 CMWnd_List,0x005463CC,0x00546318,1,1,1,79,62,unsolvable,17 of 79 slots unlabelled
 CMWnd_List2,0x00546854,0x005462DC,1,1,1,82,70,unsolvable,12 of 82 slots unlabelled
@@ -77,17 +77,17 @@ CMWnd_ModText,0x00546778,0x00546304,1,1,1,71,67,unsolvable,4 of 71 slots unlabel
 CMWnd_ModTexture,0x0054678C,0x005462DC,1,1,1,73,72,unsolvable,1 of 73 slots unlabelled
 CMWnd_P4Dialogue,0x005468A4,0x005462DC,1,0,0,71,71,solved,
 CMWnd_Random,0x005464E4,0x005464BC,1,1,1,73,67,unsolvable,6 of 73 slots unlabelled
-CMWnd_ResizePad,0x00546354,0x005462DC,1,1,1,72,70,unsolvable,2 of 72 slots unlabelled
+CMWnd_ResizePad,0x00546354,0x005462DC,1,1,1,72,71,unsolvable,1 of 72 slots unlabelled
 CMWnd_SplitWnd,0x0054632C,0x005462DC,1,1,1,72,70,unsolvable,2 of 72 slots unlabelled
-CMWnd_Starview,0x005463E0,0x0053A210,1,1,1,6,4,unsolvable,2 of 6 slots unlabelled
+CMWnd_Starview,0x005463E0,0x0053A210,1,1,1,6,5,unsolvable,1 of 6 slots unlabelled
 CMWnd_Text,0x00546304,0x005462DC,1,1,1,71,71,solved,
 CMWnd_Timed,0x005464D0,0x005464BC,1,1,1,73,67,unsolvable,6 of 73 slots unlabelled
 CMWnd_View_Texture,0x00546598,0x0054678C,1,1,1,73,68,unsolvable,5 of 73 slots unlabelled
-CMWnd_Viewport,0x0054641C,0x00546368,1,0,0,72,70,unsolvable,2 of 72 slots unlabelled
+CMWnd_Viewport,0x0054641C,0x00546368,1,0,0,72,72,solved,
 CMWnd_Window,0x00546368,0x005462DC,1,1,1,72,64,unsolvable,8 of 72 slots unlabelled
 CMWnd_XMDView,0x00546430,0x0054641C,1,0,0,72,69,unsolvable,3 of 72 slots unlabelled
 CMapData,0x005469D0,0x0053A210,1,1,1,62,18,unsolvable,44 of 62 slots unlabelled
-CParser,0x00545B98,0x0053A210,1,0,0,5,3,unsolvable,2 of 5 slots unlabelled
+CParser,0x00545B98,0x0053A210,1,0,0,5,5,solved,
 CPerfGraph,0x00545BFC,0x0053A210,1,1,1,13,10,unsolvable,3 of 13 slots unlabelled
 CRPG_Object,0x00545FE4,0x0053A210,1,1,1,25,19,unsolvable,6 of 25 slots unlabelled
 CRPG_Object_Ammo,0x005460FC,0x00545FF8,1,1,1,71,37,unsolvable,34 of 71 slots unlabelled
@@ -111,7 +111,7 @@ CRenderContextCapture,0x00545A94,0x0053A210,1,1,0,37,23,unsolvable,14 of 37 slot
 CRenderContextXbox,0x00545AE4,0x0053A210,1,0,0,8,5,unsolvable,3 of 8 slots unlabelled
 CSoundContext_Xbox,0x00545BC0,0x0053A210,1,0,0,79,39,unsolvable,40 of 79 slots unlabelled
 CSystemWin32,0x00545AF8,0x0053A210,1,0,0,59,27,unsolvable,32 of 59 slots unlabelled
-CTexture,0x00545B34,0x0053A210,1,1,1,5,3,unsolvable,2 of 5 slots unlabelled
+CTexture,0x00545B34,0x0053A210,1,1,1,5,5,solved,
 CTextureContainer_Blur,0x00545CC4,0x0053A30C,1,0,0,29,19,unsolvable,10 of 29 slots unlabelled
 CTextureContainer_EnginePortals,0x00545E54,0x0053A210,1,1,1,24,18,unsolvable,6 of 24 slots unlabelled
 CTextureContainer_Plain,0x00545B70,0x0053A210,1,1,1,30,9,unsolvable,21 of 30 slots unlabelled
@@ -160,7 +160,7 @@ CWorld_NavGraph_Path,0x005469A8,0x0053A210,1,1,1,12,12,solved,
 CWorld_Navgraph_Pathfinder_AStar,0x00546994,0x0053BD48,1,1,1,22,10,unsolvable,12 of 22 slots unlabelled
 CWorld_ServerCore,0x00546BEC,0x0053BD84,1,1,0,272,213,unsolvable,59 of 272 slots unlabelled
 CXR_Anim_Base,0x00545FBC,0x0053A210,1,1,1,13,6,unsolvable,7 of 13 slots unlabelled
-CXR_Anim_Keyframe,0x00545D28,0x0053A210,1,1,1,6,4,unsolvable,2 of 6 slots unlabelled
+CXR_Anim_Keyframe,0x00545D28,0x0053A210,1,1,1,6,6,solved,
 CXR_Anim_Sequence,0x00545EB8,0x0053A210,1,1,1,54,9,unsolvable,45 of 54 slots unlabelled
 CXR_Anim_SequenceTracks,0x00545E40,0x0053A210,1,1,1,59,14,unsolvable,45 of 59 slots unlabelled
 CXR_BlockNav_Grid,0x00546C50,0x0053A210,1,1,0,11,5,unsolvable,6 of 11 slots unlabelled
@@ -200,11 +200,11 @@ CXR_NavGraph_Writer,0x00546C3C,0x00546C28,1,1,1,10,10,solved,
 CXR_ParticleContainer,0x00545D00,0x0053A210,1,1,1,36,28,unsolvable,8 of 36 slots unlabelled
 CXR_Shader,0x00546C14,0x0053A210,1,1,0,22,9,unsolvable,13 of 22 slots unlabelled
 CXR_Skeleton,0x00545E7C,0x0053A210,1,1,1,5,5,solved,
-CXR_SkeletonInstance,0x00545C60,0x0053A210,1,1,1,5,3,unsolvable,2 of 5 slots unlabelled
+CXR_SkeletonInstance,0x00545C60,0x0053A210,1,1,1,5,5,solved,
 CXR_SurfaceContext,0x00545E2C,0x0053A210,1,1,1,28,12,unsolvable,16 of 28 slots unlabelled
 CXR_TriangleMeshDecalContainer,0x00545EE0,0x0053A210,1,1,1,7,3,unsolvable,4 of 7 slots unlabelled
 CXR_VBContext,0x00545C88,0x0053A210,1,1,1,25,15,unsolvable,10 of 25 slots unlabelled
-CXR_VBManager,0x00545C9C,0x0053A210,1,1,1,5,3,unsolvable,2 of 5 slots unlabelled
+CXR_VBManager,0x00545C9C,0x0053A210,1,1,1,5,5,solved,
 CXR_VBOperator_Debug_Normals,0x00545DB4,0x0053A210,1,1,1,15,13,unsolvable,2 of 15 slots unlabelled
 CXR_VBOperator_Debug_Tangents,0x00545C74,0x0053A210,1,1,1,15,13,unsolvable,2 of 15 slots unlabelled
 CXR_VBOperator_GC_Bump,0x00545C10,0x0053A210,1,1,1,17,15,unsolvable,2 of 17 slots unlabelled

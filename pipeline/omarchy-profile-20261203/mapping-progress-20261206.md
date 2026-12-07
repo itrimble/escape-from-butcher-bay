@@ -22,6 +22,7 @@ Rows are added at least every ten minutes while the mapping session runs. The wo
 | 18:30 | 9,528 / 11,584 | 82.25% | 693 / 2,871 | 24.14% | five BSP2 overrides named from the aligned BSP4 table; adjustor thunk refused |
 | 18:34 | 9,537 / 11,584 | 82.33% | 693 / 2,871 | 24.14% | nine destructor slots labelled; nine classes fully solved |
 | 18:36 | 9,541 / 11,584 | 82.36% | 693 / 2,871 | 24.14% | three GenEnv OnOperate overrides and NavGraph GetNodePosition; thirteen classes closed in total |
+| 18:39 | 9,559 / 11,584 | 82.52% | 693 / 2,871 | 24.14% | six descriptor getters, ten destructors, console state hook and keyframe assignment; seven more classes closed |
 
 ## What is left for 100%
 

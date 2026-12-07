@@ -108,7 +108,7 @@ CRPG_Object_Summon,0x005460C0,0x00545FF8,1,1,1,59,51,unsolvable,8 of 59 slots un
 CRPG_Object_Throw,0x005460D4,0x005460C0,1,1,1,59,51,unsolvable,8 of 59 slots unlabelled
 CRPG_Object_Weapon,0x005460E8,0x005460C0,1,1,1,59,48,unsolvable,11 of 59 slots unlabelled
 CRenderContextCapture,0x00545A94,0x0053A210,1,1,0,37,25,unsolvable,12 of 37 slots unlabelled
-CRenderContextXbox,0x00545AE4,0x0053A210,1,0,0,8,7,unsolvable,1 of 8 slots unlabelled
+CRenderContextXbox,0x00545AE4,0x0053A210,1,0,0,8,8,solved,
 CSoundContext_Xbox,0x00545BC0,0x0053A210,1,0,0,79,41,unsolvable,38 of 79 slots unlabelled
 CSystemWin32,0x00545AF8,0x0053A210,1,0,0,59,28,unsolvable,31 of 59 slots unlabelled
 CTexture,0x00545B34,0x0053A210,1,1,1,5,5,solved,

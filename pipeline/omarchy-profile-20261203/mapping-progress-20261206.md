@@ -100,10 +100,13 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:21 | 10,688 / 11,580 | 92.30% | 702 / 2,871 | 24.45% | world vis-box and selection slots by signature |
 | 20:24 | 10,704 / 11,580 | 92.44% | 702 / 2,871 | 24.45% | unique-window signatures fill sixteen slots |
 | 20:28 | 10,704 / 11,580 | 92.44% | 702 / 2,871 | 24.45% | the alignment fill rules become a tool with tests |
+| 20:30 | 10,705 / 11,580 | 92.44% | 702 / 2,871 | 24.45% | Xbox render context complete; seventy percent of classes solved |
+
+| 20:30 | 10,705 / 11,580 | 92.44% | 702 / 2,871 | 24.45% | automatic checkpoint; numbers moved since the previous row |
 
 ## What is left for 100%
 
-- **876 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **875 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

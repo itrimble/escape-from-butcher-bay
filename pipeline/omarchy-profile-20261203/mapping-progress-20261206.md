@@ -25,6 +25,8 @@ labelled as such. The table is the running record, so a row is never edited afte
 
 
 
+
+
 | 18:07 | 8,067 / 11,629 | 69.37% | 688 / 2,871 | 23.96% | session start; `CRenderContextCapture` batch was already committed on the branch |
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
@@ -66,10 +68,9 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:34 | 10,421 / 11,580 | 89.99% | 702 / 2,871 | 24.45% | declaration-matched slots filled; four more classes complete |
 | 19:36 | 10,436 / 11,580 | 90.12% | 702 / 2,871 | 24.45% | block-nav builder's fourteen appends; map crosses ninety percent |
 | 19:37 | 10,467 / 11,580 | 90.39% | 702 / 2,871 | 24.45% | CRPG summon and creature-attack appends labelled; two classes complete |
+| 19:40 | 10,470 / 11,580 | 90.41% | 702 / 2,871 | 24.45% | automatic checkpoint; numbers moved since the previous row |
 | 19:40 | 10,470 / 11,580 | 90.41% | 702 / 2,871 | 24.45% | edit and rect Create overloads labelled; one class complete |
 | 19:41 | 10,477 / 11,580 | 90.47% | 702 / 2,871 | 24.45% | six weapon Summon overrides labelled |
-
-| 19:40 | 10,470 / 11,580 | 90.41% | 702 / 2,871 | 24.45% | automatic checkpoint; numbers moved since the previous row |
 
 ## What is left for 100%
 

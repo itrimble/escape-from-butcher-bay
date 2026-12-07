@@ -36,6 +36,8 @@ labelled as such. The table is the running record, so a row is never edited afte
 
 
 
+
+
 | 18:07 | 8,067 / 11,629 | 69.37% | 688 / 2,871 | 23.96% | session start; `CRenderContextCapture` batch was already committed on the branch |
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
@@ -107,10 +109,12 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:32 | 10,707 / 11,580 | 92.46% | 702 / 2,871 | 24.45% | decal container complete; two positional virtuals |
 | 20:36 | 10,707 / 11,580 | 92.46% | 703 / 2,871 | 24.49% | BSP2 medium body gains its symbol row |
 | 20:39 | 10,721 / 11,580 | 92.58% | 703 / 2,871 | 24.49% | item ammo getter named across thirteen classes |
+| 20:40 | 10,743 / 11,580 | 92.77% | 703 / 2,871 | 24.49% | automatic checkpoint; numbers moved since the previous row |
+| 20:41 | 10,743 / 11,580 | 92.77% | 703 / 2,871 | 24.49% | item ammo-check run named; twenty-two slots |
 
 ## What is left for 100%
 
-- **859 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **837 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

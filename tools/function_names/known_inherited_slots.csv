@@ -5061,6 +5061,7 @@ CRPG_Object_ShotGun_Pit,+0x060,Block,P5/Projects/Main/GameClasses/WRPG/WRPGItem.
 CRPG_Object_ShotGun_Pit,+0x064,Interrupt,P5/Projects/Main/GameClasses/WRPG/WRPGItem.h,280,high,inherits CRPG_Object_ShotGun +0x064: identical function address 0x0003f040 at the identical offset
 CRPG_Object_ShotGun_Pit,+0x06C,WorldUse,P5/Projects/Main/GameClasses/WRPG/WRPGItem.h,283,high,inherits CRPG_Object_ShotGun +0x06C: identical function address 0x000fa2b0 at the identical offset
 CRPG_Object_ShotGun_Pit,+0x078,ForceReload,P5/Projects/Main/GameClasses/WRPG/WRPGWeapon.h,51,high,inherits CRPG_Object_ShotGun +0x078: identical function address 0x00101480 at the identical offset
+CRPG_Object_ShotGun_Pit,+0x0E0,Summon,P5/Projects/Main/GameClasses/WRPG/WRPGSummon.h,22,high,inherits CRPG_Object_ShotGun +0x0E0: identical function address 0x00101680 at the identical offset
 CRPG_Object_ShotGun_Pit,+0x0E4,SetPendingMeleeAttackTicks,P5/Projects/Main/GameClasses/WRPG/WRPGSummon.h,22,high,inherits CRPG_Object_Summon +0x0E4: identical function address 0x000ffaa0 at the identical offset
 CRPG_Object_ShotGun_Pit,+0x0E8,PerformMeleeAttack,P5/Projects/Main/GameClasses/WRPG/WRPGSummon.h,22,high,inherits CRPG_Object_Summon +0x0E8: identical function address 0x000ffbb0 at the identical offset
 CRPG_Object_Summon,+0x018,CreateObjectVirtual,P5/Projects/Main/GameClasses/WRPG/WRPGCore.h,204,high,inherits CRPG_Object +0x018: identical function address 0x000f5620 at the identical offset

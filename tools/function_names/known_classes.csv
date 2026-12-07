@@ -94,19 +94,19 @@ CRPG_Object_Ammo,0x005460FC,0x00545FF8,1,1,1,71,43,unsolvable,28 of 71 slots unl
 CRPG_Object_Char,0x00545FD0,0x00545FE4,1,1,1,22,22,solved,
 CRPG_Object_Collectable,0x0054600C,0x00545FF8,1,0,0,56,41,unsolvable,15 of 56 slots unlabelled
 CRPG_Object_CreatureAttack,0x00546020,0x00545FF8,1,1,1,59,45,unsolvable,14 of 59 slots unlabelled
-CRPG_Object_Drill,0x00546070,0x0054605C,1,1,1,59,40,unsolvable,19 of 59 slots unlabelled
-CRPG_Object_Gun,0x00546048,0x005460E8,1,1,0,59,40,unsolvable,19 of 59 slots unlabelled
+CRPG_Object_Drill,0x00546070,0x0054605C,1,1,1,59,41,unsolvable,18 of 59 slots unlabelled
+CRPG_Object_Gun,0x00546048,0x005460E8,1,1,0,59,41,unsolvable,18 of 59 slots unlabelled
 CRPG_Object_Inventory,0x00546124,0x00545FE4,1,1,1,21,21,solved,
 CRPG_Object_Item,0x00545FF8,0x00545FE4,1,1,1,56,42,unsolvable,14 of 56 slots unlabelled
 CRPG_Object_Melee,0x00546034,0x00545FF8,1,1,0,58,42,unsolvable,16 of 58 slots unlabelled
-CRPG_Object_MiniGun,0x0054605C,0x005460E8,1,1,1,59,40,unsolvable,19 of 59 slots unlabelled
+CRPG_Object_MiniGun,0x0054605C,0x005460E8,1,1,1,59,41,unsolvable,18 of 59 slots unlabelled
 CRPG_Object_Pickup,0x00546110,0x00545FF8,1,0,0,56,42,unsolvable,14 of 56 slots unlabelled
-CRPG_Object_Rifle,0x00546084,0x005460E8,1,1,0,59,40,unsolvable,19 of 59 slots unlabelled
-CRPG_Object_ShotGun,0x00546098,0x005460E8,1,1,1,59,40,unsolvable,19 of 59 slots unlabelled
-CRPG_Object_ShotGun_Pit,0x005460AC,0x00546098,1,0,0,59,40,unsolvable,19 of 59 slots unlabelled
+CRPG_Object_Rifle,0x00546084,0x005460E8,1,1,0,59,41,unsolvable,18 of 59 slots unlabelled
+CRPG_Object_ShotGun,0x00546098,0x005460E8,1,1,1,59,41,unsolvable,18 of 59 slots unlabelled
+CRPG_Object_ShotGun_Pit,0x005460AC,0x00546098,1,0,0,59,41,unsolvable,18 of 59 slots unlabelled
 CRPG_Object_Summon,0x005460C0,0x00545FF8,1,1,1,59,45,unsolvable,14 of 59 slots unlabelled
 CRPG_Object_Throw,0x005460D4,0x005460C0,1,1,1,59,45,unsolvable,14 of 59 slots unlabelled
-CRPG_Object_Weapon,0x005460E8,0x005460C0,1,1,1,59,40,unsolvable,19 of 59 slots unlabelled
+CRPG_Object_Weapon,0x005460E8,0x005460C0,1,1,1,59,41,unsolvable,18 of 59 slots unlabelled
 CRenderContextCapture,0x00545A94,0x0053A210,1,1,0,37,25,unsolvable,12 of 37 slots unlabelled
 CRenderContextXbox,0x00545AE4,0x0053A210,1,0,0,8,7,unsolvable,1 of 8 slots unlabelled
 CSoundContext_Xbox,0x00545BC0,0x0053A210,1,0,0,79,41,unsolvable,38 of 79 slots unlabelled

@@ -83,10 +83,11 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:59 | 10,532 / 11,580 | 90.95% | 702 / 2,871 | 24.45% | three inherited particle-container slots |
 | 20:00 | 10,532 / 11,580 | 90.95% | 702 / 2,871 | 24.45% | automatic checkpoint; no new batch since the previous row |
 | 20:02 | 10,533 / 11,580 | 90.96% | 702 / 2,871 | 24.45% | file requester's key evaluator; one class complete |
+| 20:05 | 10,614 / 11,580 | 91.66% | 702 / 2,871 | 24.45% | item tail's seven-slot signature run propagates through the weapon hierarchy |
 
 ## What is left for 100%
 
-- **1,047 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **966 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

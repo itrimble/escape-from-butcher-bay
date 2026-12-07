@@ -74,6 +74,8 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:45 | 10,479 / 11,580 | 90.49% | 702 / 2,871 | 24.45% | edit EvaluateKey overloads labelled from the TEXT key; two classes complete |
 | 19:47 | 10,489 / 11,580 | 90.58% | 702 / 2,871 | 24.45% | near-common family offsets: ten texture and animation slots |
 
+| 19:50 | 10,489 / 11,580 | 90.58% | 702 / 2,871 | 24.45% | automatic checkpoint; no new batch since the previous row |
+
 ## What is left for 100%
 
 - **1,091 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol

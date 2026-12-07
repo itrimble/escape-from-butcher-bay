@@ -3,12 +3,13 @@
 The goal is 100% so a mod can hook a named function instead of a raw address. Two numbers are
 tracked, and the first one is the headline:
 
-- **Total mapping** = labelled vtable slots / 11,629 registry slots. A labelled slot tells a
+- **Total mapping** = labelled vtable slots / 11,584 registry slots. A labelled slot tells a
   modder which game function sits behind a virtual call, which is the hook surface.
 - **Observed naming** = named functions / 2,871 functions the profile dumps ever saw. The other
   22,041 recompiled functions have never been observed and no current evidence can name them.
 
-Rows are added at least every ten minutes while the mapping session runs. The work is on branch
+Rows are added every ten minutes while the mapping session runs; automated checkpoints are
+labelled as such. The table is the running record, so a row is never edited after it is written. The work is on branch
 `naming/model-subclass-slots` and reaches `main` only through a pull request with green checks.
 
 | time (CST) | slots labelled | total mapping | observed named | naming | what changed |
@@ -25,13 +26,15 @@ Rows are added at least every ten minutes while the mapping session runs. The wo
 | 18:39 | 9,559 / 11,584 | 82.52% | 693 / 2,871 | 24.14% | six descriptor getters, ten destructors, console state hook and keyframe assignment; seven more classes closed |
 | 18:41 | 9,563 / 11,584 | 82.55% | 693 / 2,871 | 24.14% | four CMWnd subclasses completed at their single appended virtual |
 
+| 18:42 | 9,563 / 11,584 | 82.55% | 693 / 2,871 | 24.14% | automatic checkpoint; no new batch since the previous row |
+
 ## What is left for 100%
 
-- **2,061 unlabelled slots.** 48 observed ones remain, all pointing at bodies with no symbol
-  yet. The model tables hold 351 (mostly the unobserved bodies); the rest are spread over the
+- **2,021 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+  yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.
-- **2,183 observed functions still unnamed.** Every one carries a written reason; none is a
+- **2,178 observed functions still unnamed.** Every one carries a written reason; none is a
   deferred stamp. They need a reader per body, roughly 3-5 names per 40 bodies at the measured rate.
 - **22,041 never-observed functions.** The literal objective includes them, but no capture has
   seen them, so no call-site or slot anchor exists. Reaching them needs a new capture strategy

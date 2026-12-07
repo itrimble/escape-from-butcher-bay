@@ -124,7 +124,7 @@ CTextureContainer_VirtualXTC,0x00545BAC,0x0053A210,1,1,1,22,11,unsolvable,11 of 
 CTextureContainer_VirtualXTC2,0x00545BE8,0x0053A210,1,1,1,26,17,unsolvable,9 of 26 slots unlabelled
 CTextureContext,0x00545BD4,0x0053A210,1,1,1,40,27,unsolvable,13 of 40 slots unlabelled
 CWBN_SearchResult,0x0054696C,0x0053A210,1,0,0,12,9,unsolvable,3 of 12 slots unlabelled
-CWClient_Mod,0x005462B4,0x00546C00,1,1,0,373,324,unsolvable,49 of 373 slots unlabelled
+CWClient_Mod,0x005462B4,0x00546C00,1,1,0,373,328,unsolvable,45 of 373 slots unlabelled
 CWFrontEnd_Mod,0x005464A8,0x0053BD70,1,1,0,65,34,unsolvable,31 of 65 slots unlabelled
 CWRes_AGAnimList,0x00546A0C,0x0053A210,1,1,1,20,20,solved,
 CWRes_Anim,0x005469E4,0x0053A210,1,1,1,20,20,solved,
@@ -151,14 +151,14 @@ CWRes_XWIndex,0x00546B24,0x0053A210,1,1,1,20,20,solved,
 CWRes_XWNavGraph,0x00546BB0,0x0053A210,1,1,1,20,20,solved,
 CWRes_XWNavGrid,0x00546B9C,0x0053A210,1,1,1,20,20,solved,
 CWRes_XWResource,0x00546B88,0x0053A210,1,1,1,21,21,solved,
-CWServer_Mod,0x005462C8,0x00546BEC,1,1,0,277,227,unsolvable,50 of 277 slots unlabelled
+CWServer_Mod,0x005462C8,0x00546BEC,1,1,0,277,229,unsolvable,48 of 277 slots unlabelled
 CWireContainer,0x00546BD8,0x0053A210,1,1,1,20,20,solved,
 CWorldDataCore,0x005469BC,0x0053BD5C,1,1,0,73,73,solved,
 CWorld_BlockNav_Impl,0x00546944,0x0053BC20,1,0,0,33,19,unsolvable,14 of 33 slots unlabelled
-CWorld_ClientCore,0x00546C00,0x0053BD98,1,1,0,319,268,unsolvable,51 of 319 slots unlabelled
+CWorld_ClientCore,0x00546C00,0x0053BD98,1,1,0,319,274,unsolvable,45 of 319 slots unlabelled
 CWorld_NavGraph_Path,0x005469A8,0x0053A210,1,1,1,12,12,solved,
 CWorld_Navgraph_Pathfinder_AStar,0x00546994,0x0053BD48,1,1,1,22,10,unsolvable,12 of 22 slots unlabelled
-CWorld_ServerCore,0x00546BEC,0x0053BD84,1,1,0,272,220,unsolvable,52 of 272 slots unlabelled
+CWorld_ServerCore,0x00546BEC,0x0053BD84,1,1,0,272,222,unsolvable,50 of 272 slots unlabelled
 CXR_Anim_Base,0x00545FBC,0x0053A210,1,1,1,13,8,unsolvable,5 of 13 slots unlabelled
 CXR_Anim_Keyframe,0x00545D28,0x0053A210,1,1,1,6,6,solved,
 CXR_Anim_Sequence,0x00545EB8,0x0053A210,1,1,1,54,15,unsolvable,39 of 54 slots unlabelled

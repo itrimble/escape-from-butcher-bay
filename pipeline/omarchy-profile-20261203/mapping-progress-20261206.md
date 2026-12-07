@@ -30,6 +30,8 @@ labelled as such. The table is the running record, so a row is never edited afte
 
 
 
+
+
 | 18:07 | 8,067 / 11,629 | 69.37% | 688 / 2,871 | 23.96% | session start; `CRenderContextCapture` batch was already committed on the branch |
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
@@ -85,10 +87,12 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:02 | 10,533 / 11,580 | 90.96% | 702 / 2,871 | 24.45% | file requester's key evaluator; one class complete |
 | 20:05 | 10,614 / 11,580 | 91.66% | 702 / 2,871 | 24.45% | item tail's seven-slot signature run propagates through the weapon hierarchy |
 | 20:07 | 10,614 / 11,580 | 91.66% | 702 / 2,871 | 24.45% | two conflicting slot names resolved; a test now forbids them |
+| 20:10 | 10,628 / 11,580 | 91.78% | 702 / 2,871 | 24.45% | automatic checkpoint; numbers moved since the previous row |
+| 20:10 | 10,628 / 11,580 | 91.78% | 702 / 2,871 | 24.45% | world client and server rows aligned to their declarations; fourteen slots |
 
 ## What is left for 100%
 
-- **966 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **952 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

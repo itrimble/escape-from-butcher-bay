@@ -27,6 +27,7 @@
 #include "mod_overlay.h"
 #include "recomp_mod_hooks.h"
 #include "mod_plugin.h"
+#include "posix_div_guard.h"
 
 #ifdef HAVE_NV2A_METAL
 #include <SDL_keycode.h>
@@ -85,6 +86,11 @@ extern void xbox_OhciInit(void);
 static void on_fault(int sig, siginfo_t *si, void *uc)
 {
     uintptr_t addr = si != NULL && si->si_addr != NULL ? (uintptr_t)si->si_addr : 0;
+    /* A guest div/idiv by zero is #DE on this host and SDIV 0 on arm64. The
+     * guard completes it with the arm64 result so the port matches the
+     * reference build; see platform/posix_div_guard.h. */
+    if (sig == SIGFPE && xbox_PosixDivFault(uc))
+        return;
     if (xbox_PosixMmioFault(uc, addr))
         return;
     fprintf(stderr, "[FAULT] sig %d addr 0x%lx\n", sig, (unsigned long)addr);
@@ -558,6 +564,9 @@ int main(int argc, char **argv)
     sa.sa_flags = SA_SIGINFO;
     sigaction(SIGSEGV, &sa, NULL);
     sigaction(SIGBUS, &sa, NULL);
+    /* A guest divide by zero traps #DE here and returns 0 on arm64; on_fault
+     * completes it with the arm64 result instead of letting it kill us. */
+    sigaction(SIGFPE, &sa, NULL);
 #ifdef RECOMP_PROFILE_HOOKS
     {
         struct sigaction pa;
@@ -613,6 +622,13 @@ int main(int argc, char **argv)
         setenv("RECOMP_WIDESCREEN", "1", 0);
     else
         setenv("RECOMP_WIDESCREEN", "0", 1);
+    /* The resident depth-stencil path is built from the fixed-depth programs.
+     * Without RECOMP_NV2A_FIXED_DEPTH the GL initialiser returns before
+     * programs 3/4 exist, resident_on() stays false and every GPU VSH draw is
+     * rejected as gl-reject.  Seed it on every platform, not only macOS;
+     * overwrite=0 keeps an explicit user value authoritative. */
+    setenv("RECOMP_NV2A_FIXED_DEPTH", "1", 0);
+    setenv("RECOMP_NV2A_GPU_STENCIL", "1", 0);
 #ifdef __APPLE__
     {
         const char *hud = getenv("EFBB_METAL_HUD");
@@ -623,8 +639,6 @@ int main(int argc, char **argv)
     setenv("RECOMP_AUDIO_BUF_COUNT", "6", 0);
     setenv("RECOMP_NV2A_DEFER_COLOR", "1", 0);
     setenv("RECOMP_NV2A_DEFER_VISIBILITY", "1", 0);
-    setenv("RECOMP_NV2A_FIXED_DEPTH", "1", 0);
-    setenv("RECOMP_NV2A_GPU_STENCIL", "1", 0);
 #endif
     int metal_registered = 0;
 #ifdef HAVE_NV2A_METAL

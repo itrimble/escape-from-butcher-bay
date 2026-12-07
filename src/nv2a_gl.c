@@ -768,6 +768,11 @@ static GLuint link_program_suffix(const char *vertex_source, const char *fragmen
     glDeleteShader(vertex);
     glDeleteShader(fragment);
     if (!linked) {
+        if (id) {
+            GLchar log[512] = {0};
+            glGetProgramInfoLog(id, sizeof log, NULL, log);
+            fprintf(stderr, "[NV2A GL] program link failed: %s\n", log);
+        }
         glDeleteProgram(id);
         return 0;
     }
@@ -828,6 +833,14 @@ static int create_program(int index, const char *prefix)
     return setup_program(&programs[index], id);
 }
 
+/* One line per failed gate, with the GL error it left behind, so a driver
+ * that cannot build the resident path says which piece it refused. */
+static void resident_setup_skip(const char *why)
+{
+    fprintf(stderr, "[NV2A GL] resident setup skipped: %s (gl error 0x%04X)\n",
+            why, (unsigned)glGetError());
+}
+
 static void prepare_fixed_depth(void)
 {
     static const char triangle[] =
@@ -851,10 +864,15 @@ static void prepare_fixed_depth(void)
      * [-1, 1] mapping, and depth/stencil are the hardware tests.
      * The prefix has to be a string literal: a char array does not
      * concatenate with the following literal. */
-    if (!getenv("RECOMP_NV2A_FIXED_DEPTH") ||
-        !create_program(2, "#version 410 core\n#define highp\n#define mediump\n"
-                           "#define lowp\n#define FIXED_DEPTH\n"))
+    if (!getenv("RECOMP_NV2A_FIXED_DEPTH")) {
+        resident_setup_skip("RECOMP_NV2A_FIXED_DEPTH is unset");
         return;
+    }
+    if (!create_program(2, "#version 410 core\n#define highp\n#define mediump\n"
+                           "#define lowp\n#define FIXED_DEPTH\n")) {
+        resident_setup_skip("fixed-depth program 2 did not link");
+        return;
+    }
     create_program(3, "#version 410 core\n#define highp\n#define mediump\n"
                       "#define lowp\n#define FIXED_DEPTH\n#define RESIDENT\n");
     depth_import_program = link_program(triangle, import,
@@ -867,12 +885,25 @@ static void prepare_fixed_depth(void)
          * counters and early_fragment_tests are all core there. */
         static const char header[] =
             "#version 420 core\n#define highp\n#define mediump\n#define lowp\n";
-        if (!getenv("RECOMP_NV2A_FIXED_DEPTH") || !counter_buffer ||
-            !clip_control_available() ||
-            !create_program(2, "#version 420 core\n#define highp\n#define mediump\n"
-                               "#define lowp\n#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
-                               "#define EARLY_FRAGMENT\n#define ZERO_TO_ONE\n"))
+        if (!getenv("RECOMP_NV2A_FIXED_DEPTH")) {
+            resident_setup_skip("RECOMP_NV2A_FIXED_DEPTH is unset");
             return;
+        }
+        if (!counter_buffer) {
+            resident_setup_skip("atomic counter buffer was not created "
+                                "(IMAGE_WRITES program 1 failed)");
+            return;
+        }
+        if (!clip_control_available()) {
+            resident_setup_skip("GL_ARB_clip_control is missing");
+            return;
+        }
+        if (!create_program(2, "#version 420 core\n#define highp\n#define mediump\n"
+                               "#define lowp\n#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
+                               "#define EARLY_FRAGMENT\n#define ZERO_TO_ONE\n")) {
+            resident_setup_skip("fixed-depth program 2 did not link");
+            return;
+        }
         create_program(3, "#version 420 core\n#define highp\n#define mediump\n#define lowp\n"
                           "#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
                           "#define RESIDENT\n#define ZERO_TO_ONE\n");
@@ -882,11 +913,24 @@ static void prepare_fixed_depth(void)
         depth_import_program = link_program(triangle, import, header);
         depth_export_program = link_program(triangle, export, header);
     } else {
-        if (!getenv("RECOMP_NV2A_FIXED_DEPTH") || !counter_buffer ||
-            !epoxy_has_gl_extension("GL_EXT_clip_control") ||
-            !create_program(2, "#version 310 es\n#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
-                               "#define EARLY_FRAGMENT\n#define ZERO_TO_ONE\n"))
+        if (!getenv("RECOMP_NV2A_FIXED_DEPTH")) {
+            resident_setup_skip("RECOMP_NV2A_FIXED_DEPTH is unset");
             return;
+        }
+        if (!counter_buffer) {
+            resident_setup_skip("atomic counter buffer was not created "
+                                "(IMAGE_WRITES program 1 failed)");
+            return;
+        }
+        if (!epoxy_has_gl_extension("GL_EXT_clip_control")) {
+            resident_setup_skip("GL_EXT_clip_control is missing");
+            return;
+        }
+        if (!create_program(2, "#version 310 es\n#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
+                               "#define EARLY_FRAGMENT\n#define ZERO_TO_ONE\n")) {
+            resident_setup_skip("fixed-depth program 2 did not link");
+            return;
+        }
         /* Resident depth-stencil: hardware tests, no early tests unless the
          * draw counts fragments. */
         create_program(3, "#version 310 es\n#define IMAGE_WRITES\n#define FIXED_DEPTH\n"
@@ -1884,8 +1928,19 @@ static int stamp_packed_stencil(Rect draw, const uint8_t *stencil, unsigned stri
         if (draw.top > r->top) r->top = draw.top;
     }
     pending_stencil_packed = 1;
-    return glGetError() == GL_NO_ERROR &&
-           glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    {
+        GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+        GLenum error = glGetError();
+        if (status != GL_FRAMEBUFFER_COMPLETE || error != GL_NO_ERROR) {
+            static int once;
+            if (!once++)
+                fprintf(stderr, "[NV2A GL] resident framebuffer incomplete: "
+                                "status=0x%04X gl_error=0x%04X\n",
+                        (unsigned)status, (unsigned)error);
+            return 0;
+        }
+    }
+    return 1;
 }
 
 static void sync_stencil(unsigned reason)
@@ -4510,12 +4565,34 @@ static int resident_on(void)
          * Hardware depth and stencil on program 3 are the whole path. */
         resident_enabled = !(e && e[0] == '0') && defer_color &&
                            depth_clamp && programs[3].id;
+        if (!resident_enabled)
+            fprintf(stderr, "[NV2A GL] resident depth-stencil off: "
+                            "disabled=%d fixed_depth=%d defer_color=%d "
+                            "depth_clamp=%d program3=%u (gl error 0x%04X)\n",
+                    e && e[0] == '0',
+                    getenv("RECOMP_NV2A_FIXED_DEPTH") != NULL, defer_color,
+                    depth_clamp, (unsigned)programs[3].id,
+                    (unsigned)glGetError());
 #else
-        resident_enabled = !(e && e[0] == '0') && defer_color &&
-                           clip_control_available() &&
-                           (s_desktop_gl ||
-                            epoxy_has_gl_extension("GL_NV_read_depth_stencil")) &&
-                           depth_clamp && programs[3].id && programs[4].id;
+        {
+            int fixed_depth = getenv("RECOMP_NV2A_FIXED_DEPTH") != NULL;
+            int clip_ok = clip_control_available();
+            int read_depth = s_desktop_gl ||
+                             epoxy_has_gl_extension("GL_NV_read_depth_stencil");
+
+            resident_enabled = !(e && e[0] == '0') && defer_color && clip_ok &&
+                               read_depth && depth_clamp &&
+                               programs[3].id && programs[4].id;
+            if (!resident_enabled)
+                fprintf(stderr, "[NV2A GL] resident depth-stencil off: "
+                                "disabled=%d fixed_depth=%d defer_color=%d "
+                                "clip_control=%d read_depth_stencil=%d "
+                                "depth_clamp=%d program3=%u program4=%u "
+                                "(gl error 0x%04X)\n",
+                        e && e[0] == '0', fixed_depth, defer_color, clip_ok,
+                        read_depth, depth_clamp, (unsigned)programs[3].id,
+                        (unsigned)programs[4].id, (unsigned)glGetError());
+        }
 #endif
         fprintf(stderr, "[NV2A GL] resident depth-stencil %s\n",
                 resident_enabled ? "on" : "off");

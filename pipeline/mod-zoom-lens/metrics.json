@@ -1,0 +1,20 @@
+{
+  "mod": "zoom-lens",
+  "plugin": "zoom_lens.dylib",
+  "target": "CWClient_Mod::Render_ModifyViewport",
+  "target_va": "0x0022A6D0",
+  "hook_kind": "replace",
+  "target_in_original_symbol_table": false,
+  "fov_before_degrees": 90.0,
+  "fov_after_degrees": 58.5,
+  "scale": 0.65,
+  "changed_pixel_fraction": 0.5251,
+  "presented_fps": 60.0,
+  "faults": 0,
+  "stray_processes": 0,
+  "run_log": "pipeline/m4max-cap-zoom-lens-20261207-110404.log",
+  "frames": {
+    "before": "shot_scan_00000.bmp",
+    "after": "shot_scan_00023.bmp"
+  }
+}

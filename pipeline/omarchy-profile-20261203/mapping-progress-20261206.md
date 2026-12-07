@@ -64,10 +64,11 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:30 | 10,399 / 11,580 | 89.80% | 702 / 2,871 | 24.45% | automatic checkpoint; no new batch since the previous row |
 | 19:31 | 10,407 / 11,580 | 89.87% | 702 / 2,871 | 24.45% | button Execute and dump hooks labelled; four classes complete |
 | 19:34 | 10,421 / 11,580 | 89.99% | 702 / 2,871 | 24.45% | declaration-matched slots filled; four more classes complete |
+| 19:36 | 10,436 / 11,580 | 90.12% | 702 / 2,871 | 24.45% | block-nav builder's fourteen appends; map crosses ninety percent |
 
 ## What is left for 100%
 
-- **1,159 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **1,144 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

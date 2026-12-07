@@ -99,6 +99,7 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 20:20 | 10,680 / 11,580 | 92.23% | 702 / 2,871 | 24.45% | medium-description wrapper named in four classes |
 | 20:21 | 10,688 / 11,580 | 92.30% | 702 / 2,871 | 24.45% | world vis-box and selection slots by signature |
 | 20:24 | 10,704 / 11,580 | 92.44% | 702 / 2,871 | 24.45% | unique-window signatures fill sixteen slots |
+| 20:28 | 10,704 / 11,580 | 92.44% | 702 / 2,871 | 24.45% | the alignment fill rules become a tool with tests |
 
 ## What is left for 100%
 

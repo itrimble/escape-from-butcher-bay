@@ -47,6 +47,7 @@ VBOP_SLOTS = TOOLS / "known_vbop_slots.csv"
 DATACORE_SLOTS = TOOLS / "known_datacore_slots.csv"
 MWIN_LIST_SLOTS = TOOLS / "known_mwin_list_slots.csv"
 RENDER_CONTEXT_SLOTS = TOOLS / "known_render_context_slots.csv"
+SLOT_LABELS = TOOLS / "known_slot_labels.csv"
 CLASSES = TOOLS / "known_classes.csv"
 
 DISPOSITIONS = PIPE / "dispositions-20261205.csv"
@@ -63,7 +64,7 @@ REPORTS = (
 SLOT_TABLES = (SOURCE_SLOTS, CMWND_SLOTS, WORLD_SLOTS, CWCLIENT_SLOTS, CWSERVER_SLOTS,
                FAMILY_SLOTS, PHYS_SLOTS, SOUND_SLOTS, FRONTEND_SLOTS, MODEL_SLOTS,
                VBOP_SLOTS, DATACORE_SLOTS, MWIN_LIST_SLOTS, RENDER_CONTEXT_SLOTS,
-               INHERITED_SLOTS, OVERRIDE_SLOTS)
+               SLOT_LABELS, INHERITED_SLOTS, OVERRIDE_SLOTS)
 
 REVIEWED = re.compile(r"\*\*([^*]+?)\s*\((\d+)\)\.\*\*")
 VA = re.compile(r"0x[0-9A-Fa-f]{8}")

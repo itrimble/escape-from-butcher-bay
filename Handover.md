@@ -37,14 +37,16 @@ The old `hud-16x9.png` was a desktop capture with Meridian on the left and
 `thedream-clean.png` is the Butcher Bay crop; `hud-16x10.png` and
 `cpu-baseline.png` are the same prison frame on the two raster paths.
 
-**Function mapping.** Vtable labels are 8,688 of 11,629 (74.71%); 13 classes
-are solved and 217 unsolvable (205 with unlabelled slots, 2 without a class
-definition, 4 drifted, 5 without a table, 1 multiple inheritance). The
-621-row `known_model_slots.csv` batch labels the `CXR_Model_*` subclasses
-directly from body identity: 598 observed slots plus 23 unobserved slots whose
-target already had a settled symbol. `CXR_Model_FogVolume` is now 34 of 34.
-The `CXR_Model_RocketTrail` rows past `+0x09C` belong to an embedded object
-and were left unlabelled rather than given the wrong class.
+**Function mapping.** Vtable labels are 9,289 of 11,629 (79.88%); 35 classes
+are solved and 195 unsolvable (190 with unlabelled slots, 5 without a
+discoverable table). Two body-identity batches landed: the 621-row
+`known_model_slots.csv` labels the `CXR_Model_*` subclasses (598 observed
+slots plus 23 unobserved slots whose target already had a settled symbol), and
+the 601-row `known_slot_labels.csv` labels the remaining observed slots across
+125 classes. `CXR_Model_FogVolume` is 34 of 34 and the `CWRes_*` family is
+complete. The `CXR_Model_RocketTrail` rows past `+0x09C` belong to an embedded
+object and were left unlabelled rather than given the wrong class; 62
+symbol-backed observed entries in other tables failed the same guard.
 `pipeline/omarchy-profile-20261203/mapping-progress-20261206.md` records the
 ten-minute progress table. The work is on branch `naming/model-subclass-slots`
 and merges through a pull request; `coverage.py --check` passes, 22 naming
@@ -118,7 +120,7 @@ Linux desktop OpenGL renderer, the function-naming pipeline and the mod overlay.
 | Linux speed | Deferred colour and visibility are the desktop-GL default (`16a710a`). `Pa1_TheDream` moved from about 2 to about 7.5 scene updates per second on the RX 6600 XT. The target is 60; that work is open |
 | Display correctness | The first deferral default was wired wrong: the surface-sync hook was registered only when the environment variable was set, so the window showed stale guest RAM (2,112 scanout requests, 0 published frames). `16a710a` seeds the variables before registration. The level now renders correctly |
 | Gameplay verification | The captures show the level's opening sequence (corridor, Riddick, two guards). Player control has not been demonstrated, so the frame rate is a render rate, not a gameplay measurement |
-| Function naming | 688 of 2,871 observed functions named (23.96%); 1,206 rows in the table; 8,688 of 11,629 class entries labelled (74.71%); 13 classes solved; 217 unsolvable; all 2,183 unnamed observed functions reviewed with written reasons |
+| Function naming | 688 of 2,871 observed functions named (23.96%); 1,206 rows in the table; 9,289 of 11,629 class entries labelled (79.88%); 35 classes solved; 195 unsolvable; all 2,183 unnamed observed functions reviewed with written reasons |
 | Mod overlay | Single-folder mode and a multi-mod loader with `mod.ini` manifests, priority, `load_order.txt` and conflict logging. The first visible mod (font swap on the title screen) is proven by two screenshots |
 | Tests | 22 naming tests pass; the standalone mod overlay test prints `OK (0 failures)` |
 

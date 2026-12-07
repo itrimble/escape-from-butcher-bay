@@ -15,13 +15,15 @@ Rows are added at least every ten minutes while the mapping session runs. The wo
 |---|---|---|---|---|---|
 | 18:07 | 8,067 / 11,629 | 69.37% | 688 / 2,871 | 23.96% | session start; `CRenderContextCapture` batch was already committed on the branch |
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
+| 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
 
 ## What is left for 100%
 
-- **2,941 unlabelled slots.** 291 are in the model tables (mostly 110 distinct unobserved bodies,
-  plus the `CXR_Model_RocketTrail` tail that belongs to an embedded object). The rest are spread
-  over 205 classes, led by `CWorld_ServerCore`, `CWServer_Mod`, `CWorld_ClientCore` and
-  `CWClient_Mod`.
+- **2,340 unlabelled slots.** 90 of the observed ones remain: 62 sit past a table end and need
+  the over-read rows cut, and 28 point at bodies with no symbol yet. The model tables still hold
+  291 (mostly 110 distinct unobserved bodies plus the `CXR_Model_RocketTrail` tail), and the rest
+  are spread over 190 classes, led by `CWorld_ServerCore`, `CWServer_Mod`, `CWorld_ClientCore`
+  and `CWClient_Mod`.
 - **2,183 observed functions still unnamed.** Every one carries a written reason; none is a
   deferred stamp. They need a reader per body, roughly 3-5 names per 40 bodies at the measured rate.
 - **22,041 never-observed functions.** The literal objective includes them, but no capture has

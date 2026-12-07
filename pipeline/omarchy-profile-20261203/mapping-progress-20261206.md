@@ -294,6 +294,9 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 10:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
 | 10:16 | 10,827 / 11,580 | 93.50% | 706 / 2,871 | 24.59% | the PC build's exported vtables name 28 slots; three classes complete |
 
+| 10:20 | 10,827 / 11,580 | 93.50% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+| 10:26 | 10,827 / 11,580 | 93.50% | 706 / 2,871 | 24.59% | the game DLLs export no method names; scope-string route rejected |
+
 ## What is left for 100%
 
 - **781 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol

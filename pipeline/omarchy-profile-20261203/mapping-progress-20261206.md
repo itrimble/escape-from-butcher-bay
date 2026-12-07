@@ -34,10 +34,11 @@ labelled as such. The table is the running record, so a row is never edited afte
 
 | 18:50 | 9,575 / 11,584 | 82.66% | 693 / 2,871 | 24.14% | automatic checkpoint; no new batch since the previous row |
 | 18:51 | 9,614 / 11,584 | 82.99% | 693 / 2,871 | 24.14% | operator base layout pinned; 39 slots filled and fifteen classes completed |
+| 18:53 | 9,622 / 11,584 | 83.06% | 693 / 2,871 | 24.14% | four more CMWnd subclasses completed; eight slots |
 
 ## What is left for 100%
 
-- **1,970 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **1,962 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

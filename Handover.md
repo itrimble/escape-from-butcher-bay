@@ -37,13 +37,14 @@ The old `hud-16x9.png` was a desktop capture with Meridian on the left and
 `thedream-clean.png` is the Butcher Bay crop; `hud-16x10.png` and
 `cpu-baseline.png` are the same prison frame on the two raster paths.
 
-**Function mapping.** Vtable labels are 9,435 of 11,477 (82.21%); 36 classes
+**Function mapping.** Vtable labels are 9,482 of 11,477 (82.62%); 36 classes
 are solved and 194 unsolvable (189 with unlabelled slots, 5 without a
-discoverable table). Three body-identity batches landed: the 621-row
+discoverable table). Four batches landed: the 621-row
 `known_model_slots.csv` labels the `CXR_Model_*` subclasses, the 769-row
 `known_slot_labels.csv` labels 601 observed and 168 unobserved slots whose
-target already had a settled symbol, and a table-end correction removed 152
-phantom rows from 20 classes (rows past an embedded MRTC header). The vtable
+target already had a settled symbol, a table-end correction removed 152
+phantom rows from 20 classes, and the override pass added 47 aligned
+subclass overrides. The vtable
 total is now 11,477. `CXR_Model_FogVolume` is 34 of 34 and the `CWRes_*` family
 is complete. `coverage.py` now credits a label only when the vtable table has
 the matching row; 22 labels on classes without tables no longer count.

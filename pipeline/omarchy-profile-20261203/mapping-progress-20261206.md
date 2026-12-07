@@ -17,10 +17,11 @@ Rows are added at least every ten minutes while the mapping session runs. The wo
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
 | 18:20 | 9,435 / 11,477 | 82.21% | 688 / 2,871 | 23.96% | 152 phantom rows cut from 20 classes; `CWRes_Wave` complete; 22 labels with no table row no longer counted |
+| 18:24 | 9,482 / 11,477 | 82.62% | 688 / 2,871 | 23.96% | 47 CMWnd override slots from now-labelled bases; inheritance/override passes now read the new tables |
 
 ## What is left for 100%
 
-- **2,042 unlabelled slots.** 28 observed ones remain, all pointing at bodies with no symbol
+- **1,995 unlabelled slots.** 28 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 294 (mostly the unobserved bodies); the rest are spread over 189
   classes, led by `CWorld_ServerCore` (59), `CWorld_ClientCore` (51), `CWClient_Mod` (50),
   `CWServer_Mod` (50), `CXR_Anim_Sequence` (45) and `CMapData` (44).

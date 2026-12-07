@@ -23,6 +23,7 @@ LABEL_TABLES = (
     "known_cwclient_slots.csv", "known_cwserver_slots.csv", "known_families_slots.csv",
     "known_phys_slots.csv", "known_sound_slots.csv", "known_datacore_slots.csv",
     "known_mwin_list_slots.csv", "known_model_slots.csv", "known_vbop_slots.csv",
+    "known_render_context_slots.csv", "known_slot_labels.csv",
 )
 FIELD = ["class", "slot_offset", "method", "source_file", "source_line",
          "confidence", "evidence"]

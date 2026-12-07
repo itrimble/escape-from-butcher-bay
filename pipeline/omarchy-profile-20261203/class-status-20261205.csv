@@ -197,7 +197,7 @@ CXR_Model_WaterTile2,0x005462A0,0x0054628C,1,1,1,47,45,unsolvable,2 of 47 slots 
 CXR_NavGraph,0x00546C28,0x0053A210,1,1,1,9,9,solved,
 CXR_NavGraph_Builder,0x00546980,0x00546C3C,1,1,1,14,14,solved,
 CXR_NavGraph_Writer,0x00546C3C,0x00546C28,1,1,1,10,10,solved,
-CXR_ParticleContainer,0x00545D00,0x0053A210,1,1,1,36,29,unsolvable,7 of 36 slots unlabelled
+CXR_ParticleContainer,0x00545D00,0x0053A210,1,1,1,36,32,unsolvable,4 of 36 slots unlabelled
 CXR_Shader,0x00546C14,0x0053A210,1,1,0,22,11,unsolvable,11 of 22 slots unlabelled
 CXR_Skeleton,0x00545E7C,0x0053A210,1,1,1,5,5,solved,
 CXR_SkeletonInstance,0x00545C60,0x0053A210,1,1,1,5,5,solved,

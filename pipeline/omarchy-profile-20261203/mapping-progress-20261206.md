@@ -78,10 +78,11 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:53 | 10,505 / 11,580 | 90.72% | 702 / 2,871 | 24.45% | inherited GetMedium defaults labelled; eleven classes complete |
 | 19:55 | 10,514 / 11,580 | 90.79% | 702 / 2,871 | 24.45% | model medium query named from the caller's offset; five classes complete |
 | 19:57 | 10,529 / 11,580 | 90.92% | 702 / 2,871 | 24.45% | wire container's fifteen virtuals named from its callers; one class complete |
+| 19:59 | 10,532 / 11,580 | 90.95% | 702 / 2,871 | 24.45% | three inherited particle-container slots |
 
 ## What is left for 100%
 
-- **1,051 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **1,048 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

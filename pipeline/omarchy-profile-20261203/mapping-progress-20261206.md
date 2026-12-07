@@ -66,10 +66,13 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:34 | 10,421 / 11,580 | 89.99% | 702 / 2,871 | 24.45% | declaration-matched slots filled; four more classes complete |
 | 19:36 | 10,436 / 11,580 | 90.12% | 702 / 2,871 | 24.45% | block-nav builder's fourteen appends; map crosses ninety percent |
 | 19:37 | 10,467 / 11,580 | 90.39% | 702 / 2,871 | 24.45% | CRPG summon and creature-attack appends labelled; two classes complete |
+| 19:40 | 10,470 / 11,580 | 90.41% | 702 / 2,871 | 24.45% | edit and rect Create overloads labelled; one class complete |
+
+| 19:40 | 10,470 / 11,580 | 90.41% | 702 / 2,871 | 24.45% | automatic checkpoint; numbers moved since the previous row |
 
 ## What is left for 100%
 
-- **1,113 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
+- **1,110 unlabelled slots.** 43 observed ones remain, all pointing at bodies with no symbol
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.

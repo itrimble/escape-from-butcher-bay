@@ -16,6 +16,16 @@ Deployed to `steamdeck.local:~/efbb/` together with
 The plugin loads: `[PLUGIN] loaded widescreen-16x10`, `[OVERLAY] code plugins:
 1 loaded, 0 failed`, `[HOOK] first fire: replace wclient_render_modify_viewport`.
 
+## What the frame is
+
+The dumped frame is the **title screen**, not gameplay. The run boots to the
+attract screen and the save sits behind the main menu; a pad timeline known to
+load the *fps60* checkpoint was replayed, but on the Deck's own saves it walked
+into the "new game will erase all your saves" confirmation instead. I stopped
+there rather than risk the saves, so the numbers below describe the title
+screen, not Pa1_PrisonArea or Pa1_TheDream. They still measure the renderer
+(one static 3D scene, HUD, 8-9 fps), and the VSH blocker is scene-independent.
+
 ## Measured
 
 | field | value |
@@ -52,9 +62,10 @@ setup is fixed. That is a renderer bug, not a deployment one.
 ## Screenshot
 
 `deck-1280x800.png` is composed from the guest 640x480 framebuffer dump of this
-run (`shot_scan_00331.bmp`) scaled anamorphically to the presenter's 1280x800
-output, which is what gamescope displays. It is not a literal panel capture; the
-run was driven over SSH, and the Deck's display was in its game-mode session.
+run (`shot_scan_00331.bmp`, the title screen) scaled anamorphically to the
+presenter's 1280x800 output, which is what gamescope displays. It is not a
+literal panel capture; the run was driven over SSH, and the Deck's display was
+in its game-mode session.
 
 ## Reproduce
 

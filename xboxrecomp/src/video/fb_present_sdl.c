@@ -579,7 +579,21 @@ int xbox_HostWindowMain(int (*guest_main)(void))
             SDL_QuitSubSystem(FBWIN_SDL_SUBSYSTEMS);
             return guest_main();
         }
-        SDL_RenderSetLogicalSize(ren, (int)FB_W, (int)FB_H);
+        /* A widescreen code mod publishes RECOMP_WS_ASPECT, and the guest's
+         * 640x480 frame then holds that projection squeezed into 4:3. Give
+         * the logical box the same aspect so the image fills a 16:10 window
+         * instead of being pillarboxed at 4:3. */
+        {
+            const char *ws = getenv("RECOMP_WS_ASPECT");
+            int logical_h = (int)FB_H;
+
+            if (ws && *ws) {
+                float aspect = (float)atof(ws);
+                if (aspect >= 1.0f && aspect <= 3.0f)
+                    logical_h = (int)((double)FB_W / (double)aspect + 0.5);
+            }
+            SDL_RenderSetLogicalSize(ren, (int)FB_W, logical_h);
+        }
         {
             SDL_RendererInfo ri;
             if (SDL_GetRendererInfo(ren, &ri) == 0)

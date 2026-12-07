@@ -45,6 +45,7 @@ labelled as such. The table is the running record, so a row is never edited afte
 
 
 
+
 | 18:07 | 8,067 / 11,629 | 69.37% | 688 / 2,871 | 23.96% | session start; `CRenderContextCapture` batch was already committed on the branch |
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
@@ -133,7 +134,7 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 21:09 | 10,799 / 11,580 | 93.26% | 705 / 2,871 | 24.56% | OnRender retracted after the signature check; Create downgraded |
 | 21:10 | 10,799 / 11,580 | 93.26% | 705 / 2,871 | 24.56% | automatic checkpoint; no new batch since the previous row |
 | 21:13 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | engine precache body becomes a hookable name |
-| 21:17 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | no new labels; the map-data resource ids 14, 16, 19 recorded |
+| 21:14 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | no new labels; the map-data resource ids 14, 16, 19 recorded |
 
 ## What is left for 100%
 

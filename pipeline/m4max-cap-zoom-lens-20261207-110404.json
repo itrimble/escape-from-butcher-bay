@@ -1,0 +1,40 @@
+{
+  "binary": "/Users/ian/projects/escape-from-butcher-bay/build/EscapeFromButcherBay",
+  "binary_sha256": "8e53503544b01fef04e9c88c817cb68d53b494ff1e6fabcef71a46e457562faf",
+  "capture_script_sha256": "579813a641de5f682e11b367bae9e2f6087598939c074a5e78325de150c94d73",
+  "save_source": "/Users/ian/projects/escape-from-butcher-bay/pipeline/fps60-saves/data",
+  "settings": {
+    "SDL_VIDEODRIVER": "offscreen",
+    "SDL_RENDER_DRIVER": "software",
+    "SDL_AUDIODRIVER": "dummy",
+    "RECOMP_PRESENT_VSYNC": "0"
+  },
+  "other_graphics_env_names": [
+    "RECOMP_FB_DUMP",
+    "RECOMP_FB_DUMP_FLIPS",
+    "RECOMP_MODS_DIR",
+    "RECOMP_NV2A_DIAG",
+    "RECOMP_NV2A_SCANOUT_TRACE",
+    "RECOMP_PAD_LIVE",
+    "RECOMP_PB_REPORT_MS",
+    "RECOMP_PB_TIMING",
+    "RECOMP_PRESENT_FPS_LOG",
+    "RECOMP_TARGET_4K",
+    "RECOMP_WIDESCREEN"
+  ],
+  "capture": {
+    "tag": "zoom-lens",
+    "frames": 30,
+    "settle": 5.0,
+    "timeout": 240.0,
+    "gameplay_timeout": 120.0,
+    "walk": 3.0,
+    "boot_wait": 95.0,
+    "menu_a": false,
+    "menu": false,
+    "no_menu_fix": false,
+    "draw_trace_step": 0,
+    "draw_trace_min_draws": 2500,
+    "performance": false
+  }
+}

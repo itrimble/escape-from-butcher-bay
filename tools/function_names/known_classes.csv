@@ -86,7 +86,7 @@ CMWnd_View_Texture,0x00546598,0x0054678C,1,1,1,73,73,solved,
 CMWnd_Viewport,0x0054641C,0x00546368,1,0,0,72,72,solved,
 CMWnd_Window,0x00546368,0x005462DC,1,1,1,72,72,solved,
 CMWnd_XMDView,0x00546430,0x0054641C,1,0,0,72,72,solved,
-CMapData,0x005469D0,0x0053A210,1,1,1,62,20,unsolvable,42 of 62 slots unlabelled
+CMapData,0x005469D0,0x0053A210,1,1,1,62,36,unsolvable,26 of 62 slots unlabelled
 CParser,0x00545B98,0x0053A210,1,0,0,5,5,solved,
 CPerfGraph,0x00545BFC,0x0053A210,1,1,1,13,10,unsolvable,3 of 13 slots unlabelled
 CRPG_Object,0x00545FE4,0x0053A210,1,1,1,21,21,solved,

@@ -135,6 +135,7 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 21:10 | 10,799 / 11,580 | 93.26% | 705 / 2,871 | 24.56% | automatic checkpoint; no new batch since the previous row |
 | 21:13 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | engine precache body becomes a hookable name |
 | 21:14 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | no new labels; the map-data resource ids 14, 16, 19 recorded |
+| 09:14 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | owner confirms no 2004 headers exist; the ceiling recorded |
 
 | 21:20 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
 
@@ -159,6 +160,126 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 23:00 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
 
 | 23:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 23:20 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 23:30 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 23:40 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 23:50 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 00:00 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 00:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 00:20 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 00:30 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 00:40 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 00:50 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 01:00 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 01:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 01:20 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 01:30 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 01:40 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 01:50 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 02:00 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 02:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 02:20 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 02:30 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 02:40 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 02:50 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 03:00 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 03:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 03:20 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 03:30 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 03:40 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 03:50 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 04:00 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 04:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 04:20 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 04:30 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 04:40 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 04:50 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 05:00 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 05:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 05:20 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 05:30 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 05:40 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 05:50 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 06:00 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 06:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 06:20 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 06:30 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 06:40 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 06:50 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 07:00 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 07:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 07:20 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 07:30 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 07:40 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 07:50 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 08:00 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 08:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 08:20 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 08:30 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 08:40 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 08:50 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 09:00 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
+
+| 09:10 | 10,799 / 11,580 | 93.26% | 706 / 2,871 | 24.59% | automatic checkpoint; no new batch since the previous row |
 
 ## What is left for 100%
 

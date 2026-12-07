@@ -18,13 +18,14 @@ Rows are added at least every ten minutes while the mapping session runs. The wo
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
 | 18:20 | 9,435 / 11,477 | 82.21% | 688 / 2,871 | 23.96% | 152 phantom rows cut from 20 classes; `CWRes_Wave` complete; 22 labels with no table row no longer counted |
 | 18:24 | 9,482 / 11,477 | 82.62% | 688 / 2,871 | 23.96% | 47 CMWnd override slots from now-labelled bases; inheritance/override passes now read the new tables |
+| 18:27 | 9,523 / 11,584 | 82.21% | 688 / 2,871 | 23.96% | five missing class tables recovered (107 slots); 41 labelled; the share dips because the denominator is now truer |
 
 ## What is left for 100%
 
-- **1,995 unlabelled slots.** 28 observed ones remain, all pointing at bodies with no symbol
-  yet. The model tables hold 294 (mostly the unobserved bodies); the rest are spread over 189
-  classes, led by `CWorld_ServerCore` (59), `CWorld_ClientCore` (51), `CWClient_Mod` (50),
-  `CWServer_Mod` (50), `CXR_Anim_Sequence` (45) and `CMapData` (44).
+- **2,061 unlabelled slots.** 48 observed ones remain, all pointing at bodies with no symbol
+  yet. The model tables hold 351 (mostly the unobserved bodies); the rest are spread over the
+  remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
+  `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.
 - **2,183 observed functions still unnamed.** Every one carries a written reason; none is a
   deferred stamp. They need a reader per body, roughly 3-5 names per 40 bodies at the measured rate.
 - **22,041 never-observed functions.** The literal objective includes them, but no capture has

@@ -45,6 +45,9 @@ labelled as such. The table is the running record, so a row is never edited afte
 | 19:05 | 9,937 / 11,580 | 85.81% | 694 / 2,871 | 24.17% | four phantom base rows trimmed; 78 item-block slots labelled |
 | 19:07 | 9,937 / 11,580 | 85.81% | 700 / 2,871 | 24.38% | six observed functions named from their already-pinned slots |
 | 19:09 | 9,979 / 11,580 | 86.17% | 700 / 2,871 | 24.38% | model physics block filled from the BSP4 anchors; 42 slots |
+| 19:11 | 9,979 / 11,580 | 86.17% | 702 / 2,871 | 24.45% | two model collision implementations named from the new physics labels |
+
+| 19:10 | 9,979 / 11,580 | 86.17% | 700 / 2,871 | 24.38% | automatic checkpoint; no new batch since the previous row |
 
 ## What is left for 100%
 
@@ -52,7 +55,7 @@ labelled as such. The table is the running record, so a row is never edited afte
   yet. The model tables hold 346 (mostly the unobserved bodies); the rest are spread over the
   remaining classes, led by `CWorld_ServerCore`, `CWorld_ClientCore`, `CWClient_Mod`,
   `CWServer_Mod`, `CXR_Anim_Sequence` and `CMapData`.
-- **2,171 observed functions still unnamed.** Every one carries a written reason; none is a
+- **2,169 observed functions still unnamed.** Every one carries a written reason; none is a
   deferred stamp. They need a reader per body, roughly 3-5 names per 40 bodies at the measured rate.
 - **22,041 never-observed functions.** The literal objective includes them, but no capture has
   seen them, so no call-site or slot anchor exists. Reaching them needs a new capture strategy

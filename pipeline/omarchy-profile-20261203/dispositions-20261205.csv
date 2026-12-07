@@ -604,7 +604,7 @@ va,status,basis,reason,symbol
 0x0010f100,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x0010f830,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00113d40,named,,,cxr_model_muzzle_get_param
-0x00114660,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00114660,named,,,cxr_model_muzzleflame_phys_init
 0x00115b80,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x00115cf0,named,,,cxr_model_particles_get_param
 0x00115df0,rejected,reviewed,"no distinctive literal, constant or named callee",
@@ -2039,7 +2039,7 @@ va,status,basis,reason,symbol
 0x00373de0,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x00374a70,named,,,cxr_model_triangle_mesh_on_render
 0x00376d20,named,,,trimesh_phys_init
-0x00376e00,rejected,reviewed,"no distinctive literal, constant or named callee",
+0x00376e00,named,,,cxr_model_trianglemesh_phys_intersect_line
 0x00377330,rejected,reviewed,large mixed-subsystem body with no distinctive literal or constant,
 0x00378710,rejected,reviewed,"no distinctive literal, constant or named callee",
 0x003790d0,named,,,cmwnd_on_paint

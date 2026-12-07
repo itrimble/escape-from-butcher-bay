@@ -48,7 +48,7 @@ subclass overrides, and five missing tables were recovered (`CXR_Model_BSP2`
 11,580 after four phantom CRPG base rows were trimmed, and five BSP2 overrides
 were named from the aligned BSP4 table. The CRPG item block was then filled
 for its fifteen descendants (78 slots).
-Observed names are now 700 (24.38%) and labels 9,979 (86.17%). Twenty-seven wrong
+Observed names are now 702 (24.45%) and labels 9,979 (86.17%). Twenty-seven wrong
 `CXR_VBOperator` labels were corrected after folded bodies proved the earlier
 names impossible: eighteen `+0x038` slots are `OnDebugDump` (`0x0034FC10`)
 and nine `+0x03C` slots are `UVW_AddTransform` (`0x003496A0`). Twenty-four

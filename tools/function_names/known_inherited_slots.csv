@@ -375,6 +375,7 @@ CMWnd_CubeButton,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,478,high,
 CMWnd_CubeButton,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_CubeButton,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeButton,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_CubeButton,+0x11C,Create,P5/Shared/MOS/Classes/Win/MWindows.h,830,high,inherits CMWnd_Button +0x11C: identical function address 0x0019cf50 at the identical offset
 CMWnd_CubeCommonLayout,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_CubeCommonLayout,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeCommonLayout,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -1682,6 +1683,7 @@ CMWnd_CubeMenu_TextInput,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,
 CMWnd_CubeMenu_TextInput,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeMenu_TextInput,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
 CMWnd_CubeMeter,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
+CMWnd_CubeMeter,+0x008,~CMWnd,P5/Shared/MOS/Classes/Win/MWindows.h,416,high,inherits CMWnd_CubeRgn +0x008: identical function address 0x0019f040 at the identical offset
 CMWnd_CubeMeter,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeMeter,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
 CMWnd_CubeMeter,+0x018,FetchInput,P5/Shared/MOS/Classes/Win/MWindows.h,367,high,inherits CMWnd +0x018: identical function address 0x00193d50 at the identical offset
@@ -1809,6 +1811,7 @@ CMWnd_CubeOptionButton,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,478
 CMWnd_CubeOptionButton,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_CubeOptionButton,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeOptionButton,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_CubeOptionButton,+0x11C,Create,P5/Shared/MOS/Classes/Win/MWindows.h,830,high,inherits CMWnd_Button +0x11C: identical function address 0x0019cf50 at the identical offset
 CMWnd_CubeOptionMeter,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_CubeOptionMeter,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeOptionMeter,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -1943,6 +1946,7 @@ CMWnd_CubeRgn,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inheri
 CMWnd_CubeRgn,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeRgn,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
 CMWnd_CubeSecondaryRect,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
+CMWnd_CubeSecondaryRect,+0x008,~CMWnd,P5/Shared/MOS/Classes/Win/MWindows.h,416,high,inherits CMWnd_CubeRgn +0x008: identical function address 0x0019f040 at the identical offset
 CMWnd_CubeSecondaryRect,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeSecondaryRect,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
 CMWnd_CubeSecondaryRect,+0x018,FetchInput,P5/Shared/MOS/Classes/Win/MWindows.h,367,high,inherits CMWnd +0x018: identical function address 0x00193d50 at the identical offset
@@ -2009,6 +2013,7 @@ CMWnd_CubeSecondaryRect,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,h
 CMWnd_CubeSecondaryRect,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_CubeSecondaryRect,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
 CMWnd_CubeText,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
+CMWnd_CubeText,+0x008,~CMWnd,P5/Shared/MOS/Classes/Win/MWindows.h,416,high,inherits CMWnd_CubeRgn +0x008: identical function address 0x0019f040 at the identical offset
 CMWnd_CubeText,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_CubeText,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
 CMWnd_CubeText,+0x014,OnPaint,P5/Shared/MOS/Classes/Win/MWindows.h,471,high,inherits CMWnd +0x014: identical function address 0x003790d0 at the identical offset
@@ -2509,6 +2514,7 @@ CMWnd_GfxButton,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,478,high,i
 CMWnd_GfxButton,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_GfxButton,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_GfxButton,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_GfxButton,+0x11C,Create,P5/Shared/MOS/Classes/Win/MWindows.h,830,high,inherits CMWnd_Button +0x11C: identical function address 0x0019cf50 at the identical offset
 CMWnd_GfxRect,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_GfxRect,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_GfxRect,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset
@@ -3319,6 +3325,7 @@ CMWnd_ModButton,+0x10C,OnRefresh,P5/Shared/MOS/Classes/Win/MWindows.h,478,high,i
 CMWnd_ModButton,+0x110,OnBusy,P5/Shared/MOS/Classes/Win/MWindows.h,479,high,inherits CMWnd +0x110: identical function address 0x003dae40 at the identical offset
 CMWnd_ModButton,+0x114,OnExecuteString,P5/Shared/MOS/Classes/Win/MWindows.h,481,high,inherits CMWnd +0x114: identical function address 0x00197ba0 at the identical offset
 CMWnd_ModButton,+0x118,DoModal,P5/Shared/MOS/Classes/Win/MWindows.h,487,high,inherits CMWnd +0x118: identical function address 0x00197cb0 at the identical offset
+CMWnd_ModButton,+0x11C,Create,P5/Shared/MOS/Classes/Win/MWindows.h,830,high,inherits CMWnd_Button +0x11C: identical function address 0x0019cf50 at the identical offset
 CMWnd_ModChainFrame,+0x004,MRTC_VirtualCheck,P5/Shared/MCC/Mrtc.h,1853,high,inherits CMWnd +0x004: identical function address 0x00015560 at the identical offset
 CMWnd_ModChainFrame,+0x00C,MRTC_ClassName,P5/Shared/MCC/Mrtc.h,1855,high,inherits CMWnd +0x00C: identical function address 0x002ec2a0 at the identical offset
 CMWnd_ModChainFrame,+0x010,MRTC_Delete,P5/Shared/MCC/Mrtc.h,1969,high,inherits CMWnd +0x010: identical function address 0x002ec2d0 at the identical offset

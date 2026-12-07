@@ -1,0 +1,54 @@
+project = "escape-from-butcher-bay"
+title = "Escape from Butcher Bay"
+tagline = "The 2004 Xbox game, recompiled natively"
+lifecycle = "development"
+output_dir = "."
+accent = "#E2AB60"
+background = "#0A0C0B"
+text = "#EFE9DB"
+font = "/System/Library/Fonts/Helvetica.ttc"
+music = "music.mp3"
+music_db = -3
+poster_at = 8
+fps = 30
+
+[formats.landscape]
+width = 1920
+height = 1080
+
+[[scenes]]
+kind = "card"
+duration = 4
+title = "Escape from Butcher Bay"
+subtitle = "The 2004 Xbox game, recompiled natively"
+
+[[scenes]]
+kind = "clip"
+duration = 6
+source = "../../docs/screenshots/butcher-bay-4k-metal-johns.jpg"
+caption = "Butcher Bay, native Metal on Apple Silicon"
+
+[[scenes]]
+kind = "clip"
+duration = 5
+source = "../../docs/screenshots/level-select-menu.jpg"
+caption = "All 39 shipped levels, in-engine"
+
+[[scenes]]
+kind = "clip"
+duration = 3
+source = "../../pipeline/rt-session-capture-20261128/Pa3_CorpOffice-moving.mp4"
+start = 0
+caption = "Hybrid ray-traced shadows"
+
+[[scenes]]
+kind = "clip"
+duration = 3
+source = "../../pipeline/rt-session-capture-20261128/Pa3_FinalBattle-moving.mp4"
+start = 0
+
+[[scenes]]
+kind = "card"
+duration = 5
+title = "Work in progress"
+subtitle = "github.com/itrimble/escape-from-butcher-bay"

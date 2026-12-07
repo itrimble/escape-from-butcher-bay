@@ -37,10 +37,10 @@ CMWnd_CubeMenu_TextInput,0x00546548,0x0054650C,1,1,1,78,74,unsolvable,4 of 78 sl
 CMWnd_CubeMeter,0x005466EC,0x00546728,1,1,1,72,68,unsolvable,4 of 72 slots unlabelled
 CMWnd_CubeOptionButton,0x005466C4,0x005466B0,1,1,1,74,67,unsolvable,7 of 74 slots unlabelled
 CMWnd_CubeOptionMeter,0x00546700,0x00546728,1,1,1,72,68,unsolvable,4 of 72 slots unlabelled
-CMWnd_CubeRgn,0x00546728,0x005462DC,1,1,1,71,70,unsolvable,1 of 71 slots unlabelled
+CMWnd_CubeRgn,0x00546728,0x005462DC,1,1,1,71,71,solved,
 CMWnd_CubeSecondaryRect,0x0054673C,0x00546728,1,1,1,71,68,unsolvable,3 of 71 slots unlabelled
 CMWnd_CubeText,0x005466D8,0x00546728,1,1,1,71,68,unsolvable,3 of 71 slots unlabelled
-CMWnd_Desktop,0x0054637C,0x005462DC,1,1,1,71,70,unsolvable,1 of 71 slots unlabelled
+CMWnd_Desktop,0x0054637C,0x005462DC,1,1,1,71,71,solved,
 CMWnd_DragbarX,0x005463A4,0x005462DC,1,1,1,75,71,unsolvable,4 of 75 slots unlabelled
 CMWnd_DragbarY,0x005463B8,0x005463A4,1,1,1,75,65,unsolvable,10 of 75 slots unlabelled
 CMWnd_Edit,0x00546494,0x005462DC,1,1,1,73,71,unsolvable,2 of 73 slots unlabelled
@@ -59,23 +59,23 @@ CMWnd_Mission_Inventory,0x005468F4,0x005468CC,1,1,0,76,69,unsolvable,7 of 76 slo
 CMWnd_Mission_Map,0x0054691C,0x005468B8,1,1,0,76,71,unsolvable,5 of 76 slots unlabelled
 CMWnd_Mission_Objectives,0x005468E0,0x005468CC,1,1,0,76,69,unsolvable,7 of 76 slots unlabelled
 CMWnd_ModBitmap,0x00546818,0x005462DC,1,1,1,71,71,solved,
-CMWnd_ModBriefing,0x00546890,0x005462DC,1,1,1,71,70,unsolvable,1 of 71 slots unlabelled
+CMWnd_ModBriefing,0x00546890,0x005462DC,1,1,1,71,71,solved,
 CMWnd_ModButton,0x0054669C,0x00546390,1,1,1,74,67,unsolvable,7 of 74 slots unlabelled
 CMWnd_ModChainFrame,0x005467F0,0x005462DC,1,1,1,71,71,solved,
 CMWnd_ModEdit,0x00546764,0x00546494,1,1,1,75,67,unsolvable,8 of 75 slots unlabelled
-CMWnd_ModFrame,0x005467DC,0x005462DC,1,1,1,71,70,unsolvable,1 of 71 slots unlabelled
+CMWnd_ModFrame,0x005467DC,0x005462DC,1,1,1,71,71,solved,
 CMWnd_ModGameMenu,0x005465FC,0x005462DC,1,1,1,71,71,solved,
 CMWnd_ModInfoScreen,0x00546750,0x00546494,1,1,1,71,67,unsolvable,4 of 71 slots unlabelled
 CMWnd_ModInvObject,0x005467B4,0x0054641C,1,0,0,74,69,unsolvable,5 of 74 slots unlabelled
-CMWnd_ModInvSquare,0x005467C8,0x005462DC,1,1,1,71,70,unsolvable,1 of 71 slots unlabelled
+CMWnd_ModInvSquare,0x005467C8,0x005462DC,1,1,1,71,71,solved,
 CMWnd_ModMenu,0x005464BC,0x0054678C,1,1,1,73,67,unsolvable,6 of 73 slots unlabelled
 CMWnd_ModMissionMap,0x00546930,0x0054678C,1,1,0,75,69,unsolvable,6 of 75 slots unlabelled
 CMWnd_ModOptionBox,0x005467A0,0x00546304,1,1,1,71,66,unsolvable,5 of 71 slots unlabelled
-CMWnd_ModPlaneFrame,0x00546804,0x005462DC,1,1,1,71,70,unsolvable,1 of 71 slots unlabelled
-CMWnd_ModSelectClass,0x00546868,0x005462DC,1,1,1,72,71,unsolvable,1 of 72 slots unlabelled
+CMWnd_ModPlaneFrame,0x00546804,0x005462DC,1,1,1,71,71,solved,
+CMWnd_ModSelectClass,0x00546868,0x005462DC,1,1,1,72,72,solved,
 CMWnd_ModText,0x00546778,0x00546304,1,1,1,71,67,unsolvable,4 of 71 slots unlabelled
 CMWnd_ModTexture,0x0054678C,0x005462DC,1,1,1,73,72,unsolvable,1 of 73 slots unlabelled
-CMWnd_P4Dialogue,0x005468A4,0x005462DC,1,0,0,71,70,unsolvable,1 of 71 slots unlabelled
+CMWnd_P4Dialogue,0x005468A4,0x005462DC,1,0,0,71,71,solved,
 CMWnd_Random,0x005464E4,0x005464BC,1,1,1,73,67,unsolvable,6 of 73 slots unlabelled
 CMWnd_ResizePad,0x00546354,0x005462DC,1,1,1,72,70,unsolvable,2 of 72 slots unlabelled
 CMWnd_SplitWnd,0x0054632C,0x005462DC,1,1,1,72,70,unsolvable,2 of 72 slots unlabelled
@@ -199,7 +199,7 @@ CXR_NavGraph_Builder,0x00546980,0x00546C3C,1,1,1,14,14,solved,
 CXR_NavGraph_Writer,0x00546C3C,0x00546C28,1,1,1,10,10,solved,
 CXR_ParticleContainer,0x00545D00,0x0053A210,1,1,1,36,28,unsolvable,8 of 36 slots unlabelled
 CXR_Shader,0x00546C14,0x0053A210,1,1,0,22,9,unsolvable,13 of 22 slots unlabelled
-CXR_Skeleton,0x00545E7C,0x0053A210,1,1,1,5,4,unsolvable,1 of 5 slots unlabelled
+CXR_Skeleton,0x00545E7C,0x0053A210,1,1,1,5,5,solved,
 CXR_SkeletonInstance,0x00545C60,0x0053A210,1,1,1,5,3,unsolvable,2 of 5 slots unlabelled
 CXR_SurfaceContext,0x00545E2C,0x0053A210,1,1,1,28,12,unsolvable,16 of 28 slots unlabelled
 CXR_TriangleMeshDecalContainer,0x00545EE0,0x0053A210,1,1,1,7,3,unsolvable,4 of 7 slots unlabelled

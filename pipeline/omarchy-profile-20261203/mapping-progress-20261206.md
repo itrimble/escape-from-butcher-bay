@@ -20,6 +20,7 @@ Rows are added at least every ten minutes while the mapping session runs. The wo
 | 18:24 | 9,482 / 11,477 | 82.62% | 688 / 2,871 | 23.96% | 47 CMWnd override slots from now-labelled bases; inheritance/override passes now read the new tables |
 | 18:27 | 9,523 / 11,584 | 82.21% | 688 / 2,871 | 23.96% | five missing class tables recovered (107 slots); 41 labelled; the share dips because the denominator is now truer |
 | 18:30 | 9,528 / 11,584 | 82.25% | 693 / 2,871 | 24.14% | five BSP2 overrides named from the aligned BSP4 table; adjustor thunk refused |
+| 18:34 | 9,537 / 11,584 | 82.33% | 693 / 2,871 | 24.14% | nine destructor slots labelled; nine classes fully solved |
 
 ## What is left for 100%
 

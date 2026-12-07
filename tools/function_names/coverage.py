@@ -159,12 +159,21 @@ def reconcile(dispositions, observed):
 
 
 def load_slot_coverage():
-    """Labelled slots per class from the committed slot tables."""
+    """Labelled slots per class from the committed slot tables.
+
+    A label only counts when the vtable table carries the matching row. Some
+    families (CStr, CReferenceCount, the CAI_Action set) were labelled before
+    their tables were trimmed away or found not to exist; counting those rows
+    would raise the labelled share for slots no class owns.
+    """
+    existing = {(row["class"], row["slot_offset"]) for row in read_csv(VTABLES)}
     per_class = {}
     for path in SLOT_TABLES:
         if not path.exists():
             continue
         for row in read_csv(path):
+            if (row["class"], row["slot_offset"]) not in existing:
+                continue
             per_class.setdefault(row["class"], set()).add(row["slot_offset"])
     return per_class
 

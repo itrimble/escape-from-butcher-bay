@@ -16,14 +16,14 @@ Rows are added at least every ten minutes while the mapping session runs. The wo
 | 18:07 | 8,067 / 11,629 | 69.37% | 688 / 2,871 | 23.96% | session start; `CRenderContextCapture` batch was already committed on the branch |
 | 18:14 | 8,688 / 11,629 | 74.71% | 688 / 2,871 | 23.96% | 621 `CXR_Model_*` subclass slots labelled from body identity; `CXR_Model_FogVolume` now complete |
 | 18:17 | 9,289 / 11,629 | 79.88% | 688 / 2,871 | 23.96% | 601 more observed slots across 125 classes; the `CWRes_*` family is complete; 35 classes solved |
+| 18:20 | 9,435 / 11,477 | 82.21% | 688 / 2,871 | 23.96% | 152 phantom rows cut from 20 classes; `CWRes_Wave` complete; 22 labels with no table row no longer counted |
 
 ## What is left for 100%
 
-- **2,340 unlabelled slots.** 90 of the observed ones remain: 62 sit past a table end and need
-  the over-read rows cut, and 28 point at bodies with no symbol yet. The model tables still hold
-  291 (mostly 110 distinct unobserved bodies plus the `CXR_Model_RocketTrail` tail), and the rest
-  are spread over 190 classes, led by `CWorld_ServerCore`, `CWServer_Mod`, `CWorld_ClientCore`
-  and `CWClient_Mod`.
+- **2,042 unlabelled slots.** 28 observed ones remain, all pointing at bodies with no symbol
+  yet. The model tables hold 294 (mostly the unobserved bodies); the rest are spread over 189
+  classes, led by `CWorld_ServerCore` (59), `CWorld_ClientCore` (51), `CWClient_Mod` (50),
+  `CWServer_Mod` (50), `CXR_Anim_Sequence` (45) and `CMapData` (44).
 - **2,183 observed functions still unnamed.** Every one carries a written reason; none is a
   deferred stamp. They need a reader per body, roughly 3-5 names per 40 bodies at the measured rate.
 - **22,041 never-observed functions.** The literal objective includes them, but no capture has

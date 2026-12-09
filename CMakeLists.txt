@@ -42,6 +42,9 @@ if(BUILD_TESTING)
         set_target_properties(test_plugin_mod test_plugin_bad PROPERTIES SUFFIX ".so")
     endif()
 
+    add_executable(test_mod_overlay tests/test_mod_overlay.c src/mod_overlay.c src/mod_catalog.c)
+    target_include_directories(test_mod_overlay PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    add_test(NAME mod_overlay COMMAND test_mod_overlay)
     add_executable(test_mod_plugin tests/test_mod_plugin.c src/mod_plugin.c)
     target_include_directories(test_mod_plugin PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(test_mod_plugin PRIVATE ${CMAKE_DL_LIBS})
@@ -186,6 +189,7 @@ list(APPEND RECOMP_GEN_SOURCES "${PFB_OUTPUT}")
 add_executable(EscapeFromButcherBay
     src/main.c
     src/mod_overlay.c
+    src/mod_catalog.c
     src/nv2a_render_config.c
     src/recomp_hook.c
     src/recomp_mod_hooks.c

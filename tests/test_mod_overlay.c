@@ -1,8 +1,13 @@
-/* Tests for the mod overlay resolver. Build and run:
- *   cc -Wall -Wextra -o /tmp/test_mod_overlay \
- *      src/mod_overlay.c tests/test_mod_overlay.c && /tmp/test_mod_overlay
+#if !defined(__APPLE__)
+#define _POSIX_C_SOURCE 200809L
+#endif
+/* Tests for the mod overlay resolver and the mod catalog. Build and run:
+ *   /usr/bin/clang -Wall -Wextra -I src -o /tmp/test_mod_overlay \
+ *      src/mod_overlay.c src/mod_catalog.c tests/test_mod_overlay.c \
+ *      && /tmp/test_mod_overlay
  */
 #include "../src/mod_overlay.h"
+#include "../src/mod_catalog.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -125,17 +130,38 @@ int main(void)
         snprintf(path, sizeof path, "%s/off/mod.ini", mods);
         { FILE *f=fopen(path,"wb"); fputs("name = Off\nenabled = false\n", f); fclose(f); }
 
-        CHECK(mod_overlay_load_mods(mods) == 0, "load mods");
-        CHECK(mod_overlay_mod_count() == 2, "disabled mod skipped");
+        CHECK(mod_catalog_load(mods) == 0, "load mods");
+        CHECK(mod_catalog_count() == 2, "disabled mod skipped");
         CHECK(mod_overlay_resolve("content/pb.xrg", host, sizeof host) == 1, "conflict resolves");
         CHECK(strstr(host, "/beta/") != NULL, "higher priority wins the conflict");
 
         /* load_order.txt beats priority. */
         snprintf(path, sizeof path, "%s/load_order.txt", mods);
         { FILE *f=fopen(path,"wb"); fputs("alpha\nbeta\n", f); fclose(f); }
-        CHECK(mod_overlay_load_mods(mods) == 0, "reload with order");
+        CHECK(mod_catalog_load(mods) == 0, "reload with order");
         CHECK(mod_overlay_resolve("content/pb.xrg", host, sizeof host) == 1, "order resolves");
         CHECK(strstr(host, "/alpha/") != NULL, "load_order beats priority");
+
+        /* A mod with no files/ folder keeps source beside assets. The source
+         * is not a game file. */
+        snprintf(path, sizeof path, "%s/gamma", mods); mkdir(path, 0700);
+        snprintf(path, sizeof path, "%s/gamma/mod.ini", mods);
+        { FILE *f=fopen(path,"wb"); fputs("name = Gamma\npriority = 1\n", f); fclose(f); }
+        snprintf(path, sizeof path, "%s/gamma/note.c", mods); touch(path);
+        snprintf(path, sizeof path, "%s/gamma/loose.xrg", mods); touch(path);
+        CHECK(mod_catalog_load(mods) == 0, "reload with a loose mod");
+        {
+            int loose = mod_overlay_resolve("loose.xrg", host, sizeof host);
+            printf("RESOLVE loose.xrg -> %d %s\n", loose, host);
+            CHECK(loose == 1, "loose asset resolves");
+            CHECK(strstr(host, "/gamma/loose.xrg") != NULL, "loose asset is gamma's");
+            int src = mod_overlay_resolve("note.c", host, sizeof host);
+            printf("RESOLVE note.c -> %d\n", src);
+            CHECK(src == 0, "source is not an asset");
+            int ini = mod_overlay_resolve("mod.ini", host, sizeof host);
+            printf("RESOLVE mod.ini -> %d\n", ini);
+            CHECK(ini == 0, "manifest is not an asset");
+        }
     }
 
     printf("%s (%d failure%s)\n", failures ? "FAILED" : "OK", failures, failures == 1 ? "" : "s");

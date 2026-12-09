@@ -1,8 +1,8 @@
 /* Game-side hook implementations a mod manifest can name.
  *
- * Mods are data: a mod.ini may select a built-in hook body but cannot load
- * native code.  This file is the game's implementation table and the two
- * guest helpers the proof-of-concept camera mod needs.
+ * A mod.ini may select a built-in hook body. A plugin = line is loaded
+ * separately through recomp_mod_plugin_apply, which hands the mod only
+ * EfbbModApi.  This file is the game's implementation table.
  *
  * Manifest form (inside a [hooks] section):
  *     <symbol or 0xVA> = <before|after|replace> <implementation> [force]

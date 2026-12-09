@@ -182,7 +182,7 @@ case-folded, separators are normalised, and `.`/`..`, absolute paths and drive l
 It has no game dependencies and is covered by `tests/test_mod_overlay.c`, which builds standalone:
 
 ```sh
-/usr/bin/clang -Wall -Wextra -o /tmp/test_mod_overlay src/mod_overlay.c tests/test_mod_overlay.c
+/usr/bin/clang -Wall -Wextra -I src -o /tmp/test_mod_overlay src/mod_overlay.c src/mod_catalog.c tests/test_mod_overlay.c
 /tmp/test_mod_overlay        # OK (0 failures)
 ```
 

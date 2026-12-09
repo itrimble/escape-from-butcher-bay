@@ -8,9 +8,6 @@
 extern "C" {
 #endif
 
-/* The API the game hands to every plugin.  Defined in efbb_mod_api.c. */
-const EfbbModApi *efbb_mod_api(void);
-
 /* Resolve plugin inside mod_dir (auto .dylib/.so, no traversal), check its
  * ABI, and call efbb_mod_init.  Returns 0 on success, -1 on failure. */
 int mod_plugin_load(const char *mod_dir, const char *plugin,

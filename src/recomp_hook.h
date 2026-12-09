@@ -88,8 +88,8 @@ void recomp_hook_dump(void);
 
 /* Manifest support.  mod.ini names a built-in implementation in the form
  *   <target> = <before|after|replace> <implementation> [force]
- * mod_overlay calls apply for each entry; the game supplies the function that
- * knows the built-in implementations. */
+ * The mod catalog calls apply for each entry; the game supplies the function
+ * that knows the built-in implementations. */
 typedef int (*recomp_hook_manifest_fn)(const char *target, const char *spec,
                                        const char *mod, int force);
 

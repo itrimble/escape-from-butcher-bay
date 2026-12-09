@@ -25,6 +25,7 @@
 #include "mkb_input.h"
 #include "warp_hotkeys.h"
 #include "mod_overlay.h"
+#include "mod_catalog.h"
 #include "recomp_mod_hooks.h"
 #include "mod_plugin.h"
 #include "posix_div_guard.h"
@@ -515,15 +516,15 @@ int main(int argc, char **argv)
         atexit(mod_plugin_unload_all);
 
         if (mods != NULL && mods[0] != '\0') {
-            active = mod_overlay_load_mods_with_hooks(mods, recomp_mod_hooks_manifest,
-                                                      recomp_mod_plugin_apply) == 0
-                     && mod_overlay_mod_count() > 0;
+            active = mod_catalog_load_hooks(mods, recomp_mod_hooks_manifest,
+                                               recomp_mod_plugin_apply) == 0
+                     && mod_catalog_count() > 0;
             if (!active)
                 fprintf(stderr, "[OVERLAY] no usable mods in %s\n", mods);
         } else if (stat("mods", &st) == 0 && S_ISDIR(st.st_mode)) {
-            active = mod_overlay_load_mods_with_hooks("mods", recomp_mod_hooks_manifest,
-                                                      recomp_mod_plugin_apply) == 0
-                     && mod_overlay_mod_count() > 0;
+            active = mod_catalog_load_hooks("mods", recomp_mod_hooks_manifest,
+                                               recomp_mod_plugin_apply) == 0
+                     && mod_catalog_count() > 0;
         }
         if (!active && single != NULL && single[0] != '\0' && mod_overlay_init(single) == 0) {
             active = 1;

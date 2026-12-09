@@ -947,9 +947,22 @@ static void bridge_PsCreateSystemThreadEx(void)
                         && (g_thread_call_count == 0);
     g_thread_call_count++;
 
-    fprintf(stderr, "  [KERNEL] PsCreateSystemThreadEx #%d: routine=0x%08X ctx1=0x%08X ctx2=0x%08X\n",
-            g_thread_call_count, start_routine, start_context1, start_context2);
+    fprintf(stderr, "  [KERNEL] PsCreateSystemThreadEx #%d: routine=0x%08X"
+                    " ctx1=0x%08X ctx2=0x%08X handle_ptr=0x%08X\n",
+            g_thread_call_count, start_routine, start_context1, start_context2,
+            xbox_handle_ptr);
     fflush(stderr);
+
+    /* Page zero is guest scratch, not a thread-handle slot. If a caller ever
+     * passes one, the fake placeholder written below would explain a value
+     * seen through a null pointer. Log it instead of guessing. */
+    if (xbox_handle_ptr && xbox_handle_ptr < 0x1000u) {
+        fprintf(stderr, "  [KERNEL] PsCreateSystemThreadEx #%d low PHANDLE 0x%08X"
+                        " currently 0x%08X\n",
+                g_thread_call_count, xbox_handle_ptr,
+                BRIDGE_MEM32(xbox_handle_ptr));
+        fflush(stderr);
+    }
 
     /* Write a fake handle to the output pointer */
     if (xbox_handle_ptr) {

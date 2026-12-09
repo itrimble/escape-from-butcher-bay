@@ -48,11 +48,27 @@ from scene_provenance import (  # noqa: E402
     decode_scene_stamp,
     presentation_collapsed,
     read_scene_stamp,
+    select_boot_transition,
     text_after_scene_ready,
 )
 
 REFERENCE_DIR = ROOT / "pipeline/level-smoke-frames"
 BIN = Path(os.environ.get("EFBB_BIN", ROOT / "build/EscapeFromButcherBay"))
+
+
+def focus_game_window() -> None:
+    """Make the game the frontmost app for capture.
+
+    A background window is throttled by the compositor and can present 0 fps
+    even though the guest is healthy, which would look like a level failure.
+    The pad file drives input without focus; this is only about presentation.
+    """
+    subprocess.run(
+        ["osascript", "-e",
+         f'tell application "System Events" to set frontmost of process '
+         f'"{BIN.name}" to true'],
+        check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1.0)
 
 REQUEST_RE = re.compile(r"\[WARP\] map request -> (\S+) \(req (\d+)\)")
 READY_RE = re.compile(r"\[WARP\] scene ready -> (\S+) \(req (\d+)\)([^\n]*)")
@@ -95,7 +111,8 @@ def scene_failure(text: str) -> tuple[str, str]:
     timeout = TIMEOUT_RE.search(text)
     if timeout:
         return "scene timeout", timeout.group(0)
-    return "no scene ready", ""
+    return ("no scene ready",
+            "guest never reported the scene ready for this request")
 
 
 def scene_ready_for(text: str, level: str) -> tuple[str | None, str | None]:
@@ -306,7 +323,9 @@ def run_level(level: str, out: Path, run: Path, args) -> dict:
     env = {k: v for k, v in os.environ.items()
            if not k.startswith("RECOMP_")
            or k.startswith(("RECOMP_WATCHDOG", "RECOMP_WATCH",
-                            "RECOMP_WARP_PROBE", "RECOMP_EFBB_TRACE"))}
+                            "RECOMP_WARP_PROBE", "RECOMP_EFBB_TRACE",
+                            "RECOMP_MODS_DIR", "RECOMP_MOD_OVERLAY",
+                            "RECOMP_CAM_", "RECOMP_WS_", "RECOMP_NV2A_DIAG", "RECOMP_VSH_DIAG", "RECOMP_FLAT_DIAG"))}
     env.update({
         "XDG_DATA_HOME": str(data),
         "RECOMP_PAD_LIVE": str(pad),
@@ -323,7 +342,8 @@ def run_level(level: str, out: Path, run: Path, args) -> dict:
         env["RECOMP_RT_LIGHT_DIAG"] = "1"
 
     record = {"level": level, "request_id": None, "status": "unknown",
-              "scene_ready_line": None, "before": None, "after": None,
+              "transition": None, "warp_command": None, "scene_ready_line": None,
+              "before": None, "after": None,
               "reference": None, "boot_transitions": [], "notes": "",
               "provenance": None, "provenance_ok": False}
 
@@ -333,51 +353,79 @@ def run_level(level: str, out: Path, run: Path, args) -> dict:
         with log.open("wb") as handle:
             proc = subprocess.Popen([str(BIN)], cwd=str(ROOT), env=env,
                                     stdout=handle, stderr=subprocess.STDOUT)
+        if getattr(args, "focus", False):
+            focus_game_window()
         if not cap.drive_to_courtyard(log, proc, pad, t0):
             record["status"] = "boot failed"
+            record["notes"] = "the title did not reach the tutorial courtyard"
             return record
         time.sleep(2.0)
 
+        full_text = log.read_text(errors="ignore")
         # The boot itself is a level switch: the title hands over to the intro
         # package and then to the tutorial. Both are scene-ready transitions.
-        for m in READY_RE.finditer(log.read_text(errors="ignore")):
+        for m in READY_RE.finditer(full_text):
             record["boot_transitions"].append(m.group(0).rstrip("\n"))
 
-        before_path, before_img, before_stats = capture_frame(
-            snaps, trigger, proc, timeout=15.0)
-        if before_img is not None:
-            save_frame(before_img, out / "frames" / f"{level}-before.jpg")
-            record["before"] = {"path": f"frames/{level}-before.jpg", **before_stats}
-        discard_other_snaps(snaps, before_path)
+        before_path = None
+        before_img = None
+        offset = 0
+        boot_only = bool(getattr(args, "no_warp", False)) or bool(
+            getattr(args, "boot_level", None)
+            and level.lower() == args.boot_level.lower())
 
-        offset = log.stat().st_size
-        if getattr(args, "no_warp", False):
-            record["notes"] = "no warp; waiting for natural progression"
-        else:
-            cap.press(keys, f"warp:{level}")
-
-        deadline = time.monotonic() + args.timeout
-        request_id = None
-        ready_line = None
-        while time.monotonic() < deadline and proc.poll() is None:
-            chunk_text = tail(log, offset)
-            if re.search(r"same-level warp ignored -> " + re.escape(level) + r"\b",
-                         chunk_text, re.IGNORECASE):
-                record["status"] = "same-level skipped"
-                record["notes"] = "guest ignored a warp to the level it is already in"
+        record["warp_command"] = (os.environ.get("EFBB_WARP_CMD", "campaignmap")
+                                  if not boot_only else "none")
+        if boot_only:
+            # The boot transition happened before any frame we could take.
+            # Select it from the log from byte 0, never issue a warp, and never
+            # let a `same-level warp ignored` refusal stand in for it.
+            record["transition"] = "boot"
+            request_id, ready_line = select_boot_transition(full_text, level)
+            record["request_id"] = request_id
+            if ready_line is None:
+                record["status"] = "no boot transition"
+                record["notes"] = (
+                    "log from byte 0 has no scene ready for this level before "
+                    "the first host warp")
                 discard_other_snaps(snaps, None)
                 return record
-            request_id, ready_line = scene_ready_for(chunk_text, level)
-            if ready_line is not None:
-                break
-            time.sleep(0.2)
-        record["request_id"] = request_id
+            record["scene_ready_line"] = ready_line
+            record["notes"] = "boot transition selected from the log"
+        else:
+            record["transition"] = "warp"
+            before_path, before_img, before_stats = capture_frame(
+                snaps, trigger, proc, timeout=15.0)
+            if before_img is not None:
+                save_frame(before_img, out / "frames" / f"{level}-before.jpg")
+                record["before"] = {"path": f"frames/{level}-before.jpg", **before_stats}
+            discard_other_snaps(snaps, before_path)
 
-        if ready_line is None:
-            record["status"], record["notes"] = scene_failure(tail(log, offset))
-            discard_other_snaps(snaps, None)
-            return record
-        record["scene_ready_line"] = ready_line
+            offset = log.stat().st_size
+            cap.press(keys, f"warp:{level}")
+
+            deadline = time.monotonic() + args.timeout
+            request_id = None
+            ready_line = None
+            while time.monotonic() < deadline and proc.poll() is None:
+                chunk_text = tail(log, offset)
+                if re.search(r"same-level warp ignored -> " + re.escape(level) + r"\b",
+                             chunk_text, re.IGNORECASE):
+                    record["status"] = "same-level skipped"
+                    record["notes"] = "guest ignored a warp to the level it is already in"
+                    discard_other_snaps(snaps, None)
+                    return record
+                request_id, ready_line = scene_ready_for(chunk_text, level)
+                if ready_line is not None:
+                    break
+                time.sleep(0.2)
+            record["request_id"] = request_id
+
+            if ready_line is None:
+                record["status"], record["notes"] = scene_failure(tail(log, offset))
+                discard_other_snaps(snaps, None)
+                return record
+            record["scene_ready_line"] = ready_line
 
         time.sleep(args.settle)
         dark = getattr(args, "allow_dark", False)
@@ -435,14 +483,15 @@ def run_level(level: str, out: Path, run: Path, args) -> dict:
                           out / "compare" / f"{level}.jpg")
             record["after_image"] = after_img
 
-        status, provenance_ok = decide_capture(
+        decision, provenance_ok = decide_capture(
             collapsed=presentation_collapsed(after_text),
             have_frame=after_img is not None,
             stamp=stamp,
             level=level,
             mean=mean,
             diff=diff)
-        record["status"] = status
+        record["decision"] = decision
+        record["status"] = "ok" if decision == "captured" else decision
         record["provenance_ok"] = provenance_ok
         notes = {
             "presentation collapsed":
@@ -455,9 +504,13 @@ def run_level(level: str, out: Path, run: Path, args) -> dict:
                 "scene stamp names a different level than the request",
             "no post-ready frame":
                 "scene stamp has no presented frame after scene ready",
+            "black after scene ready":
+                "settled frame is black; the stamp still proves the level loaded",
+            "unchanged across transition":
+                "frame after scene ready matches the frame before the switch",
         }
-        if status in notes:
-            record["notes"] = notes[status]
+        if decision in notes:
+            record["notes"] = notes[decision]
     finally:
         if proc is not None and proc.poll() is None:
             proc.send_signal(signal.SIGTERM)
@@ -468,6 +521,11 @@ def run_level(level: str, out: Path, run: Path, args) -> dict:
                 proc.wait()
         if log.is_file():
             shutil.copy2(log, out / "logs" / f"{level}.txt")
+        if getattr(args, "keep_snaps", False) and snaps.is_dir():
+            keep = out / "snaps" / level
+            if keep.exists():
+                shutil.rmtree(keep)
+            shutil.copytree(snaps, keep)
     return record
 
 
@@ -514,7 +572,9 @@ def run_boot_chunk(levels: list[str], out: Path, run: Path, args, boot_index: in
     env = {k: v for k, v in os.environ.items()
            if not k.startswith("RECOMP_")
            or k.startswith(("RECOMP_WATCHDOG", "RECOMP_WATCH",
-                            "RECOMP_WARP_PROBE", "RECOMP_EFBB_TRACE"))}
+                            "RECOMP_WARP_PROBE", "RECOMP_EFBB_TRACE",
+                            "RECOMP_MODS_DIR", "RECOMP_MOD_OVERLAY",
+                            "RECOMP_CAM_", "RECOMP_WS_", "RECOMP_NV2A_DIAG", "RECOMP_VSH_DIAG", "RECOMP_FLAT_DIAG"))}
     env.update({
         "XDG_DATA_HOME": str(data),
         "RECOMP_PAD_LIVE": str(pad),
@@ -538,6 +598,8 @@ def run_boot_chunk(levels: list[str], out: Path, run: Path, args, boot_index: in
         with log.open("wb") as handle:
             proc = subprocess.Popen([str(BIN)], cwd=str(ROOT), env=env,
                                     stdout=handle, stderr=subprocess.STDOUT)
+        if getattr(args, "focus", False):
+            focus_game_window()
         if not cap.drive_to_courtyard(log, proc, pad, t0):
             for level in levels:
                 records.append({
@@ -556,7 +618,8 @@ def run_boot_chunk(levels: list[str], out: Path, run: Path, args, boot_index: in
                 break
             record = {
                 "level": level, "request_id": None, "status": "unknown",
-                "scene_ready_line": None, "before": None, "after": None,
+                "transition": "warp", "warp_command": None, "scene_ready_line": None,
+                "before": None, "after": None,
                 "reference": None, "boot_transitions": [], "notes": "",
                 "provenance": None, "provenance_ok": False,
                 "boot_index": boot_index,
@@ -633,17 +696,18 @@ def run_boot_chunk(levels: list[str], out: Path, run: Path, args, boot_index: in
                               out / "compare" / f"{level}.jpg")
                 record["after_image"] = after_img
 
-            status, provenance_ok = decide_capture(
+            decision, provenance_ok = decide_capture(
                 collapsed=presentation_collapsed(after_text),
                 have_frame=after_img is not None,
                 stamp=stamp,
                 level=level,
                 mean=mean,
                 diff=diff)
-            record["status"] = status
+            record["decision"] = decision
+            record["status"] = "ok" if decision == "captured" else decision
             record["provenance_ok"] = provenance_ok
             records.append(record)
-            if status in FATAL_BOOT:
+            if record["status"] in FATAL_BOOT:
                 retry = levels[index + 1:]
                 break
     finally:
@@ -665,18 +729,22 @@ def write_summary(out: Path, summary: dict, records: list[dict],
     lines = ["# Scene-ready visual verification", "",
              f"Generated {summary['generated']} · {len(records)} levels · "
              f"settle {summary['settle_seconds']:g}s after the guest's scene-ready line.", "",
-             "Each level gets its own boot. The `before` frame is the tutorial",
-             "courtyard the game boots into; the `after` frame is captured once the",
-             "guest reported the requested level loaded. `diff` is the mean absolute",
-             "difference between the two, so a small value would mean the picture",
-             "did not change even though the guest said the load finished.", "",
-             "| Level | Status | Req | Before mean | After mean | Diff before/after | Reference | Provenance |",
-             "|---|---|---|---|---|---|---|---|"]
+             "Each level gets its own boot. For a warped level the `before` frame is",
+             "the tutorial courtyard the game boots into; the `after` frame is",
+             "captured once the guest reported the requested level loaded. A boot",
+             "row (`transition=boot`) has no `before` frame: the transition under",
+             "test is the title's own handover, selected from the log from byte 0.",
+             "`diff` is the mean absolute difference between the two, so a small",
+             "value would mean the picture did not change even though the guest",
+             "said the load finished.", "",
+             "| Level | Transition | Status | Req | Before mean | After mean | Diff before/after | Reference | Provenance |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for r in records:
         before = r["before"]["mean"] if r.get("before") else ""
         after = r["after"]["mean"] if r.get("after") else ""
         diff = r.get("diff_before_after", "")
-        lines.append(f"| `{r['level']}` | {r['status']} | {r['request_id'] or ''} | "
+        lines.append(f"| `{r['level']}` | {r.get('transition') or ''} | "
+                     f"{r['status']} | {r['request_id'] or ''} | "
                      f"{before} | {after} | {diff} | "
                      f"{'yes' if r.get('reference') else 'no'} | "
                      f"{'ok' if r.get('provenance_ok') else 'fail'} |")
@@ -714,15 +782,36 @@ def main() -> int:
                     help="keep a settled frame even when its mean is below 5")
     ap.add_argument("--metal-diag", action="store_true",
                     help="log host light, shader and post-process state at scene ready")
+    ap.add_argument("--focus", action="store_true",
+                    help="bring the game window frontmost after launch so a "
+                         "background window is not throttled to 0 fps")
+    ap.add_argument("--keep-snaps", action="store_true",
+                    help="keep every snapshot from the capture window under "
+                         "snaps/<level>/ for cutscene diagnostics")
     ap.add_argument("--no-warp", action="store_true",
-                    help="boot normally and wait for the level without a warp request")
+                    help="verify the title's own boot transition from the log; "
+                         "never issue a warp (use --levels with the boot level)")
+    ap.add_argument("--boot-level", metavar="LEVEL", default=None,
+                    help="also verify LEVEL's boot transition, without a warp, "
+                         "in this run")
     ap.add_argument("--remaining", action="store_true",
                     help="run every *_Server.XDF package outside the 13-level check")
     args = ap.parse_args()
     if args.per_boot < 1:
         ap.error("--per-boot must be at least 1")
+    args.levels = list(args.levels)
     if args.remaining:
         args.levels = remaining_packages()
+    if args.boot_level:
+        if not any(level.lower() == args.boot_level.lower()
+                   for level in args.levels):
+            args.levels.append(args.boot_level)
+    if args.no_warp and args.remaining:
+        ap.error("--no-warp cannot reach arbitrary packages; pass --levels "
+                 "with a level the title boots into")
+    if (args.no_warp or args.boot_level) and args.per_boot > 1:
+        ap.error("--no-warp/--boot-level need one process per level; "
+                 "keep --per-boot 1")
 
     stamp = time.strftime("%Y%m%d-%H%M%S")
     out = Path(args.out) if args.out else Path(f"/tmp/efbb-verify-{stamp}")
@@ -790,7 +879,7 @@ def main() -> int:
 
     write_summary(out, summary, records, sheets)
 
-    captured = sum(1 for r in records if r["status"] == "captured")
+    captured = sum(1 for r in records if r["status"] == "ok")
     print(f"[verify] {captured}/{len(records)} transitions captured a changed scene",
           flush=True)
     print(f"[verify] wrote {out}", flush=True)

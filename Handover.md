@@ -251,7 +251,7 @@ python3 tools/function_names/audit_names.py       # citation audit
 for f in tools/function_names/tests/test_*.py; do python3 "$f"; done
 
 /usr/bin/clang -std=c11 -I src -o /tmp/test_mod_overlay tests/test_mod_overlay.c \
-    src/mod_overlay.c && /tmp/test_mod_overlay
+    src/mod_overlay.c src/mod_catalog.c && /tmp/test_mod_overlay
 ```
 
 Mod overlay: `RECOMP_MOD_OVERLAY=<dir>` serves one overlay directory;

@@ -54,6 +54,9 @@ typedef struct EfbbModApi {
 extern "C" {
 #endif
 
+/* The API the game hands to every plugin.  Defined in efbb_mod_api.c. */
+const EfbbModApi *efbb_mod_api(void);
+
 /* Required entry point.  Return 0 on success; anything else is a load error. */
 int efbb_mod_init(const EfbbModApi *api, const char *mod_dir);
 

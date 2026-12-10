@@ -244,6 +244,18 @@ else()
     set_target_properties(shoulder_cam PROPERTIES SUFFIX ".so")
 endif()
 
+add_library(zoom_lens MODULE mods/zoom-lens/zoom_lens.c)
+target_include_directories(zoom_lens PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+set_target_properties(zoom_lens PROPERTIES
+    PREFIX ""
+    OUTPUT_NAME "zoom_lens"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mods/zoom-lens")
+if(APPLE)
+    set_target_properties(zoom_lens PROPERTIES SUFFIX ".dylib")
+else()
+    set_target_properties(zoom_lens PROPERTIES SUFFIX ".so")
+endif()
+
 target_link_libraries(EscapeFromButcherBay PRIVATE xboxrecomp m)
 target_include_directories(EscapeFromButcherBay PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src

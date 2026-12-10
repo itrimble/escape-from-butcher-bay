@@ -15,8 +15,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* ---- Global Guest Constants & Viewport Stack ------------------------------ */
+/* ---- Global Guest Constants, Vtables & Viewport Stack --------------------- */
 #define EFBB_VA_TICK_TIME_CONST              0x00518FE8u /* const float 0.05f (20 Hz) */
+#define EFBB_VT_CWOBJECT_CHARACTER           0x00502828u /* CWObject_Character vtable */
 #define EFBB_VA_RC_VP_STACK_PTR              0x00559AB0u /* CRenderContext vp stack ptr (+0x18 = CRC_Viewport*) */
 #define EFBB_VA_RC_VP_STACK_INDEX            0x00559AB4u /* int32_t top-of-stack viewport index */
 

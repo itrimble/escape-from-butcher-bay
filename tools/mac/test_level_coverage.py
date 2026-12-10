@@ -63,7 +63,8 @@ class CoverageTest(unittest.TestCase):
             [sys.executable, str(TOOL), "--out", str(out),
              *[str(path) for path in manifests]],
             env=self.env, capture_output=True, text=True)
-        data = json.loads((out / "coverage.json").read_text())
+        report = out / "coverage.json"
+        data = json.loads(report.read_text()) if report.is_file() else None
         return result, data
 
     def test_stamped_pass_beats_skipped_duplicate(self):
@@ -82,6 +83,16 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(rows["Pa2_Intro"]["class"], "cinematic")
         self.assertEqual(rows["Gamma"]["verifier_status"], "ok")
         self.assertEqual(data["duplicates_removed"], 2)
+        self.assertEqual(rows["Alpha"]["frame"], "../first/frames/Alpha-after.jpg")
+        self.assertEqual(rows["Alpha"]["log"], "../first/logs/Alpha.txt")
+
+    def test_empty_catalog_fails_before_writing_a_report(self):
+        self.env["LEVEL_COVERAGE_XDF"] = str(self.tmp / "missing-xdf")
+        manifest = self.write_manifest("one", [record("Alpha")])
+        result, data = self.run_tool(manifest)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("No *_Server.XDF packages found", result.stderr)
+        self.assertIsNone(data)
 
     def test_missing_package_keeps_the_report_red(self):
         manifest = self.write_manifest("only", [record("Alpha"), record("Pa2_Intro")])

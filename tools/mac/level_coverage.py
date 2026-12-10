@@ -104,10 +104,7 @@ def log_for(manifest_path, record):
 def rel(path, out):
     if path is None:
         return None
-    try:
-        return str(path.relative_to(ROOT))
-    except ValueError:
-        return str(path)
+    return os.path.relpath(path, out)
 
 
 def classify(record):
@@ -130,6 +127,10 @@ def main() -> int:
     args = ap.parse_args()
 
     expected = packages()
+    if not expected:
+        print(f"[coverage] No *_Server.XDF packages found in {XDF_DIR}",
+              file=sys.stderr)
+        return 1
     by_key = {name.lower(): name for name in expected}
     merged = {}
     sources = {}

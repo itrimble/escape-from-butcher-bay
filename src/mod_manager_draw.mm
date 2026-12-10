@@ -908,7 +908,7 @@ void mod_manager_draw(void *cg_context, double w, double h, const ModManagerView
         CGFloat by = CGRectGetMaxY(left) + 16.0 * sy;
         CGFloat bh = 48.0 * sy;
         CGFloat bw = 360.0 * sx;
-        draw_button(ctx, CGRectMake(margin, by, bw, bh), "[ ENTER / SQUARE ]  APPLY & RELOAD", 1, s);
+        draw_button(ctx, CGRectMake(margin, by, bw, bh), "[ ENTER / SQUARE ]  SAVE", 1, s);
         draw_button(ctx, CGRectMake(margin + bw + 14.0 * sx, by, 280.0 * sx, bh),
                     "[ O ]  OPEN MODS FOLDER", 0, s);
         draw_button(ctx, CGRectMake(margin + bw + 280.0 * sx + 28.0 * sx, by, 230.0 * sx, bh),

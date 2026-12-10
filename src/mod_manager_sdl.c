@@ -569,7 +569,7 @@ static void paint_plate(Pix *d, const ModManagerView *view)
     }
 
     text(d, m, bot + 4, scale, w - m,
-         "A TOGGLE    X APPLY & RELOAD    Y REFRESH    B BACK    L4 OR F1 OPENS",
+         "A TOGGLE    X SAVE    Y REFRESH    B BACK    L4 OR F1 OPENS",
          COL_DIM);
 }
 

@@ -15,8 +15,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* ---- Global Guest Constants --------------------------------------------- */
+/* ---- Global Guest Constants & Viewport Stack ------------------------------ */
 #define EFBB_VA_TICK_TIME_CONST              0x00518FE8u /* const float 0.05f (20 Hz) */
+#define EFBB_VA_RC_VP_STACK_PTR              0x00559AB0u /* CRenderContext vp stack ptr (+0x18 = CRC_Viewport*) */
+#define EFBB_VA_RC_VP_STACK_INDEX            0x00559AB4u /* int32_t top-of-stack viewport index */
 
 /* ---- CRC_Viewport (0x13C bytes, 0 B drift vs PC MSystem.dll) ------------ */
 #define EFBB_VIEWPORT_SIZE                   0x13Cu
@@ -95,6 +97,7 @@
 #define EFBB_OFF_CHAR_CD_PHYS_WIDTH          0x0C52u /* uint8_t */
 #define EFBB_OFF_CHAR_CD_PHYS_HEIGHT         0x0C53u /* uint8_t */
 #define EFBB_OFF_CHAR_CD_PHYS_HEIGHT_CROUCH  0x0C54u /* uint8_t */
+#define EFBB_OFF_CHAR_CD_I_PLAYER            0x0C6Eu /* int16_t (-1 = NPC, >= 0 = player) */
 #define EFBB_OFF_CHAR_CD_BACKPLANE           0x0D74u /* float */
 #define EFBB_OFF_CHAR_CD_EYESHINE            0x117Cu /* uint8_t (PC: +0x11BC) */
 
@@ -273,6 +276,20 @@ static inline int efbb_obj_get_vel(const EfbbModApi *api, uint32_t obj_va,
                               sizeof(float) * 3u);
 }
 
+static inline int efbb_mat4_read(const EfbbModApi *api, uint32_t va,
+                                 float out_m[16])
+{
+    return api != NULL && out_m != NULL
+           && api->read_guest(va, out_m, sizeof(float) * 16u);
+}
+
+static inline int efbb_mat4_write(const EfbbModApi *api, uint32_t va,
+                                  const float m[16])
+{
+    return api != NULL && m != NULL
+           && api->write_guest(va, m, sizeof(float) * 16u);
+}
+
 static inline int efbb_obj_get_phys_type(const EfbbModApi *api, uint32_t obj_va,
                                          int *out_phys)
 {
@@ -280,6 +297,28 @@ static inline int efbb_obj_get_phys_type(const EfbbModApi *api, uint32_t obj_va,
     if (out_phys == NULL || !efbb_read_u32(api, obj_va + EFBB_OFF_OBJ_DATA1, &data1))
         return 0;
     *out_phys = (int)((data1 >> EFBB_PHYS_TYPE_SHIFT) & EFBB_PHYS_TYPE_MASK);
+    return 1;
+}
+
+static inline int efbb_obj_set_phys_type(const EfbbModApi *api, uint32_t obj_va,
+                                         int phys_type)
+{
+    uint32_t data1 = 0;
+    uint32_t mask = EFBB_PHYS_TYPE_MASK << EFBB_PHYS_TYPE_SHIFT;
+    uint32_t bits = ((uint32_t)phys_type & EFBB_PHYS_TYPE_MASK) << EFBB_PHYS_TYPE_SHIFT;
+    if (!efbb_read_u32(api, obj_va + EFBB_OFF_OBJ_DATA1, &data1))
+        return 0;
+    return efbb_write_u32(api, obj_va + EFBB_OFF_OBJ_DATA1, (data1 & ~mask) | bits);
+}
+
+static inline int efbb_char_cd_is_player(const EfbbModApi *api, uint32_t cd_va,
+                                         int *out_is_player)
+{
+    int16_t idx = -1;
+    if (out_is_player == NULL
+        || !efbb_read_i16(api, cd_va + EFBB_OFF_CHAR_CD_I_PLAYER, &idx))
+        return 0;
+    *out_is_player = (idx >= 0) ? 1 : 0;
     return 1;
 }
 

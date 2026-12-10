@@ -20,6 +20,7 @@
  * without it the plugin is always active.
  */
 #include "efbb_mod_api.h"
+#include "efbb_game_offsets.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -85,10 +86,8 @@ static void log_camera(uint32_t ptr, const float *m)
 static void camera_hook(void)
 {
     uint32_t va = s_api->current_va();
-    uint32_t esp = s_api->guest_esp();
     uint32_t ptr = 0;
-    int have_arg = esp != 0
-                   && s_api->read_guest(esp + 4u, &ptr, sizeof ptr) && ptr != 0;
+    int have_arg = efbb_read_stack_u32(s_api, 1u, &ptr) && ptr != 0u;
 
     s_api->call_original(va);
     if (!have_arg || !gate_open())
@@ -103,7 +102,7 @@ static void camera_hook(void)
         float trow;
         const char *layout = "none";
 
-        if (!s_api->read_guest(ptr, m, sizeof m))
+        if (!efbb_mat4_read(s_api, ptr, m))
             return;
         tcol = fabsf(m[3]) + fabsf(m[7]) + fabsf(m[11]);
         trow = fabsf(m[12]) + fabsf(m[13]) + fabsf(m[14]);
@@ -124,7 +123,7 @@ static void camera_hook(void)
             m[14] += m[2] * right + m[6] * forward + m[10] * up;
             layout = "world";
         }
-        if (!s_api->write_guest(ptr, m, sizeof m))
+        if (!efbb_mat4_write(s_api, ptr, m))
             return;
         if (!s_logged_offset) {
             s_logged_offset = 1;

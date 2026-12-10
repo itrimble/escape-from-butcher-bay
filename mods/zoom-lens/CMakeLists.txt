@@ -10,7 +10,8 @@ project(zoom_lens C)
 
 add_library(zoom_lens MODULE zoom_lens.c)
 target_include_directories(zoom_lens PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include")
 target_compile_features(zoom_lens PRIVATE c_std_11)
 set_target_properties(zoom_lens PROPERTIES
     PREFIX ""

@@ -56,6 +56,7 @@ Accessible on both client and server via `CWObject+0x184` (guarded by `CWObject_
 | `+0x0C52` | `uint8_t` | 1 B | **`m_Phys_Width`** (collision half-width) | `Char_SetPhysics` `0x00172D20` (`recomp_0018.c:76417,76462`) | — |
 | `+0x0C53` | `uint8_t` | 1 B | **`m_Phys_Height`** (standing collision height) | `Char_SetPhysics` `0x00172D20` (`recomp_0018.c:76416`) | — |
 | `+0x0C54` | `uint8_t` | 1 B | **`m_Phys_HeightCrouch`** (crouching collision height) | `Char_SetPhysics` `0x00172D20` (`recomp_0018.c:76461`) | — |
+| `+0x0C6E` | `int16_t` | 2 B | **`m_iPlayer`** (`-1` / `0xFFFF` = NPC, `>= 0` = player index) | `OnRefresh_Mechanics` `0x00169590` (`recomp_0018.c`) | — |
 | `+0x0D74` | `float` | 4 B | **`m_BackPlane`** (per-character far clip plane) | `CWObject_Character::OnEvalKey` `0x00153700` (`recomp_0018.c:7385-7395`) | — |
 | `+0x117C` | `uint8_t` | 1 B | **`m_NightvisionEnabled`** (**Eyeshine toggle**: `0`=off, `1`=on; triggers `"gui_night_on"` / `"gui_night_off"`) | `Char_ProcessControl` `0x001410C0` (`recomp_0017.c:37183-37239`), `sub_0014E5C0` (`recomp_0017.c:57395`), `OnGetAnimState2` `0x00170B30` (`recomp_0018.c:71728`) | **-0x40 B (-64 B) on Xbox** (PC `GameClasses_Win32_x86_SSE2.dll` `0x10139A14` uses `+0x11BC`) |
 

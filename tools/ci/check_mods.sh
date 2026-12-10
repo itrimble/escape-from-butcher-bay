@@ -62,7 +62,7 @@ for ini in "$root"/mods/*/mod.ini; do
         continue
     fi
     out="$tmp/$name.$suffix"
-    if ! cc -std=gnu11 -fPIC $link -I"$root/src" -o "$out" "$src" -lm; then
+    if ! cc -std=gnu11 -fPIC $link -I"$root/src" -I"$root/mods/include" -o "$out" "$src" -lm; then
         echo "FAIL $name: compile failed" >&2
         failed=1
         continue

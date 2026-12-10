@@ -17,6 +17,7 @@
  * the file restores it, and a before/after pair comes from one boot.
  */
 #include "efbb_mod_api.h"
+#include "efbb_game_offsets.h"
 
 #include <unistd.h>
 
@@ -30,10 +31,8 @@ static int s_zoomed_once;
 static void zoom_viewport(void)
 {
     uint32_t va = s_api->current_va();
-    uint32_t esp = s_api->guest_esp();
     uint32_t ptr = 0;
-    int have_arg = esp != 0 && s_api->read_guest(esp + 4u, &ptr, sizeof ptr)
-                   && ptr != 0;
+    int have_arg = efbb_read_stack_u32(s_api, 1u, &ptr) && ptr != 0u;
 
     s_api->call_original(va);
     if (!have_arg || access(ZOOM_LENS_GATE, F_OK) != 0)
@@ -41,12 +40,12 @@ static void zoom_viewport(void)
     {
         float fov = 0.0f;
 
-        if (!s_api->read_guest(ptr + 4u, &fov, sizeof fov))
+        if (!efbb_read_f32(s_api, ptr + EFBB_OFF_VIEWPORT_FOV, &fov))
             return;
         fov *= ZOOM_LENS_SCALE;
         if (fov < ZOOM_LENS_MIN_FOV)
             fov = ZOOM_LENS_MIN_FOV;
-        if (!s_api->write_guest(ptr + 4u, &fov, sizeof fov))
+        if (!efbb_write_f32(s_api, ptr + EFBB_OFF_VIEWPORT_FOV, fov))
             return;
         if (!s_zoomed_once) {
             s_api->log(0, "zoom-lens: CWClient_Mod::Render_ModifyViewport @ 0x%08X, FOV now %.1f",

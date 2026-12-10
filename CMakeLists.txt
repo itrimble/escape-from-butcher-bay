@@ -203,10 +203,11 @@ add_executable(EscapeFromButcherBay
     ${RECOMP_GEN_SOURCES}
 )
 
-# Out-of-tree code mods: a MODULE with no link against the game.  It includes
-# only efbb_mod_api.h and talks to the host through the struct it is handed.
+# Out-of-tree code mods use the public API and shared guest offsets without
+# linking against the game.
 add_library(dutch_angle MODULE mods/dutch-angle/dutch_angle.c)
-target_include_directories(dutch_angle PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(dutch_angle PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/mods/include)
 target_link_libraries(dutch_angle PRIVATE m)
 set_target_properties(dutch_angle PROPERTIES
     PREFIX ""
@@ -219,7 +220,8 @@ else()
 endif()
 
 add_library(widescreen_16x10 MODULE mods/widescreen-16x10/widescreen_16x10.c)
-target_include_directories(widescreen_16x10 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(widescreen_16x10 PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/mods/include)
 target_link_libraries(widescreen_16x10 PRIVATE m)
 set_target_properties(widescreen_16x10 PROPERTIES
     PREFIX ""
@@ -232,7 +234,8 @@ else()
 endif()
 
 add_library(shoulder_cam MODULE mods/shoulder-cam/shoulder_cam.c)
-target_include_directories(shoulder_cam PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(shoulder_cam PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/mods/include)
 target_link_libraries(shoulder_cam PRIVATE m)
 set_target_properties(shoulder_cam PROPERTIES
     PREFIX ""

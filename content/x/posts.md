@@ -48,3 +48,28 @@ Reply (posted):
 Full breakdown, the profile and the measurements: https://blog.remnantsecurity.com/wider-cell-block/2026-12-05/
 
 Fact check: before/after frames from one boot at Pa1_TheDream, 5 Dec 2026, Mac Metal build; HUD bbox x 107..156 and y0 345 in both; 60.44 fps after the flip. The Linux profile is separate: Pa1_TheDream at 6.0 fps, 20 s per-thread sample, RX 6600 XT, Mesa 26.2.2. The 4:3 interface correction is Metal-only today. No long hand-played session and no second Mac.
+
+## 2026-12-09: four levels on Linux, and a ready flag I didn't trust
+
+Status: queued pending (added with --skip-url-check because the post is not live); one gated publish attempt on 9 Dec was held at Gate 4 (blog URL 404)
+Blog: https://blog.remnantsecurity.com/butcher-bay-linux-four-levels-level-select/2026-12-09/ (not live yet; publish the longform as `posts/2026-12-09/butcher-bay-linux-four-levels-level-select.md` so this route exists)
+Draft: `content/blog/2026-12-09-escape-from-butcher-bay/post.md` (blog-check PASS); X JSON `content/x/2026-12-09-escape-from-butcher-bay.json`
+Media: the four cropped Linux frames (tutorial look-right, Hangar, Cryo Pyramids, Abbott) on post 1; the 8 Dec Mac Hangar frame on post 2.
+
+Post 1:
+My Linux port of Escape from Butcher Bay said "scene ready" two frames after each level jump this morning.
+
+Two frames is too fast to believe, so every jump also saved a picture. Four jumps, four real places in the game: the tutorial, a hangar, the cryo pods and an apartment.
+
+Post 2:
+The pictures caught what the flag couldn't. The hangar door on Linux has a dark rectangle over it that my Mac build doesn't draw, and every frame sits flush left in the window with a black band down the right side.
+
+Post 3:
+New frames per second after each jump: 20.95 to 32.00 at the first sample, 45 to 60 by the last. Two-second samples, no mods, nobody playing. Not a benchmark.
+
+Don't trust a ready flag on its own; save a frame from every level you claim to have reached.
+
+Reply (after deploy):
+The full run, the frame rates and what's still broken: https://blog.remnantsecurity.com/butcher-bay-linux-four-levels-level-select/2026-12-09/
+
+Fact check: four runs on the Linux lab box (Radeon 8060S, Omarchy), 9:42 to 9:45 am on 9 Dec 2026, empty mods folder, run logs and outcome files read over SSH. Mac Hangar frame from the 8 Dec Metal sweep on the M4 Max. The binary used isn't named in the logs, so the runs aren't tied to the merged catalog split.

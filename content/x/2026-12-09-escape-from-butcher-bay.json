@@ -1,0 +1,45 @@
+{
+  "id": "2026-12-09-escape-from-butcher-bay-four-levels-linux",
+  "lane": "games",
+  "date": "2026-12-09",
+  "slug": "escape-from-butcher-bay",
+  "project": "Escape from Butcher Bay",
+  "blog_url": "https://blog.remnantsecurity.com/butcher-bay-linux-four-levels-level-select/2026-12-09/",
+  "link_reply": "The full run, the frame rates and what's still broken: https://blog.remnantsecurity.com/butcher-bay-linux-four-levels-level-select/2026-12-09/",
+  "takeaway": "Don't trust a ready flag on its own; save a frame from every level you claim to have reached.",
+  "posts": [
+    {
+      "text": "My Linux port of Escape from Butcher Bay said \"scene ready\" two frames after each level jump this morning.\n\nTwo frames is too fast to believe, so every jump also saved a picture. Four jumps, four real places in the game: the tutorial, a hangar, the cryo pods and an apartment.",
+      "media": [
+        {
+          "path": "/Users/ian/projects/escape-from-butcher-bay/content/blog/2026-12-09-escape-from-butcher-bay/assets/butcher-bay-dream-look-right-help-prompt-20261209.png",
+          "alt": "Butcher Bay tutorial deck in brown fog with a Help prompt and red B button icon, on Linux"
+        },
+        {
+          "path": "/Users/ian/projects/escape-from-butcher-bay/content/blog/2026-12-09-escape-from-butcher-bay/assets/butcher-bay-hangar-door-dark-panel-20261209.png",
+          "alt": "Butcher Bay hangar door on Linux with a flat dark rectangle over its center"
+        },
+        {
+          "path": "/Users/ian/projects/escape-from-butcher-bay/content/blog/2026-12-09-escape-from-butcher-bay/assets/butcher-bay-cryo-pyramids-pods-20261209.png",
+          "alt": "A row of grey cryo pods with glowing blue windows in Butcher Bay on Linux"
+        },
+        {
+          "path": "/Users/ian/projects/escape-from-butcher-bay/content/blog/2026-12-09-escape-from-butcher-bay/assets/butcher-bay-abbott-apartment-door-20261209.png",
+          "alt": "A dark metal door with a green light above it in Abbott's apartment on Linux"
+        }
+      ]
+    },
+    {
+      "text": "The pictures caught what the flag couldn't. The hangar door on Linux has a dark rectangle over it that my Mac build doesn't draw, and every frame sits flush left in the window with a black band down the right side.",
+      "media": [
+        {
+          "path": "/Users/ian/projects/escape-from-butcher-bay/content/blog/2026-12-09-escape-from-butcher-bay/assets/butcher-bay-hangar-door-mac-metal-20261208.jpg",
+          "alt": "The same Butcher Bay hangar door on the Mac, drawn without the dark rectangle"
+        }
+      ]
+    },
+    {
+      "text": "New frames per second after each jump: 20.95 to 32.00 at the first sample, 45 to 60 by the last. Two-second samples, no mods, nobody playing. Not a benchmark.\n\nDon't trust a ready flag on its own; save a frame from every level you claim to have reached."
+    }
+  ]
+}

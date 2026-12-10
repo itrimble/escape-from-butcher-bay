@@ -100,6 +100,8 @@ static XboxMetalPresentHook s_metal_hook;
 static volatile int s_metal_active;
 static XboxHotkeyHook s_hotkey_hook;
 static XboxOverlayEventHook s_overlay_hook;
+static XboxPresentOverlayHook s_present_overlay_hook;
+static XboxPresentGradeHook s_present_grade_hook;
 static XboxLiveCmdHook s_live_cmd_hook;
 
 void xbox_HostWindowRegisterMetalHook(const XboxMetalPresentHook *hook)
@@ -118,6 +120,16 @@ void xbox_HostWindowRegisterHotkeyHook(XboxHotkeyHook hook)
 void xbox_HostWindowRegisterOverlayEventHook(XboxOverlayEventHook hook)
 {
     s_overlay_hook = hook;
+}
+
+void xbox_HostWindowRegisterPresentOverlayHook(XboxPresentOverlayHook hook)
+{
+    s_present_overlay_hook = hook;
+}
+
+void xbox_HostWindowRegisterPresentGradeHook(XboxPresentGradeHook hook)
+{
+    s_present_grade_hook = hook;
 }
 
 void xbox_HostWindowRegisterLiveCmdHook(XboxLiveCmdHook hook)
@@ -813,6 +825,24 @@ int xbox_HostWindowMain(int (*guest_main)(void))
                         px = gamma_buf;
                     }
                 }
+                if (s_present_grade_hook) {
+                    static uint8_t *grade_buf;
+                    static size_t grade_cap;
+
+                    if (grade_cap < need) {
+                        uint8_t *nb = (uint8_t *)realloc(grade_buf, need);
+
+                        if (nb) {
+                            grade_buf = nb;
+                            grade_cap = need;
+                        }
+                    }
+                    if (grade_buf && grade_cap >= need
+                        && pitch == (int)(FB_W * 4u)
+                        && s_present_grade_hook(grade_buf, px, (int)FB_W, (int)FB_H,
+                                                (int)pitch))
+                        px = grade_buf;
+                }
             }
             if (tex && SDL_UpdateTexture(tex, NULL, px, (int)pitch) == 0)
                 new_frame_uploaded = seq != 0;
@@ -824,6 +854,10 @@ int xbox_HostWindowMain(int (*guest_main)(void))
             SDL_RenderClear(ren);
             if (tex && SDL_RenderCopy(ren, tex, NULL, NULL) != 0)
                 new_frame_uploaded = 0;
+            /* Guest picture first, then the host plate, then the capture,
+             * so a saved frame includes the plate the window is showing. */
+            if (s_present_overlay_hook)
+                s_present_overlay_hook(ren);
             if (capture && *capture && new_frame_uploaded) {
                 now = now_ms();
                 if (now >= next_capture) {

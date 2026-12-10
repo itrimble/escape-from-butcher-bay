@@ -128,10 +128,28 @@ int main(void)
 
         snprintf(path, sizeof path, "%s/off", mods); mkdir(path, 0700);
         snprintf(path, sizeof path, "%s/off/mod.ini", mods);
-        { FILE *f=fopen(path,"wb"); fputs("name = Off\nenabled = false\n", f); fclose(f); }
+        { FILE *f=fopen(path,"wb"); fputs("name = Off\nenabled = false\nversion = 2\n"
+                                         "; see Off::Sample at 0x0000ABCD\n", f); fclose(f); }
 
         CHECK(mod_catalog_load(mods) == 0, "load mods");
         CHECK(mod_catalog_count() == 2, "disabled mod skipped");
+        CHECK(mod_catalog_row_count() == 3, "rows keep the disabled mod");
+        {
+            int i, saw = 0;
+            for (i = 0; i < mod_catalog_row_count(); i++) {
+                ModCatalogRow row;
+                CHECK(mod_catalog_row(i, &row) == 0, "row copy");
+                if (strcmp(row.folder, "off") == 0) {
+                    saw = 1;
+                    CHECK(row.enabled == 0, "off row is disabled");
+                    CHECK(strcmp(row.name, "Off") == 0, "off row name");
+                    CHECK(strcmp(row.version, "2") == 0, "off row version");
+                    CHECK(strcmp(row.hook_name, "Off::Sample") == 0, "off hook name");
+                    CHECK(strcmp(row.hook_va, "0x0000ABCD") == 0, "off hook address");
+                }
+            }
+            CHECK(saw == 1, "disabled row is listed");
+        }
         CHECK(mod_overlay_resolve("content/pb.xrg", host, sizeof host) == 1, "conflict resolves");
         CHECK(strstr(host, "/beta/") != NULL, "higher priority wins the conflict");
 

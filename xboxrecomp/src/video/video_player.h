@@ -93,6 +93,20 @@ void xbox_HostWindowRegisterHotkeyHook(XboxHotkeyHook hook);
 typedef int (*XboxOverlayEventHook)(const void *sdl_event, int win_w, int win_h);
 void xbox_HostWindowRegisterOverlayEventHook(XboxOverlayEventHook hook);
 
+/* Optional plate drawn after the guest frame is copied and before
+ * SDL_RenderPresent. sdl_renderer is SDL_Renderer *. The hook owns its
+ * texture. A closed plate returns without drawing. */
+typedef void (*XboxPresentOverlayHook)(void *sdl_renderer);
+void xbox_HostWindowRegisterPresentOverlayHook(XboxPresentOverlayHook hook);
+
+/* Optional grade of a new 32-bit guest frame, after display gamma and
+ * before the texture upload. The desk is drawn later, so it is not graded.
+ * Return 1 when dst holds the frame to show. Return 0 to keep src.
+ * dst and src must not alias. pitch is the byte stride of both. */
+typedef int (*XboxPresentGradeHook)(uint8_t *dst, const uint8_t *src,
+                                    int width, int height, int pitch);
+void xbox_HostWindowRegisterPresentGradeHook(XboxPresentGradeHook hook);
+
 /* Optional live command hook for RECOMP_HOTKEY_LIVE lines that aren't plain
  * SDL key names (e.g. "warp:Pa2_Courtyard"). Returns 1 if handled. */
 typedef int (*XboxLiveCmdHook)(const char *cmd);

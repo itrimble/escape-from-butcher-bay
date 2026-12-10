@@ -37,6 +37,34 @@ int mod_catalog_count(void);
  * path of the winning mod's regular file. */
 int mod_catalog_resolve(const char *key, char *out, size_t out_size);
 
+/* Every mod folder, including ones with enabled = false. The load count
+ * above stays the enabled set, because a disabled mod is not in the game.
+ * hook_name / hook_va / via come from those keys, or from a comment when
+ * the key is absent. note is the comment text. */
+typedef struct ModCatalogRow {
+    char folder[128];
+    char name[128];
+    char version[32];
+    char plugin[128];
+    char root[1024];
+    char hook_name[96];
+    char hook_va[32];
+    char via[32];
+    char note[480];
+    int priority;
+    int enabled;
+    int force;
+} ModCatalogRow;
+
+int mod_catalog_row_count(void);
+int mod_catalog_row(int index, ModCatalogRow *out);
+const char *mod_catalog_dir(void);
+
+/* Re-read mod.ini rows. Does not load or unload plugins, and does not
+ * change which files the running game resolves. Pass NULL to use the
+ * directory from the last load. Returns 0 when the folder was read. */
+int mod_catalog_refresh_rows(const char *mods_dir);
+
 #ifdef __cplusplus
 }
 #endif

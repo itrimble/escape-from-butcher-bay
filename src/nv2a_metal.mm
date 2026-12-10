@@ -3645,10 +3645,34 @@ extern "C" int nv2a_metal_draw_vsh(const Nv2aSurface *surface, const Nv2aGpuVshB
         memset(&vu, 0, sizeof vu);
         memcpy(vu.c, nv2a_vsh_constants_ptr(), sizeof vu.c);
         vu.surface_size = simd_make_float2((float)target->guest_w, (float)target->guest_h);
-        if (!depth_on && !stencil_on)
-            vu.ui_params = simd_make_float4(ui_pillarbox_scale(), 0.0f, 0.0f, 0.0f);
-        else
+        if (!depth_on && !stencil_on) {
+            /* 2D cutscene/video quads arrive through this path too. Log the
+             * small textured batches so a full-screen quad can be told from
+             * the HUD before changing which draws get the pillarbox. */
+            static unsigned vsh2d_diag;
+            const char *vsh2d_want = getenv("RECOMP_VSH_DIAG");
+            float vsh_ui = (tri_count > 2u) ? ui_pillarbox_scale() : 1.0f;
+            if (vsh2d_want && vsh2d_want[0] != '0' && texture_count &&
+                tri_count <= 16u && vsh2d_diag < 80u) {
+                fprintf(stderr,
+                        "[VSH2D] prim=%u tris=%u tex0=%ux%u color=0x%X "
+                        "ui_scale=%.4f hash=%016llX\n",
+                        batch->prim, tri_count, textures[0].texture.width,
+                        textures[0].texture.height, textures[0].texture.color,
+                        (double)vsh_ui, (unsigned long long)prog.hash);
+                fflush(stderr);
+                vsh2d_diag++;
+            }
+            /* A two-triangle batch is a screen quad, not shaped HUD text. The
+             * flat path already leaves full-screen washes alone; do the same
+             * here so a fade or a full-screen cutscene quad is not squeezed
+             * into the 4:3 HUD box and does not leave the live scene at the
+             * sides. Textured HUD (font atlases, health bars) is many
+             * triangles and keeps the pillarbox. */
+            vu.ui_params = simd_make_float4(vsh_ui, 0.0f, 0.0f, 0.0f);
+        } else {
             vu.ui_params = simd_make_float4(1.0f, 0.0f, 0.0f, 0.0f);
+        }
         vu.vsh_aa_scale = simd_make_float2(batch->aa_sx, batch->aa_sy);
         vu.vsh_clip_z_offset = batch->clip_near_z;
         vu.vsh_clip_near_z = batch->clip_near_z_enable ? 1 : 0;
@@ -4147,6 +4171,36 @@ extern "C" int nv2a_metal_draw_flat(const Nv2aSurface *surface, const Nv2aAccelV
             && (uint64_t)draw_w * 10u < (uint64_t)width * 9u
             && (uint64_t)draw_h * 10u < (uint64_t)height * 9u)
             ui_scale = ui_pillarbox_scale();
+
+        /* A cutscene can be a large textured 2D quad over the 3D scene. Log
+         * its shape and texture so a bad composite can be attributed to the
+         * draw rather than guessed at. Silent unless RECOMP_FLAT_DIAG is set. */
+        {
+            static unsigned flat_diag;
+            const char *want = getenv("RECOMP_FLAT_DIAG");
+            if (want && want[0] != '0' && texture_count && flat_diag < 24u
+                && (uint64_t)draw_w * draw_h > (uint64_t)width * height / 8u) {
+                float u0 = vertices[0].base.u, u1 = u0;
+                float v0 = vertices[0].base.v, v1 = v0;
+                for (uint32_t i = 1; i < count; i++) {
+                    u0 = fminf(u0, vertices[i].base.u);
+                    u1 = fmaxf(u1, vertices[i].base.u);
+                    v0 = fminf(v0, vertices[i].base.v);
+                    v1 = fmaxf(v1, vertices[i].base.v);
+                }
+                fprintf(stderr,
+                        "[FLAT] surface=%ux%u draw=%ux%u+%u+%u ui_scale=%.4f "
+                        "depth=%d stencil=%d tex0=%ux%u color=0x%X off=0x%08X "
+                        "uv=(%.2f,%.2f)-(%.2f,%.2f)\n",
+                        width, height, draw_w, draw_h, x, y, (double)ui_scale,
+                        depth_on, stencil_on,
+                        textures[0].texture.width, textures[0].texture.height,
+                        textures[0].texture.color, textures[0].texture.offset,
+                        (double)u0, (double)v0, (double)u1, (double)v1);
+                fflush(stderr);
+                flat_diag++;
+            }
+        }
 
         BoundStageTex bound[4] = {};
         id<MTLTexture> cube_tex = s_dummy_cube;

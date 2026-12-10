@@ -1,0 +1,57 @@
+{
+  "project": "escape-from-butcher-bay",
+  "title": "Escape from Butcher Bay",
+  "lifecycle": "development",
+  "generated_at": "2026-12-07T23:57:10Z",
+  "captions": [
+    "Escape from Butcher Bay",
+    "The 2004 Xbox game, recompiled natively",
+    "Butcher Bay, native Metal on Apple Silicon",
+    "All 39 shipped levels, in-engine",
+    "Hybrid ray-traced shadows",
+    "Work in progress",
+    "github.com/itrimble/escape-from-butcher-bay"
+  ],
+  "scenes": [
+    {
+      "kind": "card",
+      "seconds": 4.0,
+      "caption": ""
+    },
+    {
+      "kind": "clip",
+      "seconds": 6.0,
+      "caption": "Butcher Bay, native Metal on Apple Silicon"
+    },
+    {
+      "kind": "clip",
+      "seconds": 5.0,
+      "caption": "All 39 shipped levels, in-engine"
+    },
+    {
+      "kind": "clip",
+      "seconds": 3.0,
+      "caption": "Hybrid ray-traced shadows"
+    },
+    {
+      "kind": "clip",
+      "seconds": 3.0,
+      "caption": ""
+    },
+    {
+      "kind": "card",
+      "seconds": 5.0,
+      "caption": ""
+    }
+  ],
+  "formats": {
+    "landscape": {
+      "file": "landscape.mp4",
+      "poster": "landscape-poster.jpg",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 23.0,
+      "sha256": "eba64465ac821c5dec2661d290332b512733739e98c2a2b019185e3b3e95020a"
+    }
+  }
+}

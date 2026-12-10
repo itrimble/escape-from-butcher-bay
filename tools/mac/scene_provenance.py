@@ -22,6 +22,43 @@ _FPS_RE = re.compile(
     r"|\[METAL PRESENT\] fps=([0-9]+(?:\.[0-9]+)?)"
 )
 
+_WARP_REQUEST_RE = re.compile(r"\[WARP\] map request -> (\S+) \(req (\d+)\)")
+_WARP_READY_RE = re.compile(r"\[WARP\] scene ready -> (\S+) \(req (\d+)\)([^\n]*)")
+# A host warp was queued, or a same-level warp was refused. Both end the
+# stretch of log in which a scene-ready line can only be the boot's.
+_WARP_BOUNDARY_RE = re.compile(
+    r"\[WARP\] (?:queued ->|same-level warp ignored ->)")
+
+
+def select_boot_transition(text, level):
+    """Return ``(request_id, ready_line)`` for a level's boot transition.
+
+    The title's own handover (intro package, then the playable level) is a
+    scene-ready transition with no host warp in front of it. Only ready lines
+    before the first queued or refused warp count: a ``same-level warp
+    ignored`` is a refusal, never proof a level loaded, and anything after a
+    host request belongs to that request instead.
+
+    Returns ``(None, None)`` when the log has no boot transition for ``level``.
+    """
+    if not text or not level:
+        return None, None
+    boundary = len(text)
+    for match in _WARP_BOUNDARY_RE.finditer(text):
+        boundary = match.start()
+        break
+    boot = text[:boundary]
+    request_id = None
+    for match in _WARP_REQUEST_RE.finditer(boot):
+        if match.group(1).lower() == level.lower():
+            request_id = match.group(2)
+    if request_id is None:
+        return None, None
+    for match in _WARP_READY_RE.finditer(boot):
+        if match.group(2) == request_id and match.group(1).lower() == level.lower():
+            return request_id, match.group(0).rstrip("\n")
+    return request_id, None
+
 
 def _clean(name):
     if not name:

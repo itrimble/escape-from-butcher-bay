@@ -32,6 +32,7 @@
 #include "nv2a_render_config.h"
 #include "warp_hotkeys.h"
 #include "warp_probe.h"
+#include "mod_manager.h"
 
 extern "C" int mkb_is_captured(void);
 extern "C" const char *xbox_InputControllerName(uint32_t dwPort);
@@ -901,9 +902,10 @@ static void *metal_present_thread_main(void *arg)
     uint64_t lat_frames = 0, age_us_sum = 0, age_us_max = 0;
     uint64_t nd_us_sum = 0, nd_us_max = 0;
     uint64_t fps_t0_ns = pres_now_ns(), fps_frames0 = 0;
-    uint64_t last_osd_render_ns = 0, last_osd_toast_seq = 0, last_warp_rev = 0;
+    uint64_t last_osd_render_ns = 0, last_osd_toast_seq = 0, last_warp_rev = 0, last_mod_rev = 0;
     uint32_t last_osd_w = 0, last_osd_h = 0;
     int last_osd_panel = -1, last_osd_warp = -1, last_osd_glyph = -1, last_osd_mkb = -1;
+    int last_osd_mods = -1;
     int last_osd_toast_q = 0;
 
     for (;;) {
@@ -1070,21 +1072,26 @@ static void *metal_present_thread_main(void *arg)
             }
             int show_panel = cfg->show_osd ? 1 : 0;
             int show_warp = efbb_warp_menu_is_open() ? 1 : 0;
+            int show_mods = efbb_mod_manager_is_open() ? 1 : 0;
             uint64_t warp_rev = efbb_warp_ui_revision();
+            uint64_t mod_rev = efbb_mod_manager_revision();
             int active_glyph = nv2a_glyphs_resolved_style();
             int mkb_cap = mkb_is_captured();
             int toast_q = (int)(toast_alpha * 12.0f + 0.5f); /* 12 discrete fade steps max */
-            if (!show_panel && !show_warp && toast_q <= 0) {
+            if (!show_panel && !show_warp && !show_mods && toast_q <= 0) {
                 s_osd_tex = nil;
                 last_osd_panel = 0;
                 last_osd_warp = 0;
+                last_osd_mods = 0;
                 last_osd_toast_q = 0;
             } else {
                 int need_osd = osd_dirty_req || !s_osd_tex ||
                                last_osd_w != out_w || last_osd_h != out_h ||
                                last_osd_panel != show_panel ||
                                last_osd_warp != show_warp ||
+                               last_osd_mods != show_mods ||
                                last_warp_rev != warp_rev ||
+                               last_mod_rev != mod_rev ||
                                last_osd_glyph != active_glyph ||
                                last_osd_mkb != mkb_cap ||
                                last_osd_toast_seq != toast_seq ||
@@ -1105,7 +1112,9 @@ static void *metal_present_thread_main(void *arg)
                     last_osd_h = out_h;
                     last_osd_panel = show_panel;
                     last_osd_warp = show_warp;
+                    last_osd_mods = show_mods;
                     last_warp_rev = warp_rev;
+                    last_mod_rev = mod_rev;
                     last_osd_glyph = active_glyph;
                     last_osd_mkb = mkb_cap;
                     last_osd_toast_seq = toast_seq;

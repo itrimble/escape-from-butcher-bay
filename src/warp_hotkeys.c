@@ -7,6 +7,7 @@
  * (the same command wired into CubeWnd.xcr's developer ZoneMenu). */
 #include "warp_hotkeys.h"
 #include "warp_probe.h"
+#include "mod_manager.h"
 
 #include <SDL.h>
 #include <ctype.h>
@@ -492,6 +493,8 @@ void efbb_warp_toggle_menu(void)
     s_ui_rev++;
     pthread_mutex_unlock(&s_lock);
 
+    if (now_open)
+        efbb_mod_manager_close();
     fprintf(stderr, "  [WARP] Level Select menu: %s\n", now_open ? "OPEN" : "CLOSED");
     notify_osd_changed();
 }

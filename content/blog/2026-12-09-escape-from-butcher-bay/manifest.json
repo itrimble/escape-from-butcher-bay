@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "date": "2026-12-09",
+  "project": "escape-from-butcher-bay",
+  "commit": "e1a8b8c",
+  "slug": "escape-from-butcher-bay",
+  "post": "post.md",
+  "assets": [
+    "butcher-bay-abbott-apartment-door-20261209.png",
+    "butcher-bay-cryo-pyramids-pods-20261209.png",
+    "butcher-bay-dream-gate-full-window-20261209.png",
+    "butcher-bay-dream-look-right-help-prompt-20261209.png",
+    "butcher-bay-hangar-door-dark-panel-20261209.png",
+    "butcher-bay-hangar-door-mac-metal-20261208.jpg"
+  ],
+  "blog_check": "PASS",
+  "generated_at": "2026-12-09T16:03:02Z",
+  "backend": "claude"
+}

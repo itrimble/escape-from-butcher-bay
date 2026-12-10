@@ -1,10 +1,74 @@
-# Handover: Escape from Butcher Bay (native aarch64)
+# Handover: Escape from Butcher Bay (native aarch64 and x86-64)
+
+## Current Status — Deck verified, SIGFPE fix, page and trailer (2026-12-07)
+
+This supersedes the 2026-12-06 section. `main` is at `1e1a8ca`, the squash of
+PR #6; `settings.ini` is modified locally and deliberately uncommitted.
+
+**The Deck crash was a guest divide by zero, not the APU MMIO trap.** The old
+gdb stop in `sub_004A0837+310` was a normal trapped APU read at `0xFE801100`.
+With SIGSEGV and SIGBUS passed to the title's handler, gdb stops on
+`div %rcx` at `sub_00416160+810` (`_alldiv`) with `rax=rdx=rcx=0`, reached from
+`sub_002FA840` on a guest worker. The lifter emits C `/` and `%`, so x86-64
+raises `#DE` where arm64 `SDIV` returns 0; the race appears during level
+streaming. `xboxrecomp/src/platform/posix_div_guard.c` completes a
+register-operand `div`/`idiv` by zero with quotient 0, remainder 0 and
+`RIP += length`, and logs the first eight `[DIV]` hits. The guard fired twice
+in the Linux desktop run below.
+
+**Deck run.** `Pa1_TheDream`, 1280x800, X11/Plasma, widescreen `.so`, throwaway
+`XDG_DATA_HOME`: 120 s fault-free after scene ready, 14,849,389 batches,
+`gpu_vsh == drawn`, `declined=0`, depth 985,570, present 59.80-60.05 fps.
+SIGFPE/FAULT lines 0; `[DIV]` 0 in that run (the race is
+nondeterministic). FOV 90 -> 100.3889, aspect 1.3333 -> 1.6. Evidence:
+`pipeline/deck-vsh/report.md`, `deck-run-sigfpe-20261207.log`,
+`deck-gdb-sigfpe-20261207.log`, `deck-gdb-divguard-20261207.log` and
+`pipeline/deck-vsh/deck-1280x800.png`.
+
+**16:10 present.** `fb_present_sdl.c` pinned the SDL logical box to 640x480, so
+sdl2-compat pillarboxed the 16:10 frame and the SDL capture was a crop. It now
+sizes the logical box from `RECOMP_WS_ASPECT` (640x400 at 1.6); a 1280x800
+window takes the full frame. The capture uses the existing
+`RECOMP_SDL_FRAME_CAPTURE` path.
+
+**Linux desktop.** 1280x800, RX 6600 XT / Mesa 26.2.2: 59.68-60.04 fps over
+60 s, 5,942,660 batches, `declined=0`, and the guard logged two `[DIV]` hits
+right after the level loaded, then the guest continued. Log:
+`pipeline/linux-desktop-20261207.log`.
+
+**Mod compose (PR #8, open, green).** Both zoom-lens and widescreen replace
+`Render_ModifyViewport` (`0x0022A6D0`); zoom-lens forced the slot and silently
+disabled the 16:10 FOV when the repo's whole `mods/` loaded. Zoom-lens now
+registers a BEFORE hook (capture the viewport pointer at `[esp+4]`; the callee
+pops it with `ret 4`) and an AFTER hook (narrow the FOV that the game or
+widescreen filled). With all four mods: no CONFLICT, widescreen 90 -> 100.3889,
+zoom 65.3 (= 100.3889 x 0.65). `zoom_lens` is now in the top-level CMake build.
+
+**GitHub page and trailer (PR #9, open, green).** The README now opens with a
+23-second 1080p trailer (poster links to `assets/trailer/landscape.mp4`), a
+Steam Deck 1280x800 section with the verified frame and numbers, and the
+widescreen/zoom before/after captures. The trailer is rendered with
+`~/projects/conductor/scripts/render_trailer.py` from
+`assets/trailer/trailer.toml` (title card, 4K gate still, level select,
+corporate office, final battle, work-in-progress end card); the music is
+synthesised by `assets/trailer/make_music.py` and no licensed track is used.
+Lifecycle `development`, no store link. All 31 relative README references
+resolve.
+
+**Verification.** macOS `ctest` 10/10; omarchy `build-deck` and `build-default`
+clean and `ctest` 6/6; `tools/ci/check_mods.sh` 4 plugins; Deck UDATA 0 files
+newer than the run, 0 stray processes on Mac/omarchy/Deck. The deployed Deck
+binary md5 is `a13be7fe73b394a71965f71c96be4fa1`.
+
+**Open work.** PR #8 and #9 are green and waiting to merge; PR #3 and #4 are
+superseded by #6 and can be closed. Steam packaging (appid/depots/Steam Linux
+Runtime), the Windows host port, and a fresh 4K macOS benchmark are untouched.
 
 ## Current Status — gallery, HUD, and the scene gate (2026-12-06)
 
-The sections below are the 2026-12-05 record; this one supersedes their
-current-status numbers. The Linux 16:10 HUD and the Mac 4K both-plugin frame
-are now the latest evidence.
+The 2026-12-07 section above supersedes this one and the sections below; those
+are the 2026-12-05 record and their numbers are historical. The Linux 16:10 HUD
+and the Mac 4K both-plugin frame remain the latest evidence for that date.
 
 **16:10 HUD (Linux, `Pa1_PrisonArea`).** `ui_x = (4/3) / ws_aspect` is
 0.8333 at 1.6 and is applied only to the 2D flat program; the 3D VSH

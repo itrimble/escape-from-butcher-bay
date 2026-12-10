@@ -1,11 +1,11 @@
-# Escape from Butcher Bay — Native macOS (Metal) & POSIX Recompilation Runtime
+# Escape from Butcher Bay — Native macOS (Metal) & Linux/Steam Deck Recompilation Runtime
 
-Static recompilation runtime, native Apple Silicon **Metal / MetalFX / Hybrid RT** NV2A renderer, OpenGL/GLES fallback, input layer, and tooling for *The Chronicles of Riddick: Escape from Butcher Bay* (Original Xbox), built on [`xboxrecomp`](xboxrecomp/).
+Static recompilation runtime, native Apple Silicon **Metal / MetalFX / Hybrid RT** NV2A renderer, an OpenGL backend that now holds **60 fps on the Steam Deck**, input layer, and tooling for *The Chronicles of Riddick: Escape from Butcher Bay* (Original Xbox), built on [`xboxrecomp`](xboxrecomp/).
 
 <p align="center">
-  <img src="docs/screenshots/butcher-bay-4k-metal-johns.jpg" alt="Butcher Bay Correctional Facility gate rendered in 4K via native Apple Silicon Metal, MetalFX, and Hybrid RT Shadows" width="100%">
+  <a href="assets/trailer/landscape.mp4"><img src="assets/trailer/landscape-poster.jpg" alt="Escape from Butcher Bay — the correctional facility gate, from the 23-second trailer" width="100%"></a>
   <br>
-  <sub><em>Butcher Bay Correctional Facility gate running on Apple M4 Max — native Metal NV2A backend at 1920×1080 (16:9 Hor+) with 4× MSAA, MetalFX 4K spatial upscaling, CAS sharpening, and Hybrid Metal Ray-Traced Shadows. Earlier 60 FPS measurements predate the November 28 cache change.</em></sub>
+  <sub><em>▶ <a href="assets/trailer/landscape.mp4">Watch the 23-second trailer</a> (1080p, sound on). Real captures from the Mac build; the port is a work in progress. The 4K 60 FPS measurements on Apple M4 Max predate the November 28 cache change and need a fresh run.</em></sub>
 </p>
 
 > **No copyrighted game assets or lifted guest code are included in this repository.**
@@ -41,6 +41,32 @@ Static recompilation runtime, native Apple Silicon **Metal / MetalFX / Hybrid RT
     </td>
   </tr>
 </table>
+
+### Steam Deck — 1280×800 at 60 fps
+
+<p align="center">
+  <img src="pipeline/deck-vsh/deck-1280x800.png" alt="Escape from Butcher Bay running on a Steam Deck at 1280x800 with the 16:10 widescreen mod" width="100%">
+  <br>
+  <sub><em><code>Pa1_TheDream</code> on the Deck's 1280×800 screen, 120 s fault-free: 14,849,389 batches, <code>gpu_vsh</code> equal to <code>drawn</code>, <code>declined=0</code>, 59.80–60.05 fps. The widescreen mod raises the FOV from 90° to 100.3889° at aspect 1.6000 (Hor+).</em></sub>
+</p>
+
+The Linux path runs the same NV2A GPU VSH and resident depth-stencil code as the Mac, through SDL2 and OpenGL. The 120-second run also fixed the Deck-only crash: a guest `idiv` by zero now completes with the arm64 `SDIV` result instead of raising `#DE` on x86-64. Logs, root cause and the 1280×800 capture are in [`pipeline/deck-vsh/report.md`](pipeline/deck-vsh/report.md).
+
+### External code mods
+
+The port loads out-of-tree `.dylib` / `.so` mods through a versioned C API. Two of them change the camera:
+
+<p align="center">
+  <img src="pipeline/mod-gallery/ws-comparison.png" alt="Widescreen 16:10 before and after: the default 90 degree FOV against the 16:10 100.4 degree FOV" width="100%">
+  <br>
+  <sub><em><strong>Widescreen 16:10</strong> — the same scene at the shipped 90° FOV and at 100.3889°, keeping the vertical framing while widening the horizontal view.</em></sub>
+</p>
+
+<p align="center">
+  <img src="pipeline/mod-zoom-lens/comparison.png" alt="Zoom Lens before and after: the shipped 90 degree FOV against a 58.5 degree zoomed view" width="100%">
+  <br>
+  <sub><em><strong>Zoom Lens</strong> — narrows the FOV to 65% while its gate file exists, the way an aim-down-sights lens would.</em></sub>
+</p>
 
 ### Auto-Switching Procedural HD PlayStation & Computer (PC) Glyphs
 
@@ -258,8 +284,9 @@ To reproduce the matrix on your own Apple Silicon Mac:
 python3 tools/mac/bench_matrix.py --measure 20
 ```
 
-## Highlights (Apple Silicon macOS)
+## Highlights
 
+- **Steam Deck / Linux GL** — the same NV2A VSH and resident depth-stencil path at 1280×800 and 60 fps, with the 16:10 widescreen mod; a 120 s fault-free `Pa1_TheDream` run drew 14.8M batches with `declined=0` ([report](pipeline/deck-vsh/report.md)).
 - **Earlier 4K 60 FPS measurements on Apple M4 Max** (current performance needs a fresh benchmark), with native **macOS Game Mode** (`Game Mode: On` in Fullscreen Space) via a direct arm64 Mach-O `.app` bundle.
 - **Native Metal NV2A Backend (`src/nv2a_metal.mm`, `src/nv2a_vsh_msl.c`, `src/nv2a_combiner_msl.c`)**:
   - 4× MSAA `RGBA16Float` + `Depth32Float_Stencil8` rendering at `1920×1080` (16:9 Hor+) or `1920×1440` (4:3), upscaled to 4K via `MTLFXSpatialScaler` + Contrast Adaptive Sharpening (CAS).
@@ -520,6 +547,8 @@ presenting. Those six are the remaining level-specific triage list.
 - [`Handover.md`](Handover.md) — Current architecture, configuration table, build/test commands, and engineering history
 - [`Playability.md`](Playability.md) — Playability notes and verification status
 - [`AGENTS.md`](AGENTS.md) — Repository layout and coding guidelines
+- [`assets/trailer/`](assets/trailer/) — The 23-second trailer spec, poster, music and rendered MP4
+- [`pipeline/deck-vsh/report.md`](pipeline/deck-vsh/report.md) — Steam Deck 1280×800 verification, crash root cause and logs
 - [`reports/`](reports/README.md) & [`blog/`](blog/2026-11-20-butcher-bay-on-a-mac/README.md) — Porting diary and deep-dive graphics reports
 
 ## License

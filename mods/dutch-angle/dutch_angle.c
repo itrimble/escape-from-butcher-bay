@@ -5,6 +5,7 @@
  * original-function chain.  The effect is a 14-degree roll of the camera
  * basis (right and up rows) about the forward row; the 2D HUD stays level. */
 #include "efbb_mod_api.h"
+#include "efbb_game_offsets.h"
 
 #include <math.h>
 
@@ -15,11 +16,9 @@ static const EfbbModApi *s_api;
 static void camera_roll(void)
 {
     uint32_t va = s_api->current_va();
-    uint32_t esp = s_api->guest_esp();
     uint32_t ptr = 0;
     static int logged;
-    int have_arg = esp != 0
-                   && s_api->read_guest(esp + 4u, &ptr, sizeof ptr) && ptr != 0;
+    int have_arg = efbb_read_stack_u32(s_api, 1u, &ptr) && ptr != 0u;
 
     s_api->call_original(va);
     if (have_arg) {
@@ -29,14 +28,14 @@ static void camera_roll(void)
         const float s = sinf(angle);
         int col;
 
-        if (s_api->read_guest(ptr, m, sizeof m)) {
+        if (efbb_mat4_read(s_api, ptr, m)) {
             for (col = 0; col < 4; col++) {
                 float a = m[col];       /* right, row0 */
                 float b = m[8 + col];   /* up,    row2 */
                 m[col] = c * a + s * b;
                 m[8 + col] = -s * a + c * b;
             }
-            s_api->write_guest(ptr, m, sizeof m);
+            efbb_mat4_write(s_api, ptr, m);
             if (!logged) {
                 logged = 1;
                 s_api->log(0, "camera_roll: camera 0x%08X rolled %.1f degrees",

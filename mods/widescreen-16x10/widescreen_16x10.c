@@ -26,14 +26,13 @@
  * a modded frame from the same camera.
  */
 #include "efbb_mod_api.h"
+#include "efbb_game_offsets.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 
-#define VIEWPORT_FOV_OFFSET    0x04u
-#define VIEWPORT_ASPECT_OFFSET 0x08u
 #define DEFAULT_ASPECT         1.6f
 #define MIN_ASPECT             1.0f
 #define MAX_ASPECT             3.0f
@@ -62,10 +61,8 @@ static float read_aspect(void)
 static void viewport_hook(void)
 {
     uint32_t va = s_api->current_va();
-    uint32_t esp = s_api->guest_esp();
     uint32_t ptr = 0;
-    int have_arg = esp != 0
-                   && s_api->read_guest(esp + 4u, &ptr, sizeof ptr) && ptr != 0;
+    int have_arg = efbb_read_stack_u32(s_api, 1u, &ptr) && ptr != 0u;
 
     /* Run the game's own override first: it may write the viewport. */
     s_api->call_original(va);
@@ -76,9 +73,9 @@ static void viewport_hook(void)
         float fov;
         float aspect;
 
-        if (!s_api->read_guest(ptr + VIEWPORT_FOV_OFFSET, &fov, sizeof fov)
-            || !s_api->read_guest(ptr + VIEWPORT_ASPECT_OFFSET, &aspect,
-                                  sizeof aspect))
+        if (!efbb_read_f32(s_api, ptr + EFBB_OFF_VIEWPORT_FOV, &fov)
+            || !efbb_read_f32(s_api, ptr + EFBB_OFF_VIEWPORT_FOV_ASPECT,
+                              &aspect))
             return;
         if (!(fov > 10.0f && fov < 170.0f && aspect > 0.5f && aspect <= 3.0f))
             return;
@@ -88,10 +85,10 @@ static void viewport_hook(void)
                             * (180.0f / PI_F);
             static int logged;
 
-            if (!s_api->write_guest(ptr + VIEWPORT_ASPECT_OFFSET,
-                                    &s_aspect, sizeof s_aspect)
-                || !s_api->write_guest(ptr + VIEWPORT_FOV_OFFSET,
-                                       &new_fov, sizeof new_fov))
+            if (!efbb_write_f32(s_api, ptr + EFBB_OFF_VIEWPORT_FOV_ASPECT,
+                                s_aspect)
+                || !efbb_write_f32(s_api, ptr + EFBB_OFF_VIEWPORT_FOV,
+                                   new_fov))
                 return;
             if (!logged) {
                 logged = 1;

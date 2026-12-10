@@ -144,6 +144,7 @@ static void camera_hook(void)
 {
     uint32_t va = s_api->current_va();
     uint32_t ptr = 0;
+    int have_camera = s_pan_active && efbb_read_stack_u32(s_api, 1u, &ptr);
     float m[16];
     float t;
     float ease;
@@ -151,9 +152,7 @@ static void camera_hook(void)
     float tcol, trow;
 
     s_api->call_original(va);
-    if (!s_pan_active)
-        return;
-    if (!efbb_read_stack_u32(s_api, 1u, &ptr) || ptr == 0u)
+    if (!have_camera || ptr == 0u)
         return;
     if (!gate_is_open(&s_pan_gate, 63u, 1))
         return;
@@ -400,7 +399,8 @@ int efbb_mod_init(const EfbbModApi *api, const char *mod_dir)
     if (api->register_hook("trailer-director", "0x000242F0",
                            EFBB_HOOK_BEFORE, capture_client_hook, 0) != 0)
         return -1;
-    if (api->register_hook("trailer-director", "CWClient_Mod::Render_GetCamera",
+    if (s_pan_active
+        && api->register_hook("trailer-director", "CWClient_Mod::Render_GetCamera",
                            EFBB_HOOK_REPLACE, camera_hook, 0) != 0)
         return -1;
     if (api->register_hook("trailer-director", "CWClient_Mod::Render_GUI",

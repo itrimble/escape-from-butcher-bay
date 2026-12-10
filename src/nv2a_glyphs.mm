@@ -22,6 +22,8 @@
 
 #include "nv2a_glyphs.h"
 #include "nv2a_render_config.h"
+#include "mod_manager.h"
+#include "mod_manager_draw.h"
 
 extern "C" int xbox_InputActiveGlyphStyle(void);
 
@@ -1293,9 +1295,11 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
                                       double present_fps)
 {
     int show_warp = (warp_ui && warp_ui->open) ? 1 : 0;
+    int show_mods = efbb_mod_manager_is_open();
     if (!device || !tex_w || !tex_h)
         return nil;
-    if (!show_panel && !show_warp && (!toast_text || !*toast_text || toast_alpha <= 0.01f))
+    if (!show_panel && !show_warp && !show_mods
+        && (!toast_text || !*toast_text || toast_alpha <= 0.01f))
         return nil;
 
     @autoreleasepool {
@@ -1309,8 +1313,12 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
         CGFloat sc = H / 1080.0; /* Scale cleanly across 1080p / 1440p / 2160p */
         if (sc < 0.75) sc = 0.75;
 
-        /* 1. F2 Interactive Level Select Overlay (centered, beneath toast pill) */
-        if (show_warp)
+        /* 1. F1 mod desk, or the F2 level list when the desk is closed. */
+        if (show_mods) {
+            ModManagerView mods_view;
+            efbb_mod_manager_view(&mods_view);
+            mod_manager_draw(ctx, (double)W, (double)H, &mods_view);
+        } else if (show_warp)
             draw_level_select_overlay(ctx, W, H, warp_ui);
 
         /* 2. Top-Center Toast Notification Pill */
@@ -1342,10 +1350,10 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
         }
 
         /* 3. F10 Live Settings & Controls Overlay Panel (Top-Left) */
-        if (show_panel && !show_warp) {
+        if (show_panel && !show_warp && !show_mods) {
             const Nv2aRenderConfig *cfg = nv2a_render_config_get();
             CGFloat panel_w = 488.0 * sc;
-            CGFloat panel_h = 514.0 * sc;
+            CGFloat panel_h = 540.0 * sc;
             CGRect box = CGRectMake(26.0 * sc, 26.0 * sc, panel_w, panel_h);
 
             add_rounded_rect(ctx, box, 12.0 * sc);
@@ -1369,7 +1377,7 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
                          hdr.size.width - 28.0 * sc, hdr.size.height,
                          13.5 * sc, 1, 0, 0.74, 0.90, 1.00, 1.0);
 
-            char lines[19][128];
+            char lines[20][128];
             char lv_label[96];
             int n = 0;
             const char *gmode = (cfg->glyph_style < 0) ? "Auto" : nv2a_glyphs_style_name(cfg->glyph_style);
@@ -1384,6 +1392,7 @@ id<MTLTexture> nv2a_glyphs_render_osd(id<MTLDevice> device,
                      cfg->stick_deadzone * 100.0f, cfg->stick_sensitivity, cfg->mkb_sensitivity,
                      mkb_captured ? "LOCKED" : "Free");
             snprintf(lines[n++], sizeof lines[0], "---------------------------------------------------------------");
+            snprintf(lines[n++], sizeof lines[0], "[F1]  Mod Manager          |  Pad: Share or Touchpad");
             snprintf(lines[n++], sizeof lines[0], "[F2]  Level Select Menu   |  [F3/F4] Prev/Next Level (Shift: Act)");
             snprintf(lines[n++], sizeof lines[0], "[F5]  Hybrid RT Shadows:  %s  |  [Shift+F5] XDR HDR: %s",
                      cfg->enable_hybrid_rt_shadows ? "ON " : "OFF",

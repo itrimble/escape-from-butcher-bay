@@ -2,8 +2,10 @@
 
 #include "mod_overlay.h"
 
+#include <ctype.h>
 #include <dirent.h>
 #include <stdio.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -20,6 +22,11 @@ typedef struct {
     int force;
     int enabled;
     char plugin[128];
+    char version[32];
+    char hook_name[96];
+    char hook_va[32];
+    char via[32];
+    char note[480];
     int hook_count;
     char hook_target[MOD_MAX_HOOKS][96];
     char hook_spec[MOD_MAX_HOOKS][80];
@@ -32,7 +39,25 @@ typedef struct {
 
 static mod_entry s_mods[MOD_MAX];
 static int s_mod_count;
+static mod_entry s_rows[MOD_MAX];
+static int s_row_count;
+static atomic_int s_rows_mu;
 static char s_mods_dir[1024];
+
+static void rows_lock(void)
+{
+    int expected = 0;
+
+    while (!atomic_compare_exchange_weak_explicit(&s_rows_mu, &expected, 1,
+                                                  memory_order_acquire,
+                                                  memory_order_relaxed))
+        expected = 0;
+}
+
+static void rows_unlock(void)
+{
+    atomic_store_explicit(&s_rows_mu, 0, memory_order_release);
+}
 
 static int ci_equal(const char *a, const char *b)
 {
@@ -58,6 +83,86 @@ static int is_code_artifact(const char *name)
            || ends_with_ci(name, ".dylib") || ends_with_ci(name, ".so")
            || ends_with_ci(name, ".c") || ends_with_ci(name, ".h")
            || ends_with_ci(name, ".md");
+}
+
+static void append_note(mod_entry *m, const char *text)
+{
+    size_t used = strlen(m->note);
+    size_t add;
+
+    if (text[0] == '\0' || used + 2 >= sizeof m->note)
+        return;
+    if (used > 0) {
+        m->note[used++] = ' ';
+        m->note[used] = '\0';
+    }
+    add = strlen(text);
+    if (used + add >= sizeof m->note)
+        add = sizeof m->note - used - 1;
+    memcpy(m->note + used, text, add);
+    m->note[used + add] = '\0';
+}
+
+/* A comment may name the hooked function and its guest address. An explicit
+ * hook=, va= or via= key later in the file replaces what a comment found. */
+static void absorb_comment(mod_entry *m, const char *line)
+{
+    const char *s = line;
+    const char *p;
+
+    while (*s == ';' || *s == '#' || *s == ' ' || *s == '\t')
+        s++;
+    if (*s == '\0')
+        return;
+    if (m->hook_name[0] == '\0') {
+        for (p = s; *p; p++) {
+            if (p[0] == ':' && p[1] == ':') {
+                const char *a = p;
+                const char *b = p + 2;
+                size_t n;
+
+                while (a > s && (isalnum((unsigned char)a[-1]) || a[-1] == '_'))
+                    a--;
+                while (*b && (isalnum((unsigned char)*b) || *b == '_'))
+                    b++;
+                if (a < p && b > p + 2) {
+                    n = (size_t)(b - a);
+                    if (n > sizeof m->hook_name - 1)
+                        n = sizeof m->hook_name - 1;
+                    memcpy(m->hook_name, a, n);
+                    m->hook_name[n] = '\0';
+                    break;
+                }
+            }
+        }
+    }
+    if (m->hook_va[0] == '\0') {
+        for (p = s; *p; p++) {
+            if (p[0] == '0' && (p[1] == 'x' || p[1] == 'X')) {
+                const char *b = p + 2;
+                int hex = 0;
+                size_t n;
+
+                while (isxdigit((unsigned char)*b)) {
+                    b++;
+                    hex++;
+                }
+                if (hex >= 4) {
+                    n = (size_t)(b - p);
+                    if (n > sizeof m->hook_va - 1)
+                        n = sizeof m->hook_va - 1;
+                    memcpy(m->hook_va, p, n);
+                    m->hook_va[n] = '\0';
+                    if (m->hook_va[1] == 'X')
+                        m->hook_va[1] = 'x';
+                    break;
+                }
+            }
+        }
+    }
+    if (m->via[0] == '\0' && strstr(s, "RECOMP_ICALL") != NULL)
+        snprintf(m->via, sizeof m->via, "RECOMP_ICALL");
+    append_note(m, s);
 }
 
 static void trim(char *s)
@@ -87,8 +192,11 @@ static int parse_ini(mod_entry *m)
     while (fgets(line, sizeof line, f) != NULL) {
         char *eq, *key, *value;
         trim(line);
-        if (line[0] == '#' || line[0] == ';' || line[0] == '\0')
+        if (line[0] == '#' || line[0] == ';' || line[0] == '\0') {
+            if (line[0] == '#' || line[0] == ';')
+                absorb_comment(m, line);
             continue;
+        }
         if (line[0] == '[') {
             in_hooks = ci_equal(line, "[hooks]");
             continue;
@@ -119,7 +227,14 @@ static int parse_ini(mod_entry *m)
             m->force = ci_equal(value, "true") || ci_equal(value, "1");
         else if (ci_equal(key, "plugin"))
             snprintf(m->plugin, sizeof m->plugin, "%s", value);
-        else if (ci_equal(key, "version")) { /* accepted, not used yet */ }
+        else if (ci_equal(key, "version"))
+            snprintf(m->version, sizeof m->version, "%s", value);
+        else if (ci_equal(key, "hook"))
+            snprintf(m->hook_name, sizeof m->hook_name, "%s", value);
+        else if (ci_equal(key, "va"))
+            snprintf(m->hook_va, sizeof m->hook_va, "%s", value);
+        else if (ci_equal(key, "via"))
+            snprintf(m->via, sizeof m->via, "%s", value);
     }
     fclose(f);
     if (m->name[0] == '\0')
@@ -136,22 +251,38 @@ static int by_load_order(const char *order[], int order_count, const char *folde
     return -1;
 }
 
-static void sort_mods(const char *order[], int order_count)
+/* 1 when a should stay ahead of b. Listed load_order wins, then a higher
+ * priority number, then the folder name. */
+static int entry_before(const mod_entry *a, const mod_entry *b,
+                        const char *order[], int order_count)
+{
+    int oa = by_load_order(order, order_count, a->folder);
+    int ob = by_load_order(order, order_count, b->folder);
+
+    if (oa >= 0 || ob >= 0) {
+        if (oa < 0)
+            return 0;
+        if (ob < 0)
+            return 1;
+        return oa < ob;
+    }
+    if (a->priority != b->priority)
+        return a->priority > b->priority;
+    return strcmp(a->folder, b->folder) < 0;
+}
+
+static void sort_entries(mod_entry *mods, int count, const char *order[], int order_count)
 {
     int i, j;
-    for (i = 0; i < s_mod_count; i++) {
-        for (j = i + 1; j < s_mod_count; j++) {
-            mod_entry *a = &s_mods[i], *b = &s_mods[j];
-            int oa = by_load_order(order, order_count, a->folder);
-            int ob = by_load_order(order, order_count, b->folder);
-            int swap;
-            if (oa >= 0 || ob >= 0)
-                swap = (ob >= 0 && (oa < 0 || ob < oa));       /* listed first wins */
-            else if (a->priority != b->priority)
-                swap = b->priority > a->priority;               /* higher wins */
-            else
-                swap = strcmp(a->folder, b->folder) > 0;        /* alphabetical */
-            if (swap) { mod_entry t = *a; *a = *b; *b = t; }
+
+    for (i = 0; i < count; i++) {
+        for (j = i + 1; j < count; j++) {
+            if (!entry_before(&mods[i], &mods[j], order, order_count)
+                && entry_before(&mods[j], &mods[i], order, order_count)) {
+                mod_entry t = mods[i];
+                mods[i] = mods[j];
+                mods[j] = t;
+            }
         }
     }
 }
@@ -269,12 +400,72 @@ int mod_catalog_resolve(const char *key, char *out, size_t out_size)
     return 0;
 }
 
+/* Every folder that has a mod.ini, including enabled = false. Returns the
+ * count, or -1 when the directory cannot be opened. */
+static int read_mod_dir(const char *mods_dir, mod_entry *rows, int max)
+{
+    DIR *d;
+    struct dirent *e;
+    int n = 0;
+
+    d = opendir(mods_dir);
+    if (d == NULL)
+        return -1;
+    while ((e = readdir(d)) != NULL && n < max) {
+        char ini[1200];
+        struct stat st;
+        mod_entry m;
+
+        if (e->d_name[0] == '.')
+            continue;
+        if (ci_equal(e->d_name, "load_order.txt"))
+            continue;
+        snprintf(ini, sizeof ini, "%s/%s", mods_dir, e->d_name);
+        if (stat(ini, &st) != 0 || !S_ISDIR(st.st_mode))
+            continue;
+        memset(&m, 0, sizeof m);
+        snprintf(m.folder, sizeof m.folder, "%s", e->d_name);
+        snprintf(m.root, sizeof m.root, "%s", ini);
+        if (parse_ini(&m) != 0)
+            continue;
+        rows[n++] = m;
+    }
+    closedir(d);
+    return n;
+}
+
+static void publish_rows(const mod_entry *rows, int count)
+{
+    rows_lock();
+    if (count < s_row_count)
+        s_row_count = count;
+    if (count > 0)
+        memcpy(s_rows, rows, (size_t)count * sizeof *rows);
+    s_row_count = count;
+    rows_unlock();
+}
+
+static void entry_to_row(const mod_entry *m, ModCatalogRow *out)
+{
+    memset(out, 0, sizeof *out);
+    snprintf(out->folder, sizeof out->folder, "%s", m->folder);
+    snprintf(out->name, sizeof out->name, "%s", m->name);
+    snprintf(out->version, sizeof out->version, "%s", m->version);
+    snprintf(out->plugin, sizeof out->plugin, "%s", m->plugin);
+    snprintf(out->root, sizeof out->root, "%s", m->root);
+    snprintf(out->hook_name, sizeof out->hook_name, "%s", m->hook_name);
+    snprintf(out->hook_va, sizeof out->hook_va, "%s", m->hook_va);
+    snprintf(out->via, sizeof out->via, "%s", m->via);
+    snprintf(out->note, sizeof out->note, "%s", m->note);
+    out->priority = m->priority;
+    out->enabled = m->enabled;
+    out->force = m->force;
+}
+
 int mod_catalog_load_hooks(const char *mods_dir,
                            mod_catalog_hook_fn apply,
                            mod_catalog_plugin_fn plugin_apply)
 {
-    DIR *d;
-    struct dirent *e;
     catalog_key *claimed = NULL;
     char (*mod_keys)[256] = NULL;
     int key_count = 0;
@@ -283,6 +474,8 @@ int mod_catalog_load_hooks(const char *mods_dir,
     int i, total_files = 0, conflicts = 0;
     int hooks_ok = 0, hooks_bad = 0;
     int plugins_ok = 0, plugins_bad = 0;
+    mod_entry *fresh = NULL;
+    int row_n;
 
     if (mods_dir == NULL || mods_dir[0] == '\0')
         return -1;
@@ -292,35 +485,27 @@ int mod_catalog_load_hooks(const char *mods_dir,
     if (order_count < 0)
         return -1;
 
-    d = opendir(s_mods_dir);
-    if (d == NULL) {
+    fresh = calloc((size_t)MOD_MAX, sizeof *fresh);
+    if (fresh == NULL) {
         free_order(order, order_count);
         return -1;
     }
-    while ((e = readdir(d)) != NULL && s_mod_count < MOD_MAX) {
-        char ini[1200];
-        struct stat st;
-        mod_entry m;
-        if (e->d_name[0] == '.')
-            continue;
-        if (ci_equal(e->d_name, "load_order.txt"))
-            continue;
-        snprintf(ini, sizeof ini, "%s/%s", s_mods_dir, e->d_name);
-        if (stat(ini, &st) != 0 || !S_ISDIR(st.st_mode))
-            continue;
-        memset(&m, 0, sizeof m);
-        snprintf(m.folder, sizeof m.folder, "%s", e->d_name);
-        snprintf(m.root, sizeof m.root, "%s", ini);
-        if (parse_ini(&m) != 0)
-            continue;                       /* not a mod: no mod.ini */
-        if (!m.enabled) {
-            fprintf(stderr, "[OVERLAY] mod %s disabled\n", m.folder);
+    row_n = read_mod_dir(s_mods_dir, fresh, MOD_MAX);
+    if (row_n < 0) {
+        free(fresh);
+        free_order(order, order_count);
+        return -1;
+    }
+    sort_entries(fresh, row_n, order, order_count);
+    for (i = 0; i < row_n; i++) {
+        if (!fresh[i].enabled) {
+            fprintf(stderr, "[OVERLAY] mod %s disabled\n", fresh[i].folder);
             continue;
         }
-        s_mods[s_mod_count++] = m;
+        s_mods[s_mod_count++] = fresh[i];
     }
-    closedir(d);
-    sort_mods(order, order_count);
+    publish_rows(fresh, row_n);
+    free(fresh);
 
     claimed = calloc((size_t)MOD_KEY_CAP, sizeof *claimed);
     mod_keys = calloc((size_t)MOD_KEY_CAP, sizeof *mod_keys);
@@ -412,4 +597,72 @@ int mod_catalog_load_hooks(const char *mods_dir,
 int mod_catalog_load(const char *mods_dir)
 {
     return mod_catalog_load_hooks(mods_dir, NULL, NULL);
+}
+
+int mod_catalog_row_count(void)
+{
+    int n;
+
+    rows_lock();
+    n = s_row_count;
+    rows_unlock();
+    return n;
+}
+
+int mod_catalog_row(int index, ModCatalogRow *out)
+{
+    if (out == NULL)
+        return -1;
+    rows_lock();
+    if (index < 0 || index >= s_row_count) {
+        rows_unlock();
+        return -1;
+    }
+    entry_to_row(&s_rows[index], out);
+    rows_unlock();
+    return 0;
+}
+
+const char *mod_catalog_dir(void)
+{
+    return s_mods_dir;
+}
+
+int mod_catalog_refresh_rows(const char *mods_dir)
+{
+    const char *dir;
+    mod_entry *fresh;
+    const char *order[32];
+    int order_count;
+    int row_n;
+
+    if (mods_dir != NULL && mods_dir[0] != '\0') {
+        if (s_mods_dir[0] == '\0')
+            snprintf(s_mods_dir, sizeof s_mods_dir, "%s", mods_dir);
+        dir = mods_dir;
+    } else {
+        dir = s_mods_dir;
+    }
+    if (dir[0] == '\0')
+        return -1;
+
+    order_count = load_order_file((char *)dir, order, 32);
+    if (order_count < 0)
+        return -1;
+    fresh = calloc((size_t)MOD_MAX, sizeof *fresh);
+    if (fresh == NULL) {
+        free_order(order, order_count);
+        return -1;
+    }
+    row_n = read_mod_dir(dir, fresh, MOD_MAX);
+    if (row_n < 0) {
+        free(fresh);
+        free_order(order, order_count);
+        return -1;
+    }
+    sort_entries(fresh, row_n, order, order_count);
+    publish_rows(fresh, row_n);
+    free(fresh);
+    free_order(order, order_count);
+    return 0;
 }

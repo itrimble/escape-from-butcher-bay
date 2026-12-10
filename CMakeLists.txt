@@ -190,6 +190,9 @@ add_executable(EscapeFromButcherBay
     src/main.c
     src/mod_overlay.c
     src/mod_catalog.c
+    src/mod_manager.c
+    src/mod_manager_sdl.c
+    src/awesome_fx_grade.c
     src/nv2a_render_config.c
     src/recomp_hook.c
     src/recomp_mod_hooks.c
@@ -229,6 +232,31 @@ if(APPLE)
     set_target_properties(widescreen_16x10 PROPERTIES SUFFIX ".dylib")
 else()
     set_target_properties(widescreen_16x10 PROPERTIES SUFFIX ".so")
+endif()
+
+add_library(ultrawide_235 MODULE mods/ultrawide-235/ultrawide_235.c)
+target_include_directories(ultrawide_235 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(ultrawide_235 PRIVATE m)
+set_target_properties(ultrawide_235 PROPERTIES
+    PREFIX ""
+    OUTPUT_NAME "ultrawide_235"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mods/ultrawide-235")
+if(APPLE)
+    set_target_properties(ultrawide_235 PROPERTIES SUFFIX ".dylib")
+else()
+    set_target_properties(ultrawide_235 PROPERTIES SUFFIX ".so")
+endif()
+
+add_library(awesome_fx MODULE mods/awesome-fx/awesome_fx.c)
+target_include_directories(awesome_fx PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+set_target_properties(awesome_fx PROPERTIES
+    PREFIX ""
+    OUTPUT_NAME "awesome_fx"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mods/awesome-fx")
+if(APPLE)
+    set_target_properties(awesome_fx PROPERTIES SUFFIX ".dylib")
+else()
+    set_target_properties(awesome_fx PROPERTIES SUFFIX ".so")
 endif()
 
 add_library(shoulder_cam MODULE mods/shoulder-cam/shoulder_cam.c)
@@ -295,6 +323,7 @@ if(APPLE)
         src/nv2a_vsh_msl.c
         src/nv2a_combiner_msl.c
         src/nv2a_glyphs.mm
+        src/mod_manager_draw.mm
         src/nv2a_metal.mm
         src/nv2a_metal_rt.mm
         src/metal_present.mm
@@ -308,8 +337,16 @@ if(APPLE)
         INCLUDE_DIRECTORIES "${XBOXRECOMP_DIR}/src/kernel" "${XBOXRECOMP_DIR}/src/input")
     set_property(SOURCE src/nv2a_render_config.c src/nv2a_vsh_msl.c
         src/nv2a_combiner_msl.c APPEND PROPERTY COMPILE_OPTIONS -g -O2)
-    set_property(SOURCE src/nv2a_glyphs.mm src/nv2a_metal.mm src/nv2a_metal_rt.mm src/metal_present.mm APPEND PROPERTY
+    set_property(SOURCE src/nv2a_glyphs.mm src/mod_manager_draw.mm src/nv2a_metal.mm src/nv2a_metal_rt.mm src/metal_present.mm APPEND PROPERTY
         COMPILE_OPTIONS -g -O2 -std=c++17 -fobjc-arc)
+    add_executable(dump_mod_manager tools/mac/dump_mod_manager.mm src/mod_manager_draw.mm
+        src/mod_catalog.c src/mod_overlay.c src/awesome_fx_grade.c)
+    target_include_directories(dump_mod_manager PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    set_property(SOURCE tools/mac/dump_mod_manager.mm APPEND PROPERTY
+        COMPILE_OPTIONS -fobjc-arc)
+    target_link_libraries(dump_mod_manager PRIVATE
+        "-framework Cocoa" "-framework CoreText" "-framework ImageIO" "-framework CoreGraphics"
+        "-lc++")
     target_link_libraries(EscapeFromButcherBay PRIVATE
         "-framework Metal"
         "-framework MetalFX"

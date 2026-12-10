@@ -24,10 +24,12 @@
 #include "xinput_xbox.h"
 #include "mkb_input.h"
 #include "warp_hotkeys.h"
+#include "mod_manager.h"
 #include "mod_overlay.h"
 #include "mod_catalog.h"
 #include "recomp_mod_hooks.h"
 #include "mod_plugin.h"
+#include "awesome_fx_grade.h"
 #include "posix_div_guard.h"
 
 #ifdef HAVE_NV2A_METAL
@@ -480,6 +482,13 @@ static int efbb_hotkey_handler(int sdl_keycode, int shift_held, int cmd_held)
 }
 #endif
 
+static int efbb_overlay_event(const void *sdl_event, int win_w, int win_h)
+{
+    if (efbb_mod_manager_handle_sdl_event(sdl_event, win_w, win_h))
+        return 1;
+    return efbb_warp_handle_sdl_event(sdl_event, win_w, win_h);
+}
+
 int main(int argc, char **argv)
 {
     static const uint16_t title[] = {
@@ -673,7 +682,9 @@ int main(int argc, char **argv)
     }
 #endif
     xbox_HostWindowRegisterHotkeyHook(efbb_hotkey_handler);
-    xbox_HostWindowRegisterOverlayEventHook(efbb_warp_handle_sdl_event);
+    xbox_HostWindowRegisterOverlayEventHook(efbb_overlay_event);
+    xbox_HostWindowRegisterPresentOverlayHook(efbb_mod_manager_present);
+    xbox_HostWindowRegisterPresentGradeHook(efbb_awesome_fx_grade);
     xbox_HostWindowRegisterLiveCmdHook(efbb_live_cmd_handler);
 #ifdef HAVE_NV2A_GL
     if (!metal_registered) {
